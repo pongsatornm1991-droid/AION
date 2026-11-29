@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-11-29T19:02:20.316367+00:00",
+  "generated_at": "2026-11-29T19:03:42.506453+00:00",
   "tiles": {
     "total": 45,
-    "ok": 37,
+    "ok": 39,
     "attn": 1,
-    "running": 3
+    "running": 1
   },
   "groups": [
     {
@@ -153,8 +153,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46298513827",
-          "created_at": "2026-11-29T19:01:34Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46298611795",
+          "created_at": "2026-11-29T19:02:37Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -191,8 +191,8 @@
         {
           "name": "AION - delivery evidence watchdog",
           "file": "publish-delivery-status.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46298513841",
           "created_at": "2026-11-29T19:01:34Z"
         },
@@ -209,8 +209,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46298367832",
-          "created_at": "2026-11-29T19:00:12Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46298611634",
+          "created_at": "2026-11-29T19:02:37Z"
         }
       ]
     },
@@ -277,8 +277,8 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46298531351",
           "created_at": "2026-11-29T19:01:45Z"
         },
