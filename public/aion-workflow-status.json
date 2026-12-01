@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-01T21:58:07.516469+00:00",
+  "generated_at": "2026-12-01T21:59:15.306688+00:00",
   "tiles": {
     "total": 47,
-    "ok": 44,
+    "ok": 42,
     "attn": 1,
-    "running": 1
+    "running": 3
   },
   "groups": [
     {
@@ -14,10 +14,10 @@
         {
           "name": "AION - Creator queue quality gate",
           "file": "creator-queue-quality.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46753637578",
-          "created_at": "2026-12-01T21:52:20Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754600644",
+          "created_at": "2026-12-01T21:57:42Z"
         },
         {
           "name": "AION - YouTube Creator Studio",
@@ -85,10 +85,10 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754328218",
-          "created_at": "2026-12-01T21:56:11Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754747178",
+          "created_at": "2026-12-01T21:58:32Z"
         },
         {
           "name": "AION - self-narrative",
@@ -161,8 +161,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754515276",
-          "created_at": "2026-12-01T21:57:13Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754707334",
+          "created_at": "2026-12-01T21:58:18Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -217,8 +217,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754504907",
-          "created_at": "2026-12-01T21:57:10Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754729223",
+          "created_at": "2026-12-01T21:58:26Z"
         },
         {
           "name": "AION - system reliability",
@@ -247,8 +247,8 @@
           "file": "release-readiness.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754187520",
-          "created_at": "2026-12-01T21:55:25Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754605347",
+          "created_at": "2026-12-01T21:57:44Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -295,8 +295,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754386367",
-          "created_at": "2026-12-01T21:56:29Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754622398",
+          "created_at": "2026-12-01T21:57:50Z"
         },
         {
           "name": "AION - YouTube release-window recovery",
@@ -399,8 +399,8 @@
           "file": "production-control.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754371640",
-          "created_at": "2026-12-01T21:56:25Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46754600854",
+          "created_at": "2026-12-01T21:57:42Z"
         },
         {
           "name": "AION - revenue readiness",
