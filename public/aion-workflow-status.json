@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-02T18:16:44.103391+00:00",
+  "generated_at": "2026-12-02T18:18:15.282441+00:00",
   "tiles": {
     "total": 47,
-    "ok": 42,
+    "ok": 43,
     "attn": 1,
-    "running": 3
+    "running": 2
   },
   "groups": [
     {
@@ -217,8 +217,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46937553661",
-          "created_at": "2026-12-02T18:15:35Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46937887207",
+          "created_at": "2026-12-02T18:16:55Z"
         },
         {
           "name": "AION - system reliability",
@@ -295,8 +295,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46936286265",
-          "created_at": "2026-12-02T18:10:56Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46937821204",
+          "created_at": "2026-12-02T18:16:39Z"
         },
         {
           "name": "AION - YouTube release-window recovery",
@@ -397,8 +397,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46937554292",
           "created_at": "2026-12-02T18:15:35Z"
         },
