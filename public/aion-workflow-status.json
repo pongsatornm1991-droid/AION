@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-03T00:44:09.532922+00:00",
+  "generated_at": "2026-12-03T03:19:16.672430+00:00",
   "tiles": {
     "total": 46,
-    "ok": 39,
-    "attn": 1,
-    "running": 2
+    "ok": 38,
+    "attn": 0,
+    "running": 4
   },
   "groups": [
     {
@@ -38,11 +38,10 @@
         {
           "name": "AION - subject-first scene production",
           "file": "creator-scene-production.yml",
-          "status_class": "failure",
-          "status_label": "ล้มเหลว",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47001923878",
-          "created_at": "2026-12-03T00:16:40Z",
-          "detail": "ขั้นที่ล้มเหลว: Verify actual narration timing before creating scene images"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47026613623",
+          "created_at": "2026-12-03T03:18:22Z"
         }
       ]
     },
@@ -55,8 +54,8 @@
           "file": "research-to-story.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46897513181",
-          "created_at": "2026-12-02T13:59:40Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47026503797",
+          "created_at": "2026-12-03T03:17:31Z"
         },
         {
           "name": "AION - Scientific Discovery Lab",
@@ -117,8 +116,8 @@
           "file": "propose-profile-change.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46739852159",
-          "created_at": "2026-12-01T20:37:50Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47014594044",
+          "created_at": "2026-12-03T01:48:30Z"
         }
       ]
     },
@@ -153,8 +152,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47005566006",
-          "created_at": "2026-12-03T00:43:07Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47026613739",
+          "created_at": "2026-12-03T03:18:22Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -169,8 +168,8 @@
           "file": "obsidian-brain.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46753627673",
-          "created_at": "2026-12-01T21:52:17Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47023986753",
+          "created_at": "2026-12-03T02:58:30Z"
         },
         {
           "name": "AION - Publish public brain summary",
@@ -185,8 +184,8 @@
           "file": "self-repair.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46743600856",
-          "created_at": "2026-12-01T20:58:00Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47017394555",
+          "created_at": "2026-12-03T02:09:11Z"
         },
         {
           "name": "AION - delivery evidence watchdog",
@@ -201,16 +200,16 @@
           "file": "asset-hygiene.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46744889426",
-          "created_at": "2026-12-01T21:05:02Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47018562995",
+          "created_at": "2026-12-03T02:17:56Z"
         },
         {
           "name": "AION - publish workflow health",
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47005566010",
-          "created_at": "2026-12-03T00:43:07Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47026613726",
+          "created_at": "2026-12-03T03:18:22Z"
         },
         {
           "name": "AION - system reliability",
@@ -237,10 +236,10 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47002113777",
-          "created_at": "2026-12-03T00:18:01Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47026613622",
+          "created_at": "2026-12-03T03:18:22Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -287,8 +286,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47005577877",
-          "created_at": "2026-12-03T00:43:12Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47026622594",
+          "created_at": "2026-12-03T03:18:26Z"
         },
         {
           "name": "AION - YouTube release-window recovery",
@@ -399,8 +398,8 @@
           "file": "revenue-brain.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/46730735558",
-          "created_at": "2026-12-01T19:49:41Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47007636054",
+          "created_at": "2026-12-03T00:58:28Z"
         },
         {
           "name": "AION - self-improvement proposals",
