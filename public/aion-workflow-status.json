@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-05T02:00:52.769748+00:00",
+  "generated_at": "2026-12-05T02:03:30.861270+00:00",
   "tiles": {
     "total": 45,
-    "ok": 38,
+    "ok": 37,
     "attn": 1,
-    "running": 2
+    "running": 4
   },
   "groups": [
     {
@@ -15,9 +15,9 @@
           "name": "AION - Creator queue quality gate",
           "file": "creator-queue-quality.yml",
           "status_class": "success",
-          "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47442388559",
-          "created_at": "2026-12-04T22:55:19Z"
+          "status_label": "สำเร็จ",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464911707",
+          "created_at": "2026-12-05T02:00:46Z"
         },
         {
           "name": "AION - YouTube Creator Studio",
@@ -85,10 +85,10 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464731373",
-          "created_at": "2026-12-05T01:59:03Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47465123785",
+          "created_at": "2026-12-05T02:02:45Z"
         },
         {
           "name": "AION - self-narrative",
@@ -153,8 +153,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464831562",
-          "created_at": "2026-12-05T02:00:06Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47465139935",
+          "created_at": "2026-12-05T02:02:54Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -209,8 +209,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464802651",
-          "created_at": "2026-12-05T01:59:49Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47465139914",
+          "created_at": "2026-12-05T02:02:54Z"
         }
       ]
     },
@@ -231,8 +231,8 @@
           "file": "release-readiness.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464649313",
-          "created_at": "2026-12-05T01:58:11Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47465039839",
+          "created_at": "2026-12-05T02:01:56Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -279,8 +279,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464839693",
-          "created_at": "2026-12-05T02:00:09Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47465146756",
+          "created_at": "2026-12-05T02:02:58Z"
         },
         {
           "name": "AION - YouTube release-window recovery",
@@ -381,10 +381,10 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47464745404",
-          "created_at": "2026-12-05T01:59:12Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47465139930",
+          "created_at": "2026-12-05T02:02:54Z"
         },
         {
           "name": "AION - revenue readiness",
