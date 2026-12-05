@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-05T09:17:06.897406+00:00",
+  "generated_at": "2026-12-05T09:18:02.552354+00:00",
   "tiles": {
     "total": 45,
-    "ok": 37,
-    "attn": 2,
-    "running": 3
+    "ok": 36,
+    "attn": 1,
+    "running": 4
   },
   "groups": [
     {
@@ -85,10 +85,10 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503126394",
-          "created_at": "2026-12-05T09:13:31Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503492429",
+          "created_at": "2026-12-05T09:17:36Z"
         },
         {
           "name": "AION - self-narrative",
@@ -151,11 +151,10 @@
         {
           "name": "AION - Automation Health Monitor",
           "file": "automation-health.yml",
-          "status_class": "failure",
-          "status_label": "ล้มเหลว",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503385052",
-          "created_at": "2026-12-05T09:16:22Z",
-          "detail": "ขั้นที่ล้มเหลว: Notify AION owner"
+          "status_class": "success",
+          "status_label": "ไม่มีเหตุให้ดำเนินการ",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503437129",
+          "created_at": "2026-12-05T09:16:57Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -210,8 +209,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503385015",
-          "created_at": "2026-12-05T09:16:22Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503437034",
+          "created_at": "2026-12-05T09:16:57Z"
         }
       ]
     },
@@ -384,8 +383,8 @@
           "file": "production-control.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503385001",
-          "created_at": "2026-12-05T09:16:22Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47503437078",
+          "created_at": "2026-12-05T09:16:57Z"
         },
         {
           "name": "AION - revenue readiness",
