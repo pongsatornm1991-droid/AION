@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-06T17:17:54.654966+00:00",
+  "generated_at": "2026-12-06T17:18:46.327803+00:00",
   "tiles": {
     "total": 45,
     "ok": 39,
-    "attn": 1,
-    "running": 3
+    "attn": 0,
+    "running": 4
   },
   "groups": [
     {
@@ -38,11 +38,10 @@
         {
           "name": "AION - subject-first scene production",
           "file": "creator-scene-production.yml",
-          "status_class": "failure",
-          "status_label": "ล้มเหลว",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47637200744",
-          "created_at": "2026-12-06T10:12:33Z",
-          "detail": "ขั้นที่ล้มเหลว: Verify actual narration timing before creating scene images"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678254405",
+          "created_at": "2026-12-06T17:17:56Z"
         }
       ]
     },
@@ -53,8 +52,8 @@
         {
           "name": "AION - Research to story brief",
           "file": "research-to-story.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678170104",
           "created_at": "2026-12-06T17:17:08Z"
         },
@@ -153,8 +152,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678170096",
-          "created_at": "2026-12-06T17:17:08Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678264706",
+          "created_at": "2026-12-06T17:18:02Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -209,8 +208,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678170088",
-          "created_at": "2026-12-06T17:17:08Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678254259",
+          "created_at": "2026-12-06T17:17:56Z"
         }
       ]
     },
@@ -229,10 +228,10 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47647151080",
-          "created_at": "2026-12-06T12:03:55Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678254322",
+          "created_at": "2026-12-06T17:17:56Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -279,8 +278,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678179396",
-          "created_at": "2026-12-06T17:17:13Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47678269847",
+          "created_at": "2026-12-06T17:18:05Z"
         },
         {
           "name": "AION - YouTube release-window recovery",
