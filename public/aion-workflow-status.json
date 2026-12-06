@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-06T01:12:32.334993+00:00",
+  "generated_at": "2026-12-06T01:13:34.611199+00:00",
   "tiles": {
     "total": 45,
     "ok": 40,
     "attn": 1,
-    "running": 1
+    "running": 2
   },
   "groups": [
     {
@@ -153,8 +153,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47591799155",
-          "created_at": "2026-12-06T01:11:45Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47591875818",
+          "created_at": "2026-12-06T01:12:39Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -209,8 +209,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47591725380",
-          "created_at": "2026-12-06T01:10:57Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47591831414",
+          "created_at": "2026-12-06T01:12:08Z"
         }
       ]
     },
@@ -309,10 +309,10 @@
         {
           "name": "AION - automatic motion production",
           "file": "creator-motion-production.yml",
-          "status_class": "success",
-          "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47589131508",
-          "created_at": "2026-12-06T00:41:46Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47591877547",
+          "created_at": "2026-12-06T01:12:40Z"
         },
         {
           "name": "AION - autonomous internal improvement cycle",
