@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-07T00:52:11.901300+00:00",
+  "generated_at": "2026-12-07T00:53:11.824397+00:00",
   "tiles": {
     "total": 45,
-    "ok": 37,
+    "ok": 38,
     "attn": 1,
-    "running": 3
+    "running": 2
   },
   "groups": [
     {
@@ -85,8 +85,8 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47725142432",
           "created_at": "2026-12-07T00:51:17Z"
         },
@@ -107,10 +107,10 @@
         {
           "name": "AION - check comments",
           "file": "check-comments.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47688141466",
-          "created_at": "2026-12-06T18:54:48Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47725288114",
+          "created_at": "2026-12-07T00:52:40Z"
         },
         {
           "name": "AION - propose profile change",
@@ -153,8 +153,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47725062182",
-          "created_at": "2026-12-07T00:50:33Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47725251104",
+          "created_at": "2026-12-07T00:52:20Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -381,8 +381,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/47725062105",
           "created_at": "2026-12-07T00:50:33Z"
         },
