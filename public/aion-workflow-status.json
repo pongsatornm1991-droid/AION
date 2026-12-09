@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-09T21:26:19.585164+00:00",
+  "generated_at": "2026-12-09T21:27:26.170463+00:00",
   "tiles": {
     "total": 45,
-    "ok": 38,
+    "ok": 39,
     "attn": 2,
-    "running": 3
+    "running": 2
   },
   "groups": [
     {
@@ -382,8 +382,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/48408905975",
           "created_at": "2026-12-09T21:25:15Z"
         },
