@@ -533,7 +533,7 @@ class SocialContentGenerator:
         # text-free and video storytelling remains the focus.
         from brain import persona
         from brain.identity_disclosure import append_identity_disclosure
-        draft = append_identity_disclosure(persona.use_public_name(draft), platform)
+        draft = append_identity_disclosure(draft, platform)
 
         return {
             "safe": True,

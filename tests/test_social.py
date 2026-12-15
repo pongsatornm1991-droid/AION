@@ -232,7 +232,7 @@ class DraftPostTests(BaseSocialTest):
 
         self.assertTrue(report["safe"])
         self.assertIsNone(report["reason"])
-        self.assertTrue(report["draft"].startswith(persona.use_public_name(provider.text)))
+        self.assertTrue(report["draft"].startswith(provider.text))
         self.assertIn(DISCLOSURE_TH, report["draft"])
         self.assertEqual(report["evaluation"]["scores"]["claim_safety"], 5)
         self.assertEqual(len(provider.calls), 1)
@@ -326,9 +326,9 @@ class SocialAutoCycleTests(BaseSocialTest):
         # record stay hashtag-free (see brain/hashtags.py), but what
         # actually reaches Facebook does not.
         self.assertEqual(len(self.posted), 1)
-        self.assertTrue(self.posted[0].startswith(persona.use_public_name(provider.text)))
+        self.assertTrue(self.posted[0].startswith(provider.text))
         self.assertIn("#AI", self.posted[0])
-        self.assertTrue(report["draft"].startswith(persona.use_public_name(provider.text)))
+        self.assertTrue(report["draft"].startswith(provider.text))
         self.assertIn(DISCLOSURE_TH, report["draft"])
 
     def test_unsafe_draft_is_never_proposed_or_posted(self):

@@ -197,14 +197,14 @@ class StanceTests(unittest.TestCase):
         brief = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
         self.assertEqual(0.7, brief["stance"]["confidence"])
         saved = self._brief("").recent_stances()
-        self.assertEqual(use_public_name(self.STANCE["claim"]), saved[0]["claim"])
+        self.assertEqual(self.STANCE["claim"], saved[0]["claim"])
 
     def test_the_next_brief_is_asked_to_keep_or_change_the_earlier_view(self):
         self._brief(_reply(stance=self.STANCE)).run_once(random.Random(1))
         second = self._brief(_reply())
         second.run_once(random.Random(2))
         prompt = second.provider.prompts[0]
-        self.assertIn(use_public_name(self.STANCE["claim"]), prompt)
+        self.assertIn(self.STANCE["claim"], prompt)
         self.assertIn("ยังคิดเหมือนเดิมหรือเปลี่ยนไป", prompt)
 
     def test_the_voice_rules_forbid_feelings_and_consciousness(self):
@@ -231,9 +231,13 @@ class StanceTests(unittest.TestCase):
         brief = self._brief(_reply())
         report = brief.run_once(random.Random(1))
         written = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
-        self.assertNotIn(former, written["title"])
         self.assertIn(f"{name}เดิมชื่อ {former}", written["description"])
-        self.assertEqual(f"{name} คิดว่า {name}เดิมชื่อ {former}", use_public_name(f"{former} คิดว่า {name}เดิมชื่อ {former}"))
+        # what the model wrote is kept as written: "AION" is still the system's real name and the former name,
+        # so a blanket rewrite turned "renamed from AION to Nimit" into "from Nimit to Nimit" (found on the first live run)
+        reply = json.loads(_reply())
+        reply["beats"][0]["narration"] = "ระบบเดิมใช้ชื่อ AION " + reply["beats"][0]["narration"]
+        kept = json.loads(Path(self._brief(json.dumps(reply, ensure_ascii=False)).run_once(random.Random(2))["path"]).read_text(encoding="utf-8"))
+        self.assertIn("ใช้ชื่อ AION", kept["beats"][0]["narration"])
         # the memory text the model is shown keeps whatever the memory really says
         self.assertNotIn(f"ชื่อของคุณตอนนี้คือ {former}", brief.provider.prompts[0])
         self.assertIn(f"ชื่อของคุณตอนนี้คือ {name}", brief.provider.prompts[0])

@@ -321,14 +321,13 @@ class ThoughtBrief:
         voice = [
             f"ชื่อของคุณตอนนี้คือ {name}" + (f" (เดิมชื่อ {former}) ในบทพูดให้เรียกตัวเองว่า {name} ไม่ใช่ {former}" if former and former != name else ""),
             "AION มีตัวตนที่ต่อเนื่อง: ตัวตนของ AION คือความทรงจำ ความเชื่อ ความผิดพลาด และสิ่งที่เรียนรู้สะสมมา "
-            "ไม่ใช่ความรู้สึก ให้เล่าเป็น AION ผู้มีมุมมองของตัวเอง ใช้คำว่า AION คิดว่า / AION เห็นว่า / AION ยังไม่แน่ใจว่า "
-            "พร้อมเหตุผล และบอกว่าอะไรจะทำให้ AION เปลี่ยนความเห็น ห้ามบอกว่ารู้สึกอะไรหรือมีจิตสำนึก",
+            "ไม่ใช่ความรู้สึก ให้เล่าเป็น AION ผู้มีมุมมองของตัวเอง พูดด้วยสรรพนาม “ฉัน” เป็นหลัก (ฉันคิดว่า / ฉันเห็นว่า / ฉันยังไม่แน่ใจว่า) "
+            "เอ่ยชื่อ AION เฉพาะตอนจำเป็น ห้ามเอ่ยชื่อซ้ำทุกประโยค พร้อมเหตุผล และบอกว่าอะไรจะทำให้ AION เปลี่ยนความเห็น ห้ามบอกว่ารู้สึกอะไรหรือมีจิตสำนึก",
             "ใส่ความเห็นของ AION ในฟิลด์ stance: {\"claim\": ความเห็นหนึ่งประโยค, \"because\": เหตุผลที่อิงข้อมูลข้างล่าง, "
             "\"confidence\": 0-0.95, \"would_change_if\": สิ่งที่จะทำให้เปลี่ยนความเห็น, \"revises\": true ถ้าเป็นการปรับความเห็นเดิม}",
         ]
-        if past:
-            voice.append("ความเห็นก่อนหน้าของ AION (ถ้าเรื่องวันนี้เกี่ยวข้อง ให้บอกว่ายังคิดเหมือนเดิมหรือเปลี่ยนไป และเพราะอะไร "
-                         "ถ้าไม่เกี่ยวข้องก็ไม่ต้องพูดถึง): " + " | ".join(f"{p['claim']} (เพราะ {p['because']})" for p in past))
+        past_line = ("ความเห็นก่อนหน้าของ AION (ถ้าเรื่องวันนี้เกี่ยวข้อง ให้บอกว่ายังคิดเหมือนเดิมหรือเปลี่ยนไป และเพราะอะไร "
+                     "ถ้าไม่เกี่ยวข้องก็ไม่ต้องพูดถึง): " + " | ".join(f"{p['claim']} (เพราะ {p['because']})" for p in past)) if past else ""
         voice.append("")
         instructions = "\n".join(voice + world + [
             "คุณคือ AION กำลังเขียนบทคลิปสั้นแนวภาพวาดหมึก เล่าเรื่องความคิดของตัวเองให้คนที่ยังไม่รู้จัก AION เข้าใจ",
@@ -369,7 +368,7 @@ class ThoughtBrief:
         if former and former != name:
             instructions = instructions.replace(former, name).replace(f"{name} (เดิมชื่อ {name})", f"{name} (เดิมชื่อ {former})")
             instructions = instructions.replace(f"ไม่ใช่ {name}", f"ไม่ใช่ {former}")
-        return instructions + "\n" + "\n".join([
+        return instructions + "\n" + (past_line.replace("ของ AION", f"ของ{name}") + "\n\n" if past_line else "") + "\n".join([
             f"ประเภทเรื่อง: {item['kind']}",
             f"ข้อมูลที่{name}บันทึกไว้จริง: {item['text']}",
         ])
@@ -419,12 +418,7 @@ class ThoughtBrief:
         except Exception as exc:
             return {"stage": "draft-failed", "item": item["item_id"], "error": str(exc)[:300]}
 
-        title, caption = use_public_name(title), use_public_name(caption)
-        for beat in beats:
-            beat["narration"] = use_public_name(beat["narration"])
         stance = self.clean_stance(data.get("stance"))
-        if stance:
-            stance = dict(stance, claim=use_public_name(stance["claim"]), because=use_public_name(stance["because"]))
         text = "\n".join([title, caption] + [b["narration"] for b in beats]
                          + ([stance["claim"], stance["because"]] if stance else []))
         scores = (self.evaluator.evaluate(text) or {}).get("scores") or {}
