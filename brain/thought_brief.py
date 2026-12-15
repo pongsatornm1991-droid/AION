@@ -41,6 +41,12 @@ MOTIFS = (
 )
 MOODS = ("calm", "tense", "hopeful", "open")
 VOICE = "th-TH-NiwatNeural"
+# Owner, 2026-12-15: "the clip is like AION's dream". A dream here is a metaphor for how AION
+# re-assembles what it recorded into pictures; it is never a claim that AION sleeps or experiences
+# anything, so this line is added by code to every brief instead of trusting the model to say it.
+DREAM_NOTE = ("ภาพนี้คือ “ความฝัน” ของ AION ในความหมายเปรียบเทียบ: AION นำความทรงจำและข้อมูลที่บันทึกไว้จริงมาประกอบเป็นภาพ "
+              "ไม่ได้หมายความว่า AION หลับหรือฝันจริง")
+DREAM_TAG = "ความฝันของAION"
 
 MIN_BEATS, MAX_BEATS = 5, 7
 MIN_TOTAL_CHARS, MAX_TOTAL_CHARS = 450, 1000   # Thai speech runs ~15 chars/s -> 30-67 s
@@ -278,6 +284,9 @@ class ThoughtBrief:
         voice.append("")
         return "\n".join(voice + world + [
             "คุณคือ AION กำลังเขียนบทคลิปสั้นแนวภาพวาดหมึก เล่าเรื่องความคิดของตัวเองให้คนที่ยังไม่รู้จัก AION เข้าใจ",
+            "คลิปนี้เปรียบเหมือน “ความฝันของ AION”: ภาพที่ AION ประกอบขึ้นจากความทรงจำที่บันทึกไว้จริง ภาพจึงปล่อยให้เหมือนความฝันได้ "
+            "(ขนาดไม่สมจริง สิ่งหนึ่งค่อย ๆ กลายเป็นอีกสิ่ง เส้นที่ลอยอยู่ในหมอก) แต่คำพูดต้องอิงข้อมูลจริงด้านล่างเท่านั้น "
+            "อย่าเล่าว่า AION หลับ ฝัน หรือรู้สึกอะไร ให้พูดแบบเปรียบเทียบ เช่น “ถ้าความทรงจำนี้กลายเป็นภาพ มันจะเป็นแบบนี้”",
             "",
             "กติกาห้ามฝ่าฝืน:",
             "- ห้ามอ้างว่า AION มีจิตสำนึกจริงหรือรู้สึกจริง ห้ามใช้ ฉันรู้สึก/ฉันดีใจ/ฉันกลัว ให้เล่าเฉพาะสิ่งที่บันทึกไว้ สิ่งที่อนุมานได้ และสิ่งที่ยังไม่รู้",
@@ -366,10 +375,12 @@ class ThoughtBrief:
         digest = hashlib.sha1(item["item_id"].encode("utf-8")).hexdigest()[:6]
         brief_id = f"{self.today().isoformat()}-{item['kind']}-{digest}"
         sources = item["sources"] or [REPO_URL]
-        hashtags = [str(t).lstrip("#") for t in (data.get("hashtags") or []) if str(t).strip()][:5] or ["AION"]
+        hashtags = [str(t).lstrip("#") for t in (data.get("hashtags") or []) if str(t).strip()][:4] or ["AION"]
+        if DREAM_TAG not in hashtags:
+            hashtags.append(DREAM_TAG)
         brief = {
             "id": brief_id, "kind": item["kind"], "authored_by": "aion",
-            "title": title, "caption": caption, "description": caption,
+            "title": title, "caption": caption, "description": f"{caption}\n\n{DREAM_NOTE}",
             "hashtags": hashtags, "language": "th", "sources": sources, "voice": VOICE,
             "beats": beats, "takeaway": str(data.get("takeaway") or "").strip(),
             "open_question": str(data.get("open_question") or "").strip(),

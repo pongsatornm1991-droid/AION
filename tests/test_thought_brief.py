@@ -69,7 +69,7 @@ class ThoughtBriefTests(unittest.TestCase):
         self.assertEqual("learned", brief["kind"])
         self.assertEqual("aion", brief["authored_by"])
         self.assertEqual(["https://example.org/bread"], brief["sources"])
-        self.assertEqual(["AION"], brief["hashtags"])
+        self.assertEqual(["AION", "ความฝันของAION"], brief["hashtags"])
         self.assertTrue(brief["id"].startswith("2026-12-16-learned-"))
 
     def test_an_item_is_never_turned_into_a_second_brief(self):
@@ -203,6 +203,16 @@ class StanceTests(unittest.TestCase):
         prompt = brief.provider.prompts[0]
         self.assertIn("ไม่ใช่ความรู้สึก", prompt)
         self.assertIn("ห้ามบอกว่ารู้สึกอะไรหรือมีจิตสำนึก", prompt)
+
+    def test_every_brief_is_framed_as_a_dream_in_the_metaphorical_sense(self):
+        brief = self._brief(_reply())
+        report = brief.run_once(random.Random(1))
+        written = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
+        self.assertIn("ไม่ได้หมายความว่า AION หลับหรือฝันจริง", written["description"])
+        self.assertIn("ความฝันของAION", written["hashtags"])
+        prompt = brief.provider.prompts[0]
+        self.assertIn("ความฝันของ AION", prompt)
+        self.assertIn("อย่าเล่าว่า AION หลับ ฝัน หรือรู้สึกอะไร", prompt)
 
     def test_a_malformed_or_overconfident_stance_is_cleaned_or_dropped(self):
         self.assertIsNone(ThoughtBrief.clean_stance({"claim": "x"}))

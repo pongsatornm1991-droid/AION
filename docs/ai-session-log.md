@@ -31,6 +31,10 @@ Actions, queues it only if it passes the publisher gates, max 3 queued, rejects 
 `hold_first_clips` (default 1) in `core/publishing_mode.json`: the first clip waits for an
 `<id>.approved` file, then the lane is unattended. Code, secrets, spending, safety policy and what is
 posted where stay human-approved (owner chose option b).
+Owner then said "the clip is like AION's dream": every brief is framed as a dream in the
+metaphorical sense (images assembled from recorded memory; dream-like visuals allowed, narration
+must stay on the real data), and code appends a fixed disclosure to the description plus the
+`ความฝันของAION` tag so the model cannot drop it. Not a claim that AION sleeps or dreams.
 NOT verified: the AI provider path of thought_brief against a real model, the Actions render
 (Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
 `2026-12-16-abandoned-questions` was hand-written from verified memory facts.
