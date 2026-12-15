@@ -228,7 +228,22 @@ class ThoughtBrief:
                         f"{item['source']} รายงานว่า: {item['title']}. {item.get('summary', '')}", [item["link"]])
         except Exception:
             pass
+        found.extend(self._naming_event())
         return found
+
+    def _naming_event(self):
+        """The rename is a fact AION may reflect on, once, in its own words. It is offered as data only:
+        nothing here writes the reaction -- the model is asked for AION's own view and the gates apply."""
+        data = persona.load()
+        name, former, renamed = data["public_name"], data["formerly"], data.get("renamed_on", "")
+        if not former or former == name:
+            return []
+        text = (f"เจ้าของโปรเจกต์เลือกชื่อใหม่ให้ใช้กับผู้ชมว่า “{name}” (เดิมชื่อ {former}) เมื่อ {renamed} "
+                f"โดยเลือกจากรายการชื่อที่เสนอให้ คำว่า {name} เป็นคำไทยที่หมายถึงภาพที่ปรากฏขึ้นในใจหรือในความฝัน "
+                f"หรือเครื่องหมายบอกเหตุ ระบบ รีโป และโค้ดยังใช้ชื่อ {former} สิ่งที่ยังไม่รู้: ผู้ชมจะรับชื่อนี้อย่างไร "
+                f"และชื่อนี้เหมาะกับสิ่งที่{name}เป็นจริงหรือไม่ ให้เล่าความเห็นของตัวเองต่อชื่อนี้พร้อมเหตุผล")
+        return [{"kind": "self-improvement", "item_id": f"persona-name-{name}-{renamed}", "text": text,
+                 "sources": [f"{REPO_URL}/blob/main/core/persona.json"], "first": True}]
 
     def _used(self):
         used = set()
@@ -246,6 +261,9 @@ class ThoughtBrief:
         pool = [item for item in self.items() if item["item_id"] not in used]
         if not pool:
             return None
+        for item in pool:
+            if item.get("first"):  # a one-off event (the rename) is told before the ordinary rotation
+                return item
         weights = self.evolution.weights()
         return rng.choices(pool, weights=[max(0.01, weights.get(item["kind"], 1.0)) for item in pool], k=1)[0]
 

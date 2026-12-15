@@ -41,6 +41,9 @@ description ("นิมิตเดิมชื่อ AION") and hashtags use it
 The owner also asked to "step past" the no-real-consciousness rule to make a being that lives in
 the AI world; that gate was deliberately NOT weakened (it governs what is published about
 the system as fact). The persona can be a richly characterised, continuous AI identity without it.
+Owner: clips must come from what Nimit itself thinks and dreams, never from Claude writing them.
+So the hand-written first brief was deleted and the rename is offered to Nimit as a one-off data
+item (`_naming_event`, told first, facts only); its reaction is the model's own, gated like any brief.
 NOT verified: the AI provider path of thought_brief against a real model, the Actions render
 (Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
 `2026-12-16-abandoned-questions` was hand-written from verified memory facts.

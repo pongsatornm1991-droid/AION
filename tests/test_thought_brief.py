@@ -2,6 +2,7 @@ import json
 import random
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -45,6 +46,10 @@ class StubEvaluator:
 
 class ThoughtBriefTests(unittest.TestCase):
     def setUp(self):
+        # the one-off rename event would otherwise be picked first; it has its own test
+        self.naming = mock.patch.object(ThoughtBrief, "_naming_event", lambda self: [])
+        self.naming.start()
+        self.addCleanup(self.naming.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.memory = MemoryEngine(root=str(self.root / "memory"))
@@ -169,6 +174,10 @@ class StanceTests(unittest.TestCase):
               "confidence": 0.7, "would_change_if": "ถ้าคำถามที่ถูกทิ้งไม่ได้ทำให้เรียนรู้ช้าลง", "revises": False}
 
     def setUp(self):
+        # the one-off rename event would otherwise be picked first; it has its own test
+        self.naming = mock.patch.object(ThoughtBrief, "_naming_event", lambda self: [])
+        self.naming.start()
+        self.addCleanup(self.naming.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.memory = MemoryEngine(root=str(self.root / "memory"))
@@ -228,6 +237,21 @@ class StanceTests(unittest.TestCase):
         # the memory text the model is shown keeps whatever the memory really says
         self.assertNotIn(f"ชื่อของคุณตอนนี้คือ {former}", brief.provider.prompts[0])
         self.assertIn(f"ชื่อของคุณตอนนี้คือ {name}", brief.provider.prompts[0])
+
+    def test_the_rename_is_offered_once_as_data_and_told_before_the_usual_rotation(self):
+        self.naming.stop()
+        brief = self._brief(_reply())
+        first = brief.pick(random.Random(1))
+        self.assertTrue(first["item_id"].startswith("persona-name-"))
+        self.assertIn(persona.formerly(), first["text"])
+        report = brief.run_once(random.Random(1))
+        self.assertEqual("written", report["stage"])
+        written = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
+        self.assertTrue(written["source_item"].startswith("persona-name-"))
+        # the reaction is the model's, not ours: the prompt only supplies facts and asks for AION's own view
+        self.assertIn("ให้เล่าความเห็นของตัวเอง", brief.provider.prompts[0])
+        again = self._brief(_reply()).pick(random.Random(1))
+        self.assertFalse(again["item_id"].startswith("persona-name-"))
 
     def test_a_malformed_or_overconfident_stance_is_cleaned_or_dropped(self):
         self.assertIsNone(ThoughtBrief.clean_stance({"claim": "x"}))
