@@ -100,7 +100,7 @@ class WatchPostTests(unittest.TestCase):
         report = cycle.run_once()
         self.assertTrue(report["posted"])
         self.assertEqual(1, len(provider.calls))               # drafted once, never asked "do I want to post"
-        self.assertIn("วิเคราะห์เหตุการณ์โลก", provider.calls[0])
+        self.assertIn("คุณไม่ใช่ผู้ประกาศข่าว", provider.calls[0])
         self.assertIn("ไม่ต้องใส่ชื่อสำนักข่าว ลิงก์", provider.calls[0])
         self.assertNotIn("แหล่งข่าว:", self.posted[0])
         self.assertNotIn("https://", self.posted[0])

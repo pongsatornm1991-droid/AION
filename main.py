@@ -2741,12 +2741,15 @@ def run_frame_compare(args):
     from brain.evaluator import OutputEvaluator
     from brain.frame_compare import FrameCompare
 
-    report = FrameCompare(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    compare = FrameCompare(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
     print("\nAION FRAME COMPARE")
-    for key, value in report.items():
-        print(f"{key}: {value}")
-    if report["stage"] in {"draft-failed", "safety-gate"}:
-        print(f"::warning title=frame-compare::{report['stage']} {report.get('error') or ''}"[:300])
+    for mode in ("compare", "blind-spot"):
+        report = compare.run_once(mode)
+        print(f"[{mode}]")
+        for key, value in report.items():
+            print(f"{key}: {value}")
+        if report["stage"] in {"draft-failed", "safety-gate"}:
+            print(f"::warning title=frame-compare::{mode} {report['stage']} {report.get('error') or ''}"[:300])
 
 
 def run_predictions(args):

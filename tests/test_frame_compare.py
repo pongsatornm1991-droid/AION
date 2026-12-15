@@ -88,6 +88,28 @@ class FrameCompareTests(unittest.TestCase):
         fc.provider.generate = lambda prompt: next(answers)
         self.assertEqual("written", fc.run_once()["stage"])
 
+    BLIND = json.dumps({"found": True, "event": "ธนาคารกลางอาหรับทบทวนเส้นทางดอกเบี้ย", "items": [4, 5],
+                        "differences": "สองสำนักข่าวต่างภาษารายงานเรื่องนี้ แต่พาดหัวภาษาอังกฤษที่อ่านไม่มี"}, ensure_ascii=False)
+
+    def test_blind_spot_needs_non_english_outlets_in_two_languages(self):
+        fc = self._fc(self.BLIND)
+        by_n = {h["n"]: h["lang"] for h in fc.headlines()}
+        self.assertEqual({"es", "ar"}, {by_n[4], by_n[5]} & {"es", "ar"})
+        self.assertEqual("written", fc.run_once("blind-spot")["stage"])
+        (item_id, text, _links), = fc.untold()
+        self.assertIn("จุดบอดของข่าว", text)
+        self.assertIn("ไม่ได้แปลว่าสื่อภาษาอังกฤษไม่เคยรายงาน", text)
+
+    def test_blind_spot_is_rejected_when_an_english_headline_covers_it(self):
+        reply = json.dumps({"found": True, "event": "Central banks weigh new rate path", "items": [4, 5],
+                            "differences": "สองสำนักข่าวต่างภาษารายงานเรื่องนี้ แต่พาดหัวภาษาอังกฤษที่อ่านไม่มี"}, ensure_ascii=False)
+        self.assertEqual("rejected", self._fc(reply).run_once("blind-spot")["stage"])
+
+    def test_blind_spot_with_an_english_citation_is_rejected(self):
+        reply = json.dumps({"found": True, "event": "ธนาคารกลางอาหรับทบทวนเส้นทางดอกเบี้ย", "items": [1, 4, 5],
+                            "differences": "สองสำนักข่าวต่างภาษารายงานเรื่องนี้ แต่พาดหัวภาษาอังกฤษที่อ่านไม่มี"}, ensure_ascii=False)
+        self.assertEqual("rejected", self._fc(reply).run_once("blind-spot")["stage"])
+
     def test_too_few_outlets_is_rejected(self):
         reply = json.dumps({"found": True, "event": "ธนาคารกลาง", "items": [1, 3], "differences": "x" * 30})
         self.assertEqual("rejected", self._fc(reply).run_once()["stage"])

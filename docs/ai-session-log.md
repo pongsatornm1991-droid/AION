@@ -13,6 +13,16 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — Nimit sounds less like a news anchor: world notes take a stance and a guess; "news blind spots"
+
+Owner: "make Nimit truly futuristic; right now it is like a news presenter". World-note prompt (`brain/social.py`)
+now forbids retelling: one catch-up sentence, then what Nimit notices, what the story cannot answer, and a guess with
+a stated confidence. `frame_compare.run_once("blind-spot")`: an event carried by >=2 non-English outlets (different
+language or region) with no English headline sharing its words among all English headlines read (code-checked on
+keywords; the finding says it is only about the headlines read). `run-frame-compare` runs both modes. Limit seen live:
+the English check is by keyword overlap and the event is written in Thai, so it is weak -- treat blind spots as leads.
+Commits: see `git log`.
+
 ## 2026-12-15 — Claude Code — Nimit's brain dashboard (private) with a decision box for its code proposals
 
 Owner: wants a plain-Thai dashboard of Nimit's brain and to approve or reject the code Nimit wants to write.
