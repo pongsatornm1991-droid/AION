@@ -67,7 +67,7 @@ jobs:
       - name: Run run-social-cycle
         env:
           AION_MEMORY_ROOT: memory_data
-          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
+          AI_PROVIDER: gemini  # pinned: the repo-wide AI_PROVIDER variable points at OpenAI, whose credit and gpt-5 model are gone (2026-12-15)
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5' }}
