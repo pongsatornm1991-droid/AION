@@ -36,6 +36,16 @@ def fake(url):
                 {"id": "9", "homeAway": "away", "score": {"value": theirs}, "team": {"displayName": "Rival"}}]}]}
         return {"events": [event("10-01", 2, 0), event("10-08", 1, 1), event("10-15", 0, 1), event("10-22", 3, 0),
                            event("10-29", 0, 2), event("11-05", 1, 0)]}
+    if "api.nasa.gov" in url:
+        def rock(name, lunar, meters):
+            return {"name": name, "estimated_diameter": {"meters": {"estimated_diameter_max": meters}},
+                    "close_approach_data": [{"miss_distance": {"lunar": str(lunar)}, "relative_velocity": {"kilometers_per_second": "12.5"}}]}
+        return {"near_earth_objects": {"2026-12-16": [rock("(2026 AB)", 9.5, 40.0)], "2026-12-18": [rock("(2026 CD)", 3.2, 120.0)]}}
+    if "onthisday" in url:
+        return {"events": [{"year": 2005, "text": "The Lockheed Martin F-22 Raptor entered active service with the US Air Force."},
+                           {"year": 2010, "text": "An exhibition about ancient manuscripts opened to the public in a major library."},
+                           {"year": 2014, "text": "A gunman takes hostages in a cafe and the siege ends with several people killed."},
+                           {"year": 2024, "text": "Too recent to count as ten years ago for this purpose at all."}]}
     if "frankfurter" in url:
         rates = {}
         d = TODAY - timedelta(days=370)
@@ -86,11 +96,32 @@ class WorldSignalsTests(unittest.TestCase):
         self.assertIn("ดอลลาร์สหรัฐ", text)
         self.assertNotIn("ควรซื้อ", text)
 
+    def test_space_names_the_closest_pass_and_does_not_alarm(self):
+        ident, text = self.signals().space()
+        self.assertIn("2026 CD", text)
+        self.assertIn("3.2 เท่า", text)
+        self.assertIn("ไม่ใช่คำทำนายว่าจะชน", text)
+
+    def test_history_keeps_only_old_non_violent_events(self):
+        ident, text = self.signals().history()
+        self.assertIn("F-22", text)
+        self.assertIn("manuscripts", text)
+        self.assertNotIn("gunman", text)
+        self.assertNotIn("Too recent", text)
+
+    def test_history_needs_two_usable_events(self):
+        def thin(url):
+            data = fake(url)
+            if "onthisday" in url:
+                data["events"] = data["events"][:1]
+            return data
+        self.assertIsNone(self.signals(thin).history())
+
     def test_refresh_stores_once_per_day_and_survives_a_dead_source(self):
         signals = self.signals()
-        self.assertEqual(3, signals.refresh()["stored"])
+        self.assertEqual(5, signals.refresh()["stored"])
         self.assertEqual(0, signals.refresh()["stored"])
-        self.assertEqual(3, len(signals.findings()))
+        self.assertEqual(5, len(signals.findings()))
 
         def broken(url):
             if "frankfurter" in url:
@@ -100,7 +131,7 @@ class WorldSignalsTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, other_dir, True)
         other = MemoryEngine(root=other_dir)
         report = WorldSignals(other, fetch=broken, today=TODAY).refresh()
-        self.assertEqual(2, report["stored"])
+        self.assertEqual(4, report["stored"])
         self.assertEqual(1, len(report["failed"]))
 
     def test_stale_findings_are_not_offered(self):

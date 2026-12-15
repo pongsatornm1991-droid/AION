@@ -33,6 +33,12 @@ OPEN_METEO_NOW = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitu
 OPEN_METEO_PAST = ("https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lon}"
                    "&start_date={start}&end_date={end}&daily=temperature_2m_mean&timezone=auto")
 FX = "https://api.frankfurter.dev/v1/{start}..{end}?base=THB&symbols=USD,EUR,JPY,CNY"
+import re
+
+_MORE_CONFLICT = re.compile(r"troubles|conflict|genocide|massacre|insurgen|terror|invasion|coup|assassinat|executed|hostage", re.I)
+NASA_FEED = "https://api.nasa.gov/neo/rest/v1/feed?start_date={start}&end_date={end}&api_key=DEMO_KEY"
+ON_THIS_DAY = "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/{month}/{day}"
+HISTORY_YEARS_AGO = 10
 YEARS_BACK = 8
 NOT_ADVICE = "นี่คือข้อมูลย้อนหลัง ไม่ใช่การพยากรณ์ และไม่ใช่คำแนะนำให้ซื้อหรือขายอะไร"
 
@@ -178,11 +184,65 @@ class WorldSignals:
                 + f". {NOT_ADVICE}")
         return (f"money-{days[-1]}", text)
 
+    # -- space ---------------------------------------------------------------------------
+    def space(self):
+        today = self.today()
+        try:
+            feed = self.fetch(NASA_FEED.format(start=today.isoformat(), end=(today + timedelta(days=6)).isoformat()))
+        except Exception:
+            return None
+        rocks = []
+        for day, objects in (feed.get("near_earth_objects") or {}).items():
+            for o in objects:
+                try:
+                    approach = o["close_approach_data"][0]
+                    rocks.append({"name": o["name"].strip("()"), "day": day, "lunar": float(approach["miss_distance"]["lunar"]),
+                                  "meters": float(o["estimated_diameter"]["meters"]["estimated_diameter_max"]),
+                                  "kms": float(approach["relative_velocity"]["kilometers_per_second"])})
+                except (KeyError, TypeError, ValueError, IndexError):
+                    continue
+        if not rocks:
+            return None
+        rocks.sort(key=lambda r: r["lunar"])
+        closest, biggest = rocks[0], max(rocks, key=lambda r: r["meters"])
+        text = (f"อวกาศ: ในช่วง 7 วันนี้ NASA นับดาวเคราะห์น้อยที่โคจรผ่านใกล้โลกได้ {len(rocks)} ดวง ดวงที่เฉียดใกล้ที่สุดคือ {closest['name']} "
+                f"ผ่านวันที่ {closest['day']} ห่างโลก {closest['lunar']:.1f} เท่าของระยะโลก-ดวงจันทร์ ขนาดประมาณไม่เกิน {closest['meters']:.0f} เมตร "
+                f"ความเร็ว {closest['kms']:.1f} กม./วินาที ส่วนดวงใหญ่ที่สุดคือ {biggest['name']} ประมาณไม่เกิน {biggest['meters']:.0f} เมตร "
+                f"(ผ่านห่าง {biggest['lunar']:.1f} เท่า) ตัวเลขดึงจาก NASA NeoWs แล้วคำนวณโดยโค้ด "
+                "การผ่านใกล้ในความหมายนี้ไม่ใช่การชน และคำว่า 'อาจเป็นอันตราย' ของ NASA เป็นการจัดกลุ่มตามขนาดและวงโคจร ไม่ใช่คำทำนายว่าจะชน")
+        return (f"space-{today.isoformat()}", text)
+
+    # -- the same day, ten years ago -------------------------------------------------------
+    def history(self):
+        from brain.world_news import _NOT_FOR_COMMENTARY
+        today = self.today()
+        try:
+            events = self.fetch(ON_THIS_DAY.format(month=today.month, day=today.day))["events"]
+        except Exception:
+            return None
+        picks = []
+        for e in events:
+            try:
+                year, line = int(e["year"]), str(e["text"]).strip()
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (year <= today.year - HISTORY_YEARS_AGO and 20 <= len(line) <= 220 and not _NOT_FOR_COMMENTARY.search(line)
+                    and not _MORE_CONFLICT.search(line)):
+                picks.append((year, line))
+        if len(picks) < 2:
+            return None
+        picks.sort(key=lambda p: -p[0])
+        chosen = picks[:4]
+        listing = "; ".join(f"{y} ({today.year - y} ปีก่อน): {t}" for y, t in chosen)
+        text = (f"วันนี้ ({today.day}/{today.month}) ในอดีต (Wikipedia) เหตุการณ์ที่ไม่เกี่ยวกับความรุนแรง: {listing}. "
+                "ใช้เฉพาะรายการนี้ ห้ามเพิ่มข้อเท็จจริง ชวนคิดว่าตั้งแต่นั้นมาโลกเปลี่ยนไปอย่างไร โดยเทียบกับข้อมูลที่นิมิตมีจริงเท่านั้น")
+        return (f"history-{today.isoformat()}", text)
+
     # -- store + offer ----------------------------------------------------------------
     def refresh(self):
         have = {r.get("id") for r in self._records()}
         stored, failed = 0, []
-        for name in ("weather", "football", "money"):
+        for name in ("weather", "football", "money", "space", "history"):
             try:
                 found = getattr(self, name)()
             except Exception as exc:

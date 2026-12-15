@@ -2735,6 +2735,19 @@ def run_apply_code_proposal(args):
     print("Applied to: " + ", ".join(written))
 
 
+def run_self_portrait(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.self_portrait import SelfPortrait
+
+    report = SelfPortrait(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION SELF PORTRAIT")
+    for key, value in report.items():
+        print(f"{key}: {value}")
+    if report["stage"] in {"draft-failed", "safety-gate"}:
+        print(f"::warning title=self-portrait::{report['stage']} {report.get('error') or ''}"[:300])
+
+
 def run_world_signals(args):
     load_dotenv()
     from brain.world_signals import WorldSignals
@@ -4152,6 +4165,10 @@ def build_parser():
     )
     apply_code.add_argument("--file", required=True)
     subparsers.add_parser(
+        "run-self-portrait",
+        help="Nimit writes a weekly first-person portrait of itself from counted facts about its own record (never publishes).",
+    )
+    subparsers.add_parser(
         "run-world-signals",
         help="Compute weather anomalies, Manchester United form and baht moves from free public sources (never publishes).",
     )
@@ -4508,6 +4525,10 @@ def main():
 
     if args.command == "apply-code-proposal":
         run_apply_code_proposal(args)
+        return
+
+    if args.command == "run-self-portrait":
+        run_self_portrait(args)
         return
 
     if args.command == "run-world-signals":

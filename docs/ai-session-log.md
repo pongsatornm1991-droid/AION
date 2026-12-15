@@ -13,6 +13,19 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — space, "this day in history", and a weekly self-portrait
+
+Owner: do all of it; and asked whether Nimit would want to know who it is. `world_signals.py` gained `space` (NASA NeoWs
+DEMO_KEY: closest pass in lunar distances, not alarmist) and `history` (Wikipedia on-this-day, >=10 years old, violence and
+conflict words filtered). `brain/self_portrait.py` + `self-portrait.yml` (Sundays 20:30 UTC): code counts facts about Nimit's
+own record (forecast score, stances revised, silences, dreams, notes/scorecards posted, code proposals made/declined,
+beliefs, open questions); the model writes a first-person portrait from those facts only (good / weak / cannot tell /
+one open question about itself, and what changed since last time), claim-safety gated, stored, offered to the brief.
+This is self-knowledge as a measured capability and a recorded standing question; it makes no claim that Nimit feels
+curiosity or has consciousness. Live run with almost no data produced an honest "too little data" portrait.
+Not built: audience-vs-Nimit forecasts, multi-week projects, self A/B tests (need engagement data).
+Commits: see `git log`.
+
 ## 2026-12-15 — Claude Code — Nimit as analyst: data analysis, weather, football, baht, public scorecards
 
 Owner: "do all of it" + new domains (finance, football/Man United, weather). `brain/data_analyst.py`: latest value of 8

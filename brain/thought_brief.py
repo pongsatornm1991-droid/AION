@@ -234,6 +234,12 @@ class ThoughtBrief:
         except Exception:
             pass
         try:
+            from brain.self_portrait import SelfPortrait
+            for ident, text, links in SelfPortrait(self.memory, self.provider, evaluator=self.evaluator).untold():
+                add("belief", ident, text, links, limit=1800)
+        except Exception:
+            pass
+        try:
             from brain.world_signals import WorldSignals
             for ident, text, links in WorldSignals(self.memory).findings():
                 add("world", ident, text, links, limit=1400)
