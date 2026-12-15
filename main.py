@@ -2706,6 +2706,21 @@ def run_propose_code(args):
         print(f"::warning title=propose-code::{report['stage']} {report.get('error') or ''}"[:300])
 
 
+def run_build_dashboard(args):
+    import json
+    from pathlib import Path
+    from brain.dashboard import collect, render
+
+    prs = {}
+    if args.prs and Path(args.prs).exists():
+        try:
+            prs = {p["headRefName"]: p for p in json.loads(Path(args.prs).read_text(encoding="utf-8"))}
+        except (ValueError, KeyError, TypeError):
+            prs = {}
+    Path(args.out).write_text(render(collect(Thinker().memory, prs=prs)), encoding="utf-8")
+    print(f"Dashboard written to {args.out}")
+
+
 def run_apply_code_proposal(args):
     import json
     from pathlib import Path
@@ -4096,6 +4111,12 @@ def build_parser():
         help="Nimit drafts a code change for its own thinking modules and writes it to a file (never applies or ships it).",
     )
     propose_code.add_argument("--out", required=True, help="where to write the proposal JSON")
+    dashboard = subparsers.add_parser(
+        "build-dashboard",
+        help="Build a plain-Thai HTML dashboard of Nimit's mind from memory (read-only).",
+    )
+    dashboard.add_argument("--out", required=True)
+    dashboard.add_argument("--prs", help="optional JSON from `gh pr list --json number,url,headRefName`")
     apply_code = subparsers.add_parser(
         "apply-code-proposal",
         help="Apply a validated proposal JSON to this working tree (used by the verify job, which then runs the tests).",
@@ -4442,6 +4463,10 @@ def main():
 
     if args.command == "propose-code":
         run_propose_code(args)
+        return
+
+    if args.command == "build-dashboard":
+        run_build_dashboard(args)
         return
 
     if args.command == "apply-code-proposal":

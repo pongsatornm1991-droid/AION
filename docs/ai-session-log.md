@@ -13,6 +13,18 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — Nimit's brain dashboard (private) with a decision box for its code proposals
+
+Owner: wants a plain-Thai dashboard of Nimit's brain and to approve or reject the code Nimit wants to write.
+`brain/dashboard.py` + `python main.py build-dashboard --out F [--prs prs.json]` (one self-contained HTML file, no
+scripts, everything escaped, read-only) + `nimit-dashboard.yml` (daily 02:30 UTC; lists open `nimit/proposal-*` pull
+requests with `gh`; kept as a PRIVATE run artifact because it is built from private memory and the repo is public --
+never commit it). Approving a proposal = merging its PR on GitHub. Code proposals now record id/why/module/branch in
+memory so the page can explain them. Also: world-watch Facebook notes no longer carry sources or links (owner:
+plain-language analysis, in Nimit's own view). Seen while testing: the curiosity engine's open questions nest
+themselves ("Where could someone notice or test the idea behind: Where could someone notice ...") -- worth a look.
+Commits: see `git log`.
+
 ## 2026-12-15 — Claude Code — Nimit's world-watch posts on Facebook; Nimit may write code (as a pull request a human merges)
 
 Owner: "Skynet-like" watching, reports on Facebook (not Telegram), and interest in the AI writing its own

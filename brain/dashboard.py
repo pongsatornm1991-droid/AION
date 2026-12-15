@@ -1,0 +1,163 @@
+"""A plain-Thai dashboard of Nimit's mind, built from its own memory.
+
+Owner, 2026-12-15: "make a dashboard of Nimit's brain, split so it is easy to
+understand, and I will look at what it wants to develop (writing code) and
+decide whether to approve". So the page has two halves: what Nimit is thinking,
+and a decision box for code Nimit has proposed. Approving a proposal means
+merging its pull request on GitHub; this page only shows and explains.
+
+The page is one self-contained HTML file (no scripts, no outside requests) built
+by `python main.py build-dashboard`. It is made from private memory, so the
+workflow keeps it as a private run artifact and never commits it to the public repo.
+Everything shown is read from memory; nothing is written back.
+"""
+
+import html
+import json
+from datetime import datetime, timezone
+
+LANG_NAME = {"en": "อังกฤษ", "ja": "ญี่ปุ่น", "fr": "ฝรั่งเศส", "de": "เยอรมัน", "es": "สเปน", "ar": "อาหรับ",
+             "zh": "จีน", "ru": "รัสเซีย", "hi": "ฮินดี", "th": "ไทย"}
+
+
+def _records(memory, category):
+    out = []
+    for entry in memory.all(category):
+        try:
+            value = json.loads(entry.get("content") or "")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(value, dict):
+            out.append(value)
+    return out
+
+
+def _safe(call, default):
+    try:
+        return call()
+    except Exception:
+        return default
+
+
+def collect(memory, prs=None, now=None):
+    """Everything the page shows, as plain data. Each section is independent: one broken source never blanks the page."""
+    from brain.beliefs import BeliefSystem
+    from brain.curiosity import CuriosityEngine
+    from brain.predictions import Predictions
+    from brain.world_news import WorldNews
+
+    news = WorldNews(memory)
+    predictions = Predictions(memory, provider=None, news=news)
+    made, resolved = _safe(predictions.ledger, ({}, {}))
+    proposals = {}
+    for record in _records(memory, "code_proposals"):
+        if record.get("status") == "proposed" and record.get("proposal_id"):
+            proposals[record["proposal_id"]] = record
+    skipped = [r for r in _records(memory, "code_proposals") if r.get("status") in {"not-code", "no-change", "rejected"}]
+    watch = _records(memory, "watch_reports")
+    items_by_lang = {}
+    for item in _safe(lambda: news.recent(48, lang=None), []):
+        lang = item.get("lang", "en")
+        items_by_lang[lang] = items_by_lang.get(lang, 0) + 1
+    return {
+        "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
+        "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
+        "beliefs": [{"text": b.get("statement"), "confidence": b.get("confidence")}
+                    for b in _safe(lambda: BeliefSystem(memory).active_beliefs(limit=6), [])],
+        "questions": [q.get("statement") for q in _safe(lambda: CuriosityEngine(memory).open_questions(limit=6), [])],
+        "world": {
+            "by_language": items_by_lang,
+            "events": [{"outlets": c["outlets"], "headline": c["headlines"][0][2], "regions": sorted({h[1] for h in c["headlines"]})}
+                       for c in _safe(lambda: news.clusters(hours=48)[:5], [])],
+        },
+        "frames": _records(memory, "frame_compares")[-2:][::-1],
+        "predictions": {
+            "stats": _safe(predictions.stats, {}),
+            "open": [p for pid, p in made.items() if pid not in resolved][:6],
+        },
+        "dreams": _records(memory, "dreams")[-2:][::-1],
+        "voice": {"silences": len(_safe(lambda: memory.all("voice_choices"), [])),
+                  "world_notes_posted": sum(1 for r in watch if r.get("status") == "posted")},
+        "code": {
+            "pending": [dict(r, pr=(prs or {}).get(r.get("branch"))) for r in proposals.values()],
+            "skipped": len(skipped),
+        },
+    }
+
+
+def _e(value):
+    return html.escape(str(value if value is not None else ""))
+
+
+def _card(title, hint, body):
+    return f'<section class="card"><h2>{_e(title)}</h2><p class="hint">{_e(hint)}</p>{body}</section>'
+
+
+def _list(items, empty="ยังไม่มีข้อมูล"):
+    items = [i for i in items if i]
+    return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>" if items else f'<p class="empty">{_e(empty)}</p>'
+
+
+def render(data):
+    """One self-contained HTML page. All text is escaped; there are no scripts and no external requests."""
+    pred = data["predictions"]["stats"] or {}
+    cards = []
+
+    code = data["code"]["pending"]
+    if code:
+        boxes = []
+        for p in code:
+            pr = p.get("pr") or {}
+            link = (f'<a class="btn" href="{_e(pr.get("url"))}">เปิดดูและตัดสินใจบน GitHub (PR #{_e(pr.get("number"))})</a>' if pr.get("url")
+                    else f'<p class="empty">ยังไม่มี pull request (สาขา <code>{_e(p.get("branch"))}</code>) ถ้าชุดทดสอบไม่ผ่าน ข้อเสนอนี้จะไม่ถูกส่งขึ้นไป</p>')
+            boxes.append(f'<div class="decide"><h3>{_e(p.get("note"))}</h3><p><b>เหตุผลของนิมิต:</b> {_e(p.get("why"))}</p>'
+                         f'<p><b>แก้ไฟล์:</b> <code>{_e(p.get("module"))}</code></p>{link}'
+                         '<p class="hint">อนุมัติ = กด Merge บน GitHub · ไม่อนุมัติ = กด Close ไม่มีอะไรถูกใช้งานจนกว่าคุณจะอนุมัติ</p></div>')
+        cards.append(_card("โค้ดที่นิมิตอยากพัฒนา — รอคุณตัดสินใจ", "นิมิตเขียนเองและผ่านชุดทดสอบแล้ว แต่ไม่มีอะไรมีผลจนกว่าคุณจะกดอนุมัติ", "".join(boxes)))
+    else:
+        cards.append(_card("โค้ดที่นิมิตอยากพัฒนา — รอคุณตัดสินใจ",
+                           "นิมิตเสนอโค้ดได้สัปดาห์ละครั้ง (วันพุธ) และต้องผ่านชุดทดสอบก่อน ไม่มีอะไรมีผลจนกว่าคุณจะกด Merge",
+                           f'<p class="empty">ตอนนี้ไม่มีข้อเสนอที่รออยู่ (นิมิตพิจารณาแล้วแต่ไม่เสนอ {data["code"]["skipped"]} เรื่อง)</p>'))
+
+    cards.append(_card("ตอนนี้นิมิตคิดอะไรอยู่", "จุดยืนล่าสุดของนิมิต พร้อมเหตุผลและสิ่งที่จะทำให้เปลี่ยนใจ",
+                       _list([f'<b>{_e(s.get("claim"))}</b><br>เพราะ: {_e(s.get("because"))}<br>'
+                              f'<span class="hint">มั่นใจ {round(float(s.get("confidence") or 0) * 100)}% · จะเปลี่ยนใจถ้า: {_e(s.get("would_change_if"))}</span>'
+                              for s in data["stances"]])))
+    cards.append(_card("สิ่งที่นิมิตเชื่อ และคำถามที่ยังค้างอยู่", "ความเชื่อที่ยังใช้อยู่ และสิ่งที่นิมิตยังหาคำตอบไม่ได้",
+                       "<h3>ความเชื่อ</h3>" + _list([f'{_e(b["text"])} <span class="hint">({round(float(b["confidence"] or 0) * 100)}%)</span>' for b in data["beliefs"]])
+                       + "<h3>คำถามที่ค้างอยู่</h3>" + _list([_e(q) for q in data["questions"]])))
+    langs = " · ".join(f"{LANG_NAME.get(k, k)} {v}" for k, v in sorted(data["world"]["by_language"].items(), key=lambda kv: -kv[1]))
+    cards.append(_card("โลกที่นิมิตกำลังอ่าน", "ข่าว 48 ชั่วโมงล่าสุดจากหลายภาษา และเหตุการณ์ที่หลายสำนักข่าวรายงานพร้อมกัน",
+                       f'<p>จำนวนข่าวแยกตามภาษา: {_e(langs) or "ยังไม่มี"}</p><h3>เหตุการณ์ที่หลายสำนักรายงานพร้อมกัน</h3>'
+                       + _list([f'{_e(e["headline"])} <span class="hint">({e["outlets"]} สำนัก · {_e(", ".join(e["regions"]))})</span>' for e in data["world"]["events"]])
+                       + "<h3>เทียบพาดหัวข้ามภาษาล่าสุด</h3>"
+                       + _list([f'<b>{_e(f.get("event"))}</b><br>{_e(f.get("differences"))}' for f in data["frames"]])))
+    scored = pred.get("scored") or 0
+    cards.append(_card("การทำนายและคะแนนของนิมิต", "นิมิตบอกความน่าจะเป็นล่วงหน้า แล้วตรวจคะแนนตัวเองเมื่อถึงกำหนด (ยิ่ง Brier ต่ำยิ่งแม่น 0.25 = เดาครึ่งต่อครึ่ง)",
+                       f'<p>ทำนายแล้ว {pred.get("made", 0)} เรื่อง · ตัดสินผลได้ {scored} เรื่อง'
+                       + (f' · ทายถูกทาง {pred.get("hits")} เรื่อง · คะแนน Brier {pred.get("brier")}' if scored else " · ยังไม่มีคะแนน (ต้องรอถึงกำหนด)")
+                       + "</p><h3>ที่ยังรอผล</h3>"
+                       + _list([f'{_e(p.get("claim"))} <span class="hint">({round(float(p.get("probability") or 0) * 100)}% · ครบ {_e(p.get("due_on"))})</span>'
+                                for p in data["predictions"]["open"]])))
+    dream_items = []
+    for d in data["dreams"]:
+        if d.get("dream"):
+            dream_items.append(f'<b>{_e(d.get("date"))}</b> ภาพที่เกิด: {_e(d["dream"].get("scene"))}<br><span class="hint">คำถาม: {_e(d["dream"].get("what_if"))}</span>')
+        for t in (d.get("tensions") or [])[:1]:
+            dream_items.append(f'<b>{_e(d.get("date"))}</b> เรื่องที่ขัดกัน: {_e(t.get("why"))}')
+    cards.append(_card("ความฝันของนิมิต", "ตอนกลางคืนนิมิตวางความทรงจำสองเรื่องไว้ข้างกัน (เปรียบเทียบเท่านั้น ไม่ได้หลับหรือฝันจริง)", _list(dream_items)))
+    cards.append(_card("การพูดบนเพจ", "นิมิตเลือกเองว่าจะพูดเมื่อไร",
+                       f'<p>เลือกเงียบ {data["voice"]["silences"]} ครั้ง · โพสต์วิเคราะห์ข่าวโลก {data["voice"]["world_notes_posted"]} ครั้ง</p>'))
+
+    return ("<!doctype html><html lang=\"th\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            "<title>สมองของนิมิต</title><style>"
+            "body{font-family:system-ui,'Noto Sans Thai',sans-serif;margin:0;background:#f4f1ea;color:#222;line-height:1.6}"
+            "header{padding:24px 20px 8px;max-width:900px;margin:auto}h1{margin:0;font-size:28px}"
+            ".sub{color:#666;margin:4px 0 0}main{max-width:900px;margin:auto;padding:12px 20px 40px;display:grid;gap:14px}"
+            ".card{background:#fff;border-radius:14px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}"
+            "h2{margin:0 0 2px;font-size:19px}h3{margin:14px 0 4px;font-size:15px;color:#444}.hint{color:#777;font-size:13px}"
+            ".empty{color:#888}ul{padding-left:20px;margin:6px 0}li{margin:8px 0}code{background:#eee;padding:1px 5px;border-radius:4px}"
+            ".decide{border:2px solid #c9a227;border-radius:10px;padding:10px 14px;margin:10px 0;background:#fffbea}"
+            ".btn{display:inline-block;background:#1f6feb;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;margin:4px 0}"
+            f"</style></head><body><header><h1>สมองของนิมิต</h1><p class=\"sub\">อัปเดตล่าสุด {_e(data['built_at'])} · อ่านอย่างเดียว ไม่มีปุ่มแก้ความจำ</p></header>"
+            "<main>" + "".join(cards) + "</main></body></html>")

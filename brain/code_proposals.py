@@ -195,10 +195,11 @@ class CodeProposals:
             "summary": str(data.get("summary") or "")[:200], "why": str(data.get("why") or "")[:600],
             "module": module, "edits": edits,
         }
-        self._record(pid, "proposed", proposal["summary"])
+        self._record(pid, "proposed", proposal["summary"], proposal_id=proposal["id"], why=proposal["why"],
+                     module=module, branch="nimit/proposal-" + proposal["id"])
         return {"stage": "proposed", "proposal": proposal}
 
-    def _record(self, pid, status, note):
+    def _record(self, pid, status, note, **extra):
         self.memory.remember(category=CATEGORY, memory_type="action", source="code-proposals", importance=3,
-                             content=json.dumps({"problem_id": pid, "status": status, "note": note}, ensure_ascii=False),
+                             content=json.dumps({"problem_id": pid, "status": status, "note": note, **extra}, ensure_ascii=False),
                              tags=["code-proposal", status])
