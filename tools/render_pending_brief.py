@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 from brain.claude_clips import ClaudeClipPublisher
 
 MAX_READY = 3
+MAX_CRASHES = 3  # a render that crashes (tooling, network) is retried; a brief is rejected only on the 3rd crash
 CLIPS = "content/claude_clips"
 
 
@@ -84,6 +85,17 @@ def main(root=None, renderer=render, notify=_notify):
             reasons = ClaudeClipPublisher(root).problems(clip_id)
         except Exception as exc:
             reasons = [f"render failed: {str(exc)[:300]}"]
+            attempts = root / CLIPS / "attempts"
+            attempts.mkdir(parents=True, exist_ok=True)
+            counter = attempts / f"{clip_id}.json"
+            crashes = (json.loads(counter.read_text("utf-8"))["crashes"] if counter.is_file() else 0) + 1
+            counter.write_text(json.dumps({"crashes": crashes, "last": reasons[0]}, ensure_ascii=False), encoding="utf-8")
+            if crashes < MAX_CRASHES:
+                for suffix in (".mp4", ".json"):
+                    (ready / f"{clip_id}{suffix}").unlink(missing_ok=True)
+                print(f"::warning title=claude-clip-render-crashed::{clip_id} attempt {crashes}: {reasons[0]}"[:300])
+                notify(f"AION: เรนเดอร์คลิป {clip_id} ล้มเหลว (ครั้งที่ {crashes}/{MAX_CRASHES}) จะลองใหม่รอบหน้า: {reasons[0]}"[:900])
+                return 0
     if reasons:
         for suffix in (".mp4", ".json"):
             (ready / f"{clip_id}{suffix}").unlink(missing_ok=True)

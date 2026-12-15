@@ -52,12 +52,15 @@ class RenderPendingBriefTests(unittest.TestCase):
         tool.main(self.root, renderer=self._renderer(calls=calls))
         self.assertEqual(["2026-12-16-a"], calls)  # never retried
 
-    def test_a_crashing_renderer_is_rejected_with_the_reason(self):
+    def test_a_crashing_renderer_is_retried_then_rejected_with_the_reason(self):
         self._brief("2026-12-16-a")
 
         def boom(brief_path, out_dir):
             raise RuntimeError("chrome missing")
-        tool.main(self.root, renderer=boom)
+        for _ in range(tool.MAX_CRASHES - 1):
+            tool.main(self.root, renderer=boom, notify=lambda text: None)
+            self.assertFalse((self._folder("rejected") / "2026-12-16-a.json").exists())
+        tool.main(self.root, renderer=boom, notify=lambda text: None)
         reasons = json.loads((self._folder("rejected") / "2026-12-16-a.json").read_text("utf-8"))["reasons"]
         self.assertIn("chrome missing", reasons[0])
 
