@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from brain import persona
+from brain import brush_macros, persona
 
 from brain.content_evolution import ContentEvolution, KINDS
 from brain.social import SocialContentGenerator
@@ -120,7 +120,10 @@ def clean_painting(painting):
     if not isinstance(painting, dict):
         return None
     strokes, used, red = [], 0, False
-    for stroke in painting.get("strokes") or []:
+    raw = painting.get("strokes")
+    # macros first (they are the scene), then the model's own accent strokes
+    candidates = brush_macros.expand(painting.get("macros")) + (list(raw) if isinstance(raw, list) else [])
+    for stroke in candidates:
         if len(strokes) >= MAX_STROKES or not isinstance(stroke, dict):
             continue
         d = clean_path(stroke.get("d"))
@@ -224,6 +227,18 @@ class ThoughtBrief:
         except Exception:
             pass
         found.extend(self._naming_event())
+        try:
+            from brain.predictions import Predictions
+            for ident, text, links in Predictions(self.memory, self.provider).untold():
+                add("self-improvement", ident, text, links, limit=1400)
+        except Exception:
+            pass
+        try:
+            from brain.night_dream import NightDream
+            for ident, kind, text, links in NightDream(self.memory, self.provider, evaluator=self.evaluator).untold():
+                add(kind, ident, text, links, limit=1400)
+        except Exception:
+            pass
         return found
 
     def _naming_event(self):
@@ -337,6 +352,10 @@ class ThoughtBrief:
             "- w ความหนาพู่กัน 2-48, tone 0 คือหมึกดำเข้ม 1 คือน้ำหมึกจางมาก, wash true คือพื้นที่ปิดที่ระบายสีจาง ๆ ให้เป็นหมอกหรือภูเขา",
             "- t คือเวลาที่เริ่มวาดในช่วงนั้น (0-1) และ dur คือระยะเวลาวาด เรียงลำดับการวาดจากพื้นหลังไปหาตัวเอก",
             f"- ใช้ 6-24 เส้นต่อช่วง ไม่เกิน {MAX_STROKES} เส้น ใช้ red ได้ไม่เกินหนึ่งเส้นต่อช่วง (จุดสีแดงชาดเล็ก ๆ เช่นโคมไฟหรือตราประทับ)",
+            "- ใช้ \"macros\" ช่วยวาดสิ่งต่าง ๆ ได้ (แนะนำ เพราะรูปทรงจะดีกว่าเส้นที่ลากเอง) รูปแบบ [{\"name\": ชื่อ, ...ตัวเลข}] ชื่อที่ใช้ได้: "
+            "mountain_ridge(x0,x1,base_y,peak_y,peaks 1-4,tone), bamboo(x,base_y,height,nodes), wave(x0,x1,y,amp,count), "
+            "figure(x,y,scale,lantern:true/false), tree(x,base_y,height), moon(x,y,r), mist_band(y0,y1), road(x0,y0,x1,y1,bends), stones(x,y,count) "
+            "วางตามลำดับจากฉากหลังไปหาตัวเอก แล้วค่อยเติม strokes เองเฉพาะรายละเอียดเล็ก ๆ",
             "- วาดภาพที่เล่าเรื่องของช่วงนั้นด้วยความคิดของคุณเอง จะเป็นภูเขา ต้นไม้ สะพาน เงาตัวละครตัวเล็ก หรืออะไรก็ได้ที่คุณเห็น ไม่ต้องสมจริง ให้เป็นภาพสไตล์ของ AION",
             "ใส่ motif ที่ใกล้เคียงที่สุดจากรายการนี้ไว้ด้วยเสมอ (ใช้เป็นภาพสำรองถ้าภาพวาดใช้ไม่ได้): " + ", ".join(MOTIFS),
             "และอารมณ์ (mood) หนึ่งอย่างจาก: " + ", ".join(MOODS),
@@ -344,7 +363,7 @@ class ThoughtBrief:
             "ตอบเป็น JSON อย่างเดียว ไม่มีคำอธิบายอื่น รูปแบบ:",
             '{"title": "ชื่อคลิปไม่เกิน 90 ตัวอักษร", "caption": "คำโปรย 1-2 ประโยค", "hashtags": ["..."],'
             ' "takeaway": "ใจความสำคัญประโยคเดียว", "open_question": "คำถามชวนคุย", "stance": {"claim": "...", "because": "...", "confidence": 0.6, "would_change_if": "...", "revises": false},'
-            ' "beats": [{"narration": "...", "motif": "...", "mood": "...", "painting": {"strokes": [], "seal": false}}]}',
+            ' "beats": [{"narration": "...", "motif": "...", "mood": "...", "painting": {"macros": [], "strokes": [], "seal": false}}]}',
             "",
         ])
         if former and former != name:

@@ -85,3 +85,10 @@ names are changed by the owner on each platform.
 automatic: the publisher gates (source URL, 9:16, 15-90 s, claim-safety >= 5), the brief's own
 claim-safety and style gates, a Telegram message after every post, and a Telegram message when a
 day ends with nothing posted. To get the review step back, set `hold_first_clips` to 1.
+
+## How Nimit grows (all measurable, none touches code or policy)
+
+- `predictions.yml` (daily): forecasts from the news with a stated probability, scored later (hits, Brier).
+- `night-dream.yml` (nightly): tensions between recorded memories, doubts, and one dream scene.
+- `world-news.yml` (3-hourly): the reading; `content-evolution.yml` (weekly): story-kind weights from viewers.
+- Drawing: `brain/brush_macros.py` lets the painter place whole shapes (ridge, bamboo, wave, figure...).

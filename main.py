@@ -2671,6 +2671,37 @@ def run_world_news(args):
         print("::warning title=world-news::every news feed failed"[:300])
 
 
+def run_predictions(args):
+    """Resolve due forecasts, then make new ones (see brain/predictions.py)."""
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.predictions import Predictions
+
+    predictions = Predictions(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
+    resolved = predictions.resolve_due()
+    made = predictions.propose()
+    stats = predictions.stats()
+    print("\nAION PREDICTIONS")
+    print(f"Resolved this run: {len(resolved)}")
+    print(f"New forecasts: {len(made['made'])} ({made['stage']})")
+    print(f"Record: {stats}")
+    if made["stage"] == "draft-failed":
+        print(f"::warning title=predictions::{made.get('error')}"[:300])
+
+
+def run_night_dream(args):
+    """One overnight pass over recorded memories (see brain/night_dream.py)."""
+    load_dotenv()
+    from brain.night_dream import NightDream
+
+    report = NightDream(Thinker().memory, build_provider()).run_once()
+    print("\nAION NIGHT DREAM")
+    for key, value in report.items():
+        print(f"{key}: {value}")
+    if report["stage"] in {"draft-failed", "safety-gate"}:
+        print(f"::warning title=night-dream::{report['stage']} {report.get('error') or ''}"[:300])
+
+
 def run_thought_brief(args):
     """AION writes today's story brief from its own recorded thinking."""
     load_dotenv()
@@ -3994,6 +4025,14 @@ def build_parser():
         help="Read public news feeds from every region into AION's memory (read-only; never publishes).",
     )
     subparsers.add_parser(
+        "run-predictions",
+        help="Nimit forecasts from the news and scores its past forecasts (never publishes).",
+    )
+    subparsers.add_parser(
+        "run-night-dream",
+        help="Nimit sets its memories side by side overnight and records tensions and a dream scene (never publishes).",
+    )
+    subparsers.add_parser(
         "run-thought-brief",
         help="Have AION pick one of its own recorded thoughts and write it as a story brief "
              "(content/claude_clips/briefs); never publishes anything.",
@@ -4314,6 +4353,14 @@ def main():
 
     if args.command == "run-world-news":
         run_world_news(args)
+        return
+
+    if args.command == "run-predictions":
+        run_predictions(args)
+        return
+
+    if args.command == "run-night-dream":
+        run_night_dream(args)
         return
 
     if args.command == "run-thought-brief":

@@ -56,6 +56,14 @@ the claim-safety gate (never relaxed, per the master directive), the AI disclosu
 (now "ฉันชื่อนิมิต (เดิมชื่อ AION)"), and a technical ceiling of 12 Facebook posts a day, equal to
 the lifecycle's existing HIGH_RISK budget, as a runaway-bug breaker rather than a rule on its voice.
 Style (robotic-jargon) gate also kept; it is a quality filter, say if you want it off.
+Growth step (owner: "do all of it"): `brain/predictions.py` (+ `run-predictions`, predictions.yml daily:
+Nimit forecasts yes/no events from the news with a probability and deadline, resolves them from later
+headlines, keeps hits and a Brier score; violence/live politics never offered; self-graded from
+headlines and labelled so), `brain/brush_macros.py` (nine drawing words -- mountain_ridge, bamboo,
+wave, figure, tree, moon, mist_band, road, stones -- expanded into sanitised strokes by
+clean_painting; checked by rendering stills), `brain/night_dream.py` (+ `run-night-dream`, night-dream.yml:
+tensions, doubts and one dream scene from recorded memories). Predictions and dreams feed the daily
+thought brief as story items. The red seal now reads the public name. Not verified against a real model.
 NOT verified: the AI provider path of thought_brief against a real model, the Actions render
 (Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
 `2026-12-16-abandoned-questions` was hand-written from verified memory facts.

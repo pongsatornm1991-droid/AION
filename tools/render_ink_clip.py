@@ -42,6 +42,16 @@ KNOWN_MOTIFS = (
 PUBLISHER_FIELDS = ("id", "title", "caption", "description", "hashtags", "language", "sources")
 
 
+def _seal_text():
+    """Four letters for the red seal: the first four of the public (Latin) name."""
+    try:
+        sys.path.insert(0, str(ROOT))
+        from brain import persona
+        return (persona.load()["public_name_latin"].upper() + "AION")[:4] if persona.load()["public_name_latin"] else "AION"
+    except Exception:
+        return "AION"
+
+
 def default_out_dir():
     return Path(tempfile.gettempdir()) / "aion_ink_clips"
 
@@ -169,7 +179,7 @@ def build_props(brief, audio_infos, fps=FPS):
         "title": brief.get("title", ""),
         "seed": re.sub(r"[^a-zA-Z0-9]", "", str(brief["id"]))[:24] or "clip",
         "durationInFrames": plan[-1]["start"] + plan[-1]["duration"],
-        "sealText": "AION",
+        "sealText": _seal_text(),
         "beats": beats,
         "subtitles": subtitles,
     }
