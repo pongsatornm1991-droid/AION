@@ -2751,6 +2751,14 @@ def run_claude_clip_publish(args):
             {"stage": report["stage"], "clip": report.get("clip"), "status": report.get("status")},
             formatter=_format_claude_clip_report,
         )
+    elif report["stage"] in {"nothing-ready", "held"}:
+        # unattended lane: silence must not look like success, so a day without a post is reported
+        reasons = "; ".join(f"{c}: {'; '.join(r)}" for c, r in (report.get("held") or {}).items())
+        _notify_report(
+            {"stage": report["stage"], "reasons": reasons},
+            formatter=lambda r: "นิมิต: วันนี้ไม่มีคลิปโพสต์ (" + r["stage"] + ")" + (f" {r['reasons']}" if r["reasons"] else "")
+            + " — ดูขั้นเขียนบท/เรนเดอร์ใน GitHub Actions",
+        )
 
 
 def _format_claude_clip_report(report):

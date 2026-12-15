@@ -1,6 +1,6 @@
 {
   "mode": "claude-daily-clip",
-  "note": "Owner, 2026-12-15: one clip a day at 18:00 Bangkok, the same clip on YouTube, Instagram and Facebook, made by Claude (code-rendered, Thai narration) and queued in content/claude_clips/ready/. AION's own OpenAI image pipeline (video_production) stays off. Flip a platform to false to stop posting there; see docs/PUBLISHING_MODE.md.",
+  "note": "Owner, 2026-12-15: one clip a day at 18:00 Bangkok, the same clip on YouTube, Instagram and Facebook. The clip is Nimit's own (brain/thought_brief.py writes it, studio/inkwash renders it) and the lane runs unattended: hold_first_clips=0 by the owner's explicit instruction (everything automatic); set it to 1 to require an <id>.approved file for the next clip. AION's own OpenAI image pipeline (video_production) stays off. Flip a platform to false to stop posting there; see docs/PUBLISHING_MODE.md.",
   "platforms": {
     "facebook": true,
     "instagram": true,
@@ -12,5 +12,5 @@
     "posts_per_day": 1,
     "min_gap_hours": 0
   },
-  "hold_first_clips": 1
+  "hold_first_clips": 0
 }

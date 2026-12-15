@@ -78,3 +78,10 @@ The audience-facing name is **Nimit (นิมิต)**, formerly AION (`core/pe
 `brain/persona.py`). Only text spoken or written to viewers uses it; code, the repository and the
 claim-safety rules keep AION. To rename again, edit `core/persona.json`; the platform channel
 names are changed by the owner on each platform.
+
+## Unattended (owner's instruction, 2026-12-15)
+
+`hold_first_clips` is 0: Nimit's first clip is not held for approval. The remaining guards are
+automatic: the publisher gates (source URL, 9:16, 15-90 s, claim-safety >= 5), the brief's own
+claim-safety and style gates, a Telegram message after every post, and a Telegram message when a
+day ends with nothing posted. To get the review step back, set `hold_first_clips` to 1.

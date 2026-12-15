@@ -44,6 +44,10 @@ the system as fact). The persona can be a richly characterised, continuous AI id
 Owner: clips must come from what Nimit itself thinks and dreams, never from Claude writing them.
 So the hand-written first brief was deleted and the rename is offered to Nimit as a one-off data
 item (`_naming_event`, told first, facts only); its reaction is the model's own, gated like any brief.
+Owner then asked for everything to be automatic: `hold_first_clips` set to 0 (set 1 to bring the
+review step back), and the publish command now sends a Telegram message when a day ends with
+nothing posted (queue empty / held), not only after a post. Chain: thought-brief 07:40 BKK ->
+render-claude-clip (workflow_run) -> claude-clip-daily 18:05 BKK.
 NOT verified: the AI provider path of thought_brief against a real model, the Actions render
 (Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
 `2026-12-16-abandoned-questions` was hand-written from verified memory facts.
