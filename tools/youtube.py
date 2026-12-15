@@ -147,6 +147,26 @@ def set_video_privacy(video_id, privacy_status="public"):
     }
 
 
+def get_video_statistics(video_ids):
+    """{video_id: {"views", "likes", "comments"}} for up to 50 videos. Read-only."""
+    from googleapiclient.discovery import build
+
+    ids = [str(v).strip() for v in video_ids if str(v).strip()][:50]
+    if not ids:
+        return {}
+    youtube = build("youtube", "v3", credentials=youtube_credentials([YOUTUBE_COMMENT_SCOPE]), cache_discovery=False)
+    response = youtube.videos().list(part="statistics", id=",".join(ids)).execute()
+    result = {}
+    for item in response.get("items") or []:
+        stats = item.get("statistics") or {}
+        result[item["id"]] = {
+            "views": int(stats.get("viewCount") or 0),
+            "likes": int(stats.get("likeCount") or 0),
+            "comments": int(stats.get("commentCount") or 0),
+        }
+    return result
+
+
 def get_video_snippet(video_id):
     """Read a video's current live title/description (e.g. before translating
     them). Read-only; never used to infer anything beyond what's returned."""

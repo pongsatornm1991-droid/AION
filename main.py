@@ -2653,6 +2653,79 @@ def run_instagram_feedback(args):
         print(f"Error: {report['error']}")
 
 
+def run_world_news(args):
+    """Remember the latest items from news outlets in every region."""
+    load_dotenv()
+    from brain.world_news import WorldNews
+
+    news = WorldNews(Thinker().memory)
+    report = news.ingest()
+    print("\nAION WORLD NEWS")
+    print(f"Stage: {report['stage']}")
+    print(f"Added: {report['added']} (feeds: {report['feeds']})")
+    for failure in report["failed"]:
+        print(f"Feed {failure['feed']} failed: {failure['error']}")
+    clusters = news.clusters()
+    print(f"Events covered by several outlets right now: {len(clusters)}")
+    if report["stage"] == "all-failed":
+        print("::warning title=world-news::every news feed failed"[:300])
+
+
+def run_thought_brief(args):
+    """AION writes today's story brief from its own recorded thinking."""
+    load_dotenv()
+    from brain.thought_brief import ThoughtBrief
+
+    report = ThoughtBrief(Thinker().memory, build_provider()).run_once()
+    print("\nAION THOUGHT BRIEF")
+    print(f"Stage: {report['stage']}")
+    for key in ("brief", "kind", "item", "error", "terms", "claim_safety"):
+        if report.get(key) is not None:
+            print(f"{key}: {report[key]}")
+    if report["stage"] in {"draft-failed", "safety-gate", "style-gate"}:
+        print(f"::warning title=thought-brief::{report['stage']} {report.get('error') or report.get('terms') or ''}"[:300])
+
+
+def run_content_evolution(args):
+    """Re-weight story kinds from real viewer numbers (see brain/content_evolution.py)."""
+    load_dotenv()
+    import json as _json
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from brain.content_evolution import ContentEvolution, engagement_score, youtube_video_id
+
+    published = []
+    for path in sorted((Path(__file__).resolve().parent / "content" / "claude_clips" / "published").glob("*.json")):
+        try:
+            record = _json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        video_id = youtube_video_id(((record.get("platforms") or {}).get("youtube") or {}).get("url"))
+        if video_id:
+            published.append((record.get("kind") or record.get("topic"), video_id, record.get("published_on")))
+
+    evolution = ContentEvolution(Thinker().memory)
+    outcomes = []
+    if published:
+        from tools.youtube import get_video_statistics
+        stats = get_video_statistics([vid for _, vid, _ in published])
+        now = datetime.now(timezone.utc)
+        for kind, vid, day in published:
+            try:
+                age = (now - datetime.fromisoformat(f"{day}T18:00:00+07:00")).total_seconds() / 3600
+            except (TypeError, ValueError):
+                continue
+            if vid in stats and age >= 24:
+                outcomes.append({"kind": kind, "score": engagement_score(stats[vid], age)})
+    report = evolution.evolve(outcomes)
+    print("\nAION CONTENT EVOLUTION")
+    print(f"Stage: {report['stage']}")
+    print(f"Clips measured: {report.get('clips', len(outcomes))}")
+    print(f"Weights: {report.get('weights')}")
+    if report.get("changed"):
+        print(f"Changed: {report['changed']}")
+
+
 def run_claude_clip_publish(args):
     """Publish today's Claude-made clip (see brain/claude_clips.py)."""
     load_dotenv()
@@ -3909,6 +3982,20 @@ def build_parser():
     )
 
     subparsers.add_parser(
+        "run-world-news",
+        help="Read public news feeds from every region into AION's memory (read-only; never publishes).",
+    )
+    subparsers.add_parser(
+        "run-thought-brief",
+        help="Have AION pick one of its own recorded thoughts and write it as a story brief "
+             "(content/claude_clips/briefs); never publishes anything.",
+    )
+    subparsers.add_parser(
+        "run-content-evolution",
+        help="Re-weight which kinds of story AION tells from the viewer numbers of its published "
+             "clips (bounded, audited, low-risk only); never publishes anything.",
+    )
+    subparsers.add_parser(
         "run-claude-clip-publish",
         help="Publish the oldest ready Claude-made clip from content/claude_clips/ready "
              "to every platform core/publishing_mode.json leaves on (one clip a day).",
@@ -4215,6 +4302,18 @@ def main():
 
     if args.command == "run-instagram-feedback":
         run_instagram_feedback(args)
+        return
+
+    if args.command == "run-world-news":
+        run_world_news(args)
+        return
+
+    if args.command == "run-thought-brief":
+        run_thought_brief(args)
+        return
+
+    if args.command == "run-content-evolution":
+        run_content_evolution(args)
         return
 
     if args.command == "run-claude-clip-publish":

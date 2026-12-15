@@ -36,6 +36,33 @@ reads it. Missing or corrupt file = the defaults in that module, never
 4. An empty queue posts nothing and leaves a `claude-clip-queue-empty` warning
    annotation. Keep at least a few days of clips ahead.
 
+## Where the clips come from: AION's own thinking
+
+The clip is AION's thought told as pictures, not a topic someone picked.
+
+1. **`thought-brief.yml`** (daily 07:40 Bangkok, `brain/thought_brief.py`): AION
+   picks one real recorded item -- a belief, an open question, something it
+   learned (with sources), or a change it made to itself -- never one it
+   already used, weighted by what viewers responded to, and retells it as 5-7
+   Thai beats, each with a picture motif. The same claim-safety and
+   no-robotic-jargon gates as every AION post apply; it may state what was
+   recorded, inferred and still unknown, never feelings or consciousness. Output:
+   `content/claude_clips/briefs/<id>.json`.
+2. **Claude renders a brief** into an ink-wash clip in a working session
+   (`tools/render_ink_clip.py`, Remotion project in `studio/inkwash`) and
+   queues it in `ready/` for the 18:05 post. Review a clip before queueing it.
+3. **`content-evolution.yml`** (weekly): the YouTube numbers of published clips
+   re-weight how often each kind of story is told.
+
+### What AION may change by itself, and what it may not
+
+AION evolves without asking only where nothing can go wrong: the weights of
+story kinds (`brain/content_evolution.py`, bounded 0.3-3.0, at most 25% per
+week, needs 4+ measured clips over 2+ kinds, every change written to memory as
+a lesson with before/after). Source code, secrets, spending limits, safety
+policy and what is posted where remain proposals that a human approves
+(`brain/evolution.py`, `improvement-approvals`).
+
 ## Paused (restore the cron lines to resume)
 
 `assemble-creator-episode`, `creator-motion-production`, `creator-queue-quality`,

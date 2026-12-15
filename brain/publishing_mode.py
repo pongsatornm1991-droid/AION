@@ -22,6 +22,7 @@ DEFAULTS = {
     "platforms": {"facebook": True, "instagram": True, "youtube": True},
     "video_production": False,
     "claude_clips": True,
+    "hold_first_clips": 1,
     "facebook": {"posts_per_day": 1, "min_gap_hours": 0},
 }
 
@@ -57,6 +58,7 @@ class PublishingMode:
             "platforms": dict(DEFAULTS["platforms"]),
             "video_production": DEFAULTS["video_production"],
             "claude_clips": DEFAULTS["claude_clips"],
+            "hold_first_clips": DEFAULTS["hold_first_clips"],
             "facebook": dict(DEFAULTS["facebook"]),
         }
         try:
@@ -67,6 +69,8 @@ class PublishingMode:
             return value
         if isinstance(supplied.get("mode"), str):
             value["mode"] = supplied["mode"]
+        if isinstance(supplied.get("hold_first_clips"), int) and not isinstance(supplied["hold_first_clips"], bool):
+            value["hold_first_clips"] = max(0, supplied["hold_first_clips"])
         for flag in ("video_production", "claude_clips"):
             if isinstance(supplied.get(flag), bool):
                 value[flag] = supplied[flag]
@@ -81,6 +85,10 @@ class PublishingMode:
     def video_production_enabled(self):
         """The automatic image-and-motion pipeline (not the Claude clip lane)."""
         return bool(self.load()["video_production"])
+
+    def hold_first_clips(self):
+        """How many clips must a human approve before the lane runs unattended."""
+        return int(self.load()["hold_first_clips"])
 
     def claude_clips_enabled(self):
         return bool(self.load()["claude_clips"])

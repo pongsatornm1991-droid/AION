@@ -13,6 +13,29 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — AION writes, paints and renders its own daily clip; reads world news
+
+Owner: the clip should come from AION's own thinking, painted live in ink-wash style, AION should
+read news from around the world, have a point of view of its own, and keep evolving. Built:
+`brain/world_news.py` (16 RSS/Atom feeds across regions, XML DOCTYPE/entity refusal, size cap,
+same-event clustering across outlets, violence/live-politics kept in memory but never offered as
+story topics) + `run-world-news` + `world-news.yml` (3-hourly); `brain/thought_brief.py` (daily
+brief from real memory: question/learned/belief/self-improvement/world; 5-7 Thai beats, free brush
+strokes validated in Python and again in the renderer, claim-safety gate, a recorded `stance` per
+brief that the next brief must keep or revise, never feelings/consciousness claims) +
+`thought-brief.yml`; `brain/content_evolution.py` (only `kind_weights`, bounded, needs measured
+data; every change logged as a lesson) + `content-evolution.yml` (weekly); `studio/inkwash` Remotion
+renderer + `tools/render_ink_clip.py` (original code, NOT copied from the CC BY-NC lemo-opuscar
+styles) + `tools/render_pending_brief.py` + `render-claude-clip.yml` (renders the next brief in
+Actions, queues it only if it passes the publisher gates, max 3 queued, rejects once with reasons).
+`hold_first_clips` (default 1) in `core/publishing_mode.json`: the first clip waits for an
+`<id>.approved` file, then the lane is unattended. Code, secrets, spending, safety policy and what is
+posted where stay human-approved (owner chose option b).
+NOT verified: the AI provider path of thought_brief against a real model, the Actions render
+(Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
+`2026-12-16-abandoned-questions` was hand-written from verified memory facts.
+Commits: see git log
+
 ## 2026-12-15 — Claude Code — Publishing mode: one Claude-made clip a day, all three platforms
 
 Owner first said "stop clips on YouTube, learn the world and post to Facebook only",

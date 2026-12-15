@@ -117,6 +117,20 @@ class ClaudeClipPublisher:
             if (self.ready_dir / f"{path.stem}.json").is_file()
         )
 
+    def published_count(self):
+        if not self.published_dir.is_dir():
+            return 0
+        return sum(1 for _ in self.published_dir.glob("*.json"))
+
+    def needs_approval(self, clip_id):
+        """The first N clips (core/publishing_mode.json hold_first_clips) wait for a human OK:
+        a file <id>.approved next to the clip. A partly posted clip is never held again."""
+        if (self.ready_dir / f"{clip_id}.status.json").is_file():
+            return False
+        if self.published_count() >= self.mode.hold_first_clips():
+            return False
+        return not (self.ready_dir / f"{clip_id}.approved").is_file()
+
     def published_today(self):
         if not self.published_dir.is_dir():
             return False
@@ -215,6 +229,10 @@ class ClaudeClipPublisher:
             return {"stage": "already-published-today"}
         held = {}
         for clip_id in self.ready_ids():
+            if self.needs_approval(clip_id):
+                held[clip_id] = ["waiting for the owner's first-clip approval (create content/claude_clips/ready/"
+                                 f"{clip_id}.approved)"]
+                continue
             status_path = self.ready_dir / f"{clip_id}.status.json"
             status = self._read(status_path, {}) or {}
             if not status:  # a clip already partly posted is never re-gated into limbo
@@ -243,7 +261,7 @@ class ClaudeClipPublisher:
         record = dict(meta, published_on=self.today().isoformat(), platforms=status)
         (self.published_dir / f"{clip_id}.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-        for suffix in (".json", ".status.json", ".mp4"):
+        for suffix in (".json", ".status.json", ".approved", ".mp4"):
             try:
                 (self.ready_dir / f"{clip_id}{suffix}").unlink()
             except OSError:

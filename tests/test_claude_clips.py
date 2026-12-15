@@ -31,11 +31,11 @@ class ClaudeClipPublisherTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def _mode(self, **platforms):
+    def _mode(self, hold=0, **platforms):
         enabled = {"facebook": True, "instagram": True, "youtube": True}
         enabled.update(platforms)
         (self.root / "core" / "publishing_mode.json").write_text(
-            json.dumps({"platforms": enabled, "claude_clips": True}), encoding="utf-8")
+            json.dumps({"platforms": enabled, "claude_clips": True, "hold_first_clips": hold}), encoding="utf-8")
 
     def _clip(self, clip_id="2026-12-16-a", **overrides):
         meta = {"id": clip_id, "title": "ถ้าโลกไม่มีดวงจันทร์", "caption": "ลองนึกภาพดู",
@@ -68,6 +68,25 @@ class ClaudeClipPublisherTests(unittest.TestCase):
         self.assertFalse((self.ready / f"{clip}.mp4").exists())
         archived = json.loads((self.root / "content/claude_clips/published" / f"{clip}.json").read_text("utf-8"))
         self.assertEqual("2026-12-16", archived["published_on"])
+
+    def test_the_first_clip_waits_for_the_owner_then_posts_unattended(self):
+        clip = self._clip()
+        publisher = self._publisher()
+        self._mode(hold=1)
+        publisher.mode = PublishingMode(self.root)
+        held = publisher.publish_next()
+        self.assertEqual("held", held["stage"])
+        self.assertEqual([], self.calls)
+        self.assertIn("approval", " ".join(held["held"][clip]))
+        (self.ready / f"{clip}.approved").write_text("ok", encoding="utf-8")
+        self.assertEqual("published", publisher.publish_next()["stage"])
+        self.assertFalse((self.ready / f"{clip}.approved").exists())
+        # one clip is now published, so the next one needs no approval
+        self._clip("2026-12-17-b")
+        later = ClaudeClipPublisher(self.root, mode=publisher.mode, probe=lambda p: dict(GOOD_VIDEO),
+                                    evaluator=FakeEvaluator(), uploaders=publisher.uploaders,
+                                    now=datetime(2026, 12, 17, 18, 0, tzinfo=ZoneInfo("Asia/Bangkok")))
+        self.assertEqual("published", later.publish_next()["stage"])
 
     def test_a_failed_platform_is_retried_alone_next_run(self):
         clip = self._clip()
