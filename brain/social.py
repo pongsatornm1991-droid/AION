@@ -404,6 +404,13 @@ class SocialContentGenerator:
             for note in style_notes:
                 lines.append(f"- {note}")
 
+        if seed.get("kind") == "watch":
+            lines.extend([
+                "",
+                "โพสต์นี้เป็นโน้ตข่าวสั้นจากการเฝ้าดูโลก: บอกว่าเหตุการณ์อะไรกำลังถูกรายงานพร้อมกันจากหลายสำนักข่าวและหลายภูมิภาค "
+                "ใช้เฉพาะข้อมูลในหัวข้อข่าวที่ให้ ห้ามเพิ่มข้อเท็จจริง ห้ามคาดเดาสาเหตุหรือผลที่จะตามมา ห้ามตัดสินว่าใครถูกใครผิด "
+                "บอกตรง ๆ ว่ารู้จากหัวข้อข่าวเท่านั้น และปิดด้วยคำถามหนึ่งข้อที่ชวนคิด",
+            ])
         lines.append("")
         if language == "en":
             lines.append(
@@ -610,7 +617,20 @@ class SocialAutoCycle:
                 "reason": "AION already published one feed item on this platform today.",
             }
 
-        if platform_is_facebook_text(self):
+        watch, watch_signal = None, None
+        if seed is None and platform_is_facebook_text(self):
+            # an event many outlets across regions report at once is something to say: no "do I want to post?" question
+            try:
+                from brain.watch import Watch
+                watch = Watch(self.generator.memory)
+                watch_signal = watch.pending()
+            except Exception:
+                watch = watch_signal = None
+            if watch_signal:
+                seed = {"kind": "watch", "text": watch_signal["text"], "watch_id": watch_signal["id"],
+                        "sources": watch_signal["links"][:3]}
+
+        if platform_is_facebook_text(self) and not watch_signal:
             choice = self.generator.decide_to_post(_recent_posts(self.lifecycle))
             if not choice["post"]:
                 self.generator.memory.remember(
@@ -636,6 +656,9 @@ class SocialAutoCycle:
                 "draft": None,
                 "error": str(exc),
             }
+
+        if watch_signal:
+            watch.mark_attempt(watch_signal["id"], str(draft_report.get("reason") or "")[:200])
 
         if not draft_report["safe"]:
             reason_kind = draft_report.get("reason_kind")
@@ -672,6 +695,8 @@ class SocialAutoCycle:
         message = append_hashtags(
             append_invitation(draft_report["draft"], "facebook", self.generator.memory)
         )
+        if watch_signal:
+            message += "\n\nแหล่งข่าว:\n" + "\n".join(watch_signal["links"][:3])
 
         try:
             proposed = self.lifecycle.propose(
@@ -692,6 +717,8 @@ class SocialAutoCycle:
             }
 
         posted = executed["status"] == "executed"
+        if posted and watch_signal:
+            watch.mark_posted(watch_signal["id"])
         if posted:
             self.generator.record_published_language(
                 draft_report.get("language", "th"), "facebook", executed.get("id"),
