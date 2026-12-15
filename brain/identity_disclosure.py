@@ -1,7 +1,23 @@
 """Mandatory, caption-only transparency statement for AION posts."""
 
-DISCLOSURE_TH = "ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION"
-DISCLOSURE_YOUTUBE = "Created and narrated by AION, an AI storyteller."
+from brain import persona
+
+
+def _thai():
+    name, former = persona.public_name(), persona.formerly()
+    tail = f" (เดิมชื่อ {former})" if former and former != name else ""
+    return f"ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ{name}{tail}"
+
+
+def _youtube():
+    data = persona.load()
+    name = data["public_name_latin"]
+    tail = f" (formerly {data['formerly']})" if data["formerly"] and data["formerly"] != name else ""
+    return f"Created and narrated by {name}{tail}, an AI storyteller."
+
+
+DISCLOSURE_TH = _thai()
+DISCLOSURE_YOUTUBE = _youtube()
 CAPTION_PLATFORMS = {"facebook", "instagram", "youtube"}
 
 

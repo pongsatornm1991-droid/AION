@@ -12,9 +12,12 @@ name: AION - social post cycle
 # public repo).
 
 on:
-  # The verified Creator cross-post workflow is the only automatic social
-  # publisher.  This older text-post cycle is retained for a human-triggered
-  # exceptional task, never as a competing daily publisher.
+  # Nimit's own voice on Facebook (owner, 2026-12-15: "let it post whatever it wants, like a
+  # human"). Every three hours it is asked whether it wants to say something; silence is a valid
+  # answer (brain/social.py SocialContentGenerator.decide_to_post). The claim-safety gate and the
+  # per-day technical ceiling in core/publishing_mode.json still apply.
+  schedule:
+    - cron: "17 */3 * * *"
   workflow_dispatch: {}
 
 # All AION workflows share one private, git-backed memory_data repo

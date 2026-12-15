@@ -59,12 +59,7 @@ def dream_tag(name=None):
 
 
 def use_public_name(text, name=None, former=None):
-    """Spoken/written text says the public name; "เดิมชื่อ AION" (formerly AION) is left alone."""
-    name = name or persona.public_name()
-    former = persona.formerly() if former is None else former
-    if not former or former == name:
-        return text
-    return re.sub(rf"(?<!เดิมชื่อ )(?<!เดิมชื่อ){re.escape(former)}", name, text)
+    return persona.use_public_name(text, name, former)
 
 MIN_BEATS, MAX_BEATS = 5, 7
 MIN_TOTAL_CHARS, MAX_TOTAL_CHARS = 450, 1000   # Thai speech runs ~15 chars/s -> 30-67 s

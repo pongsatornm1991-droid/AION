@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest import mock
 
 from brain.memory import MemoryEngine
 from brain.publication_cadence import PublicationCadence
@@ -7,7 +8,8 @@ from brain.tools import ActionLevel, ToolLifecycle, ToolRegistry
 
 
 class PublicationCadenceTests(unittest.TestCase):
-    def test_successful_feed_post_uses_that_platform_daily_slot(self):
+    @mock.patch("brain.publishing_mode.PublishingMode.facebook_cadence", return_value=(1, 0.0))
+    def test_successful_feed_post_uses_that_platform_daily_slot(self, _cadence):
         with tempfile.TemporaryDirectory() as root:
             memory = MemoryEngine(root=root)
             registry = ToolRegistry()

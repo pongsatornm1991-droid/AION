@@ -7,6 +7,8 @@ never depend on a live external service.
 
 import os
 import unittest
+
+from brain.identity_disclosure import DISCLOSURE_TH
 from unittest import mock
 
 from tools.facebook import (
@@ -87,7 +89,7 @@ class PostToFacebookPageTests(unittest.TestCase):
         self.assertEqual(called_url, f"{GRAPH_API_BASE}/test-page-id/feed")
         called_data = mock_post.call_args.kwargs["data"]
         self.assertTrue(called_data["message"].startswith("hello world"))
-        self.assertIn("ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION", called_data["message"])
+        self.assertIn(DISCLOSURE_TH, called_data["message"])
         self.assertEqual(called_data["access_token"], "test-token")
 
     def test_explicit_credentials_override_environment(self):
@@ -206,7 +208,7 @@ class PostPhotoToFacebookTests(unittest.TestCase):
             "https://raw.githubusercontent.com/x/y/main/content/images/a.png",
         )
         self.assertTrue(called_data["caption"].startswith("hello world"))
-        self.assertIn("ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION", called_data["caption"])
+        self.assertIn(DISCLOSURE_TH, called_data["caption"])
         self.assertEqual(called_data["access_token"], "test-token")
 
     def test_explicit_credentials_override_environment(self):

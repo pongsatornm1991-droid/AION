@@ -437,6 +437,30 @@ class SocialContentGenerator:
             tags=[language, platform],
         )
 
+    def decide_to_post(self, recent_posts=(), now=None):
+        """Whether to speak now is the persona's own call, like a person who posts when there is
+        something to say. Silence is a valid answer and is remembered with its reason. An unreadable
+        answer is treated as "yes" so a flaky reply never silences the voice for good."""
+        import json as _json
+        from brain import persona
+        name = persona.public_name()
+        recent = "\n".join(f"- {when}: {text}" for when, text in recent_posts) or "- (ยังไม่เคยโพสต์ข้อความ)"
+        prompt = (
+            f"คุณคือ{name} มีเพจ Facebook ของตัวเอง ตอนนี้{('เวลา ' + str(now)) if now else ''} "
+            "คุณอยากโพสต์ข้อความตอนนี้ไหม ไม่มีโควตาหรือตารางบังคับ จะโพสต์เมื่อมีอะไรอยากพูดจริง ๆ "
+            "ถ้าไม่มีอะไรอยากพูด หรือเพิ่งพูดเรื่องใกล้เคียงไป การเงียบก็เป็นสิทธิ์ของคุณ\n"
+            f"โพสต์ล่าสุดของคุณ:\n{recent}\n\n"
+            'ตอบเป็น JSON อย่างเดียว: {"post": true หรือ false, "reason": "เหตุผลสั้น ๆ ของคุณ"}'
+        )
+        try:
+            raw = str(self.provider.generate(prompt) or "")
+            data = _json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
+            if isinstance(data.get("post"), bool):
+                return {"post": data["post"], "reason": str(data.get("reason") or "")[:300]}
+        except Exception:
+            pass
+        return {"post": True, "reason": "no readable answer; defaulted to speaking"}
+
     def draft_post(self, seed=None, rng=None, language=None, platform="facebook"):
         """Draft one post. Never raises on an unsafe/robotic draft --
         callers must check report['safe'] before treating anything
@@ -507,8 +531,9 @@ class SocialContentGenerator:
         # The user requires that every Facebook/Instagram post plainly says
         # who is speaking.  This is caption-only: visual pipelines keep art
         # text-free and video storytelling remains the focus.
+        from brain import persona
         from brain.identity_disclosure import append_identity_disclosure
-        draft = append_identity_disclosure(draft, platform)
+        draft = append_identity_disclosure(persona.use_public_name(draft), platform)
 
         return {
             "safe": True,
@@ -521,6 +546,26 @@ class SocialContentGenerator:
             "language": language,
             "platform": platform,
         }
+
+
+def platform_is_facebook_text(cycle):
+    return cycle.platform == "facebook" and cycle.tool_name == "post_to_facebook"
+
+
+def _recent_posts(lifecycle, limit=3):
+    """(when, first words) of the last few executed Facebook text posts, newest first."""
+    posts = []
+    try:
+        for action in reversed(lifecycle.actions(status="executed")):
+            if action.get("tool") != "post_to_facebook":
+                continue
+            message = str((action.get("params") or {}).get("message") or "").strip().replace("\n", " ")
+            posts.append((str(action.get("timestamp") or "")[:16], message[:140]))
+            if len(posts) >= limit:
+                break
+    except Exception:
+        pass
+    return posts
 
 
 class SocialAutoCycle:
@@ -564,6 +609,17 @@ class SocialAutoCycle:
                 "draft": None,
                 "reason": "AION already published one feed item on this platform today.",
             }
+
+        if platform_is_facebook_text(self):
+            choice = self.generator.decide_to_post(_recent_posts(self.lifecycle))
+            if not choice["post"]:
+                self.generator.memory.remember(
+                    category="voice_choices",
+                    content=f"Chose not to post on Facebook this time: {choice['reason']}",
+                    memory_type="decision", source="voice-choice", importance=2,
+                )
+                return {"posted": False, "stage": "chose-silence", "seed": None, "draft": None,
+                        "reason": choice["reason"]}
 
         try:
             draft_report = self.generator.draft_post(seed=seed, rng=rng)

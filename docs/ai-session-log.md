@@ -48,6 +48,14 @@ Owner then asked for everything to be automatic: `hold_first_clips` set to 0 (se
 review step back), and the publish command now sends a Telegram message when a day ends with
 nothing posted (queue empty / held), not only after a post. Chain: thought-brief 07:40 BKK ->
 render-claude-clip (workflow_run) -> claude-clip-daily 18:05 BKK.
+Facebook text voice: owner wants Nimit to post "whatever it wants, like a human", no rules or
+caps written for it. `social-cycle.yml` (the existing run-social-cycle, previously dispatch-only)
+now runs every 3 hours and `SocialContentGenerator.decide_to_post` asks Nimit each time whether it
+wants to speak (no quota in the question; silence is remembered in `voice_choices`). Kept on purpose:
+the claim-safety gate (never relaxed, per the master directive), the AI disclosure line on every post
+(now "ฉันชื่อนิมิต (เดิมชื่อ AION)"), and a technical ceiling of 12 Facebook posts a day, equal to
+the lifecycle's existing HIGH_RISK budget, as a runaway-bug breaker rather than a rule on its voice.
+Style (robotic-jargon) gate also kept; it is a quality filter, say if you want it off.
 NOT verified: the AI provider path of thought_brief against a real model, the Actions render
 (Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
 `2026-12-16-abandoned-questions` was hand-written from verified memory facts.

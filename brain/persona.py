@@ -7,6 +7,7 @@ future rename is a one-file change.
 """
 
 import json
+import re
 from pathlib import Path
 
 PATH = Path(__file__).resolve().parent.parent / "core" / "persona.json"
@@ -27,3 +28,12 @@ def public_name(path=None):
 
 def formerly(path=None):
     return load(path)["formerly"]
+
+
+def use_public_name(text, name=None, former=None):
+    """Spoken/written text says the public name; "เดิมชื่อ AION" (formerly AION) is left alone."""
+    name = name or public_name()
+    former = formerly() if former is None else former
+    if not former or former == name:
+        return text
+    return re.sub(rf"(?<!เดิมชื่อ )(?<!เดิมชื่อ){re.escape(former)}", name, str(text))

@@ -2,6 +2,8 @@ import json
 import os
 import tempfile
 import unittest
+
+from brain.identity_disclosure import DISCLOSURE_TH
 from unittest import mock
 
 from brain.memory import MemoryEngine
@@ -99,7 +101,7 @@ class ReelCycleTests(unittest.TestCase):
             self.assertEqual(len(memory.all("published_reels")), 1)
             self.assertIn("#ArtificialIntelligence", lifecycle.all_params[0]["caption"])
             self.assertTrue(lifecycle.all_params[1]["caption"].startswith("A thought"))
-            self.assertIn("ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION", lifecycle.all_params[1]["caption"])
+            self.assertIn(DISCLOSURE_TH, lifecycle.all_params[1]["caption"])
             self.assertEqual(len(memory.all("social_language_log")), 2)
 
     def test_draft_refuses_a_topic_already_published_by_another_platform(self):

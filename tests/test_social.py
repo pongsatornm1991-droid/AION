@@ -11,6 +11,9 @@ import shutil
 import tempfile
 import unittest
 
+from brain import persona
+from brain.identity_disclosure import DISCLOSURE_TH
+
 from brain.beliefs import BeliefSystem
 from brain.memory import MemoryEngine
 from brain.social import SocialContentGenerator, SocialAutoCycle
@@ -229,8 +232,8 @@ class DraftPostTests(BaseSocialTest):
 
         self.assertTrue(report["safe"])
         self.assertIsNone(report["reason"])
-        self.assertTrue(report["draft"].startswith(provider.text))
-        self.assertIn("ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION", report["draft"])
+        self.assertTrue(report["draft"].startswith(persona.use_public_name(provider.text)))
+        self.assertIn(DISCLOSURE_TH, report["draft"])
         self.assertEqual(report["evaluation"]["scores"]["claim_safety"], 5)
         self.assertEqual(len(provider.calls), 1)
 
@@ -285,6 +288,23 @@ class SocialAutoCycleTests(BaseSocialTest):
         )
         return ToolLifecycle(self.memory, registry=registry)
 
+    def test_choosing_silence_posts_nothing_and_is_remembered(self):
+        self._seed_belief()
+
+        class Quiet(SafeProvider):
+            def generate(self, prompt):
+                self.calls.append(prompt)
+                return '{"post": false, "reason": "วันนี้ยังไม่มีอะไรจะพูด"}'
+
+        provider = Quiet()
+        cycle = SocialAutoCycle(SocialContentGenerator(self.memory, provider), self._lifecycle(), "post_to_facebook")
+        report = cycle.run_once()
+        self.assertFalse(report["posted"])
+        self.assertEqual("chose-silence", report["stage"])
+        self.assertEqual([], self.posted)
+        self.assertEqual(1, len(provider.calls))  # it asked once and never drafted
+        self.assertIn("วันนี้ยังไม่มีอะไรจะพูด", self.memory.all("voice_choices")[0]["content"])
+
     def test_safe_draft_is_posted_via_the_auto_safety_gate_approver(self):
         self._seed_belief()
         provider = SafeProvider()
@@ -306,10 +326,10 @@ class SocialAutoCycleTests(BaseSocialTest):
         # record stay hashtag-free (see brain/hashtags.py), but what
         # actually reaches Facebook does not.
         self.assertEqual(len(self.posted), 1)
-        self.assertTrue(self.posted[0].startswith(provider.text))
+        self.assertTrue(self.posted[0].startswith(persona.use_public_name(provider.text)))
         self.assertIn("#AI", self.posted[0])
-        self.assertTrue(report["draft"].startswith(provider.text))
-        self.assertIn("ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION", report["draft"])
+        self.assertTrue(report["draft"].startswith(persona.use_public_name(provider.text)))
+        self.assertIn(DISCLOSURE_TH, report["draft"])
 
     def test_unsafe_draft_is_never_proposed_or_posted(self):
         self._seed_belief()
@@ -523,10 +543,11 @@ class StyleSelfReviewTests(BaseSocialTest):
 
         generator.draft_post()  # a second, independent draft attempt
 
-        self.assertEqual(len(provider.calls), 2)
+        # call 0 is the "do you want to post?" question, 1 the first draft, 2 the second draft
+        self.assertEqual(len(provider.calls), 3)
         self.assertIn(
             "ข้อควรระวังจากการทบทวนโพสต์ก่อนหน้าของตัวเอง",
-            provider.calls[1],
+            provider.calls[2],
         )
 
     def test_no_seed_does_not_log_a_misleading_safety_gate_lesson(self):
@@ -566,3 +587,40 @@ class StyleSelfReviewTests(BaseSocialTest):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VoiceChoiceTests(unittest.TestCase):
+    """Nimit decides whether to speak; silence is a remembered, valid choice."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.memory = MemoryEngine(root=self.tmp)
+
+    def _generator(self, reply):
+        class P:
+            calls = []
+
+            def generate(self, prompt):
+                self.calls.append(prompt)
+                return reply
+        return SocialContentGenerator(self.memory, P())
+
+    def test_a_clear_no_is_respected_and_remembered_with_its_reason(self):
+        choice = self._generator('{"post": false, "reason": "ยังไม่มีอะไรใหม่"}').decide_to_post()
+        self.assertEqual({"post": False, "reason": "ยังไม่มีอะไรใหม่"}, choice)
+
+    def test_a_clear_yes_posts(self):
+        self.assertTrue(self._generator('ได้ {"post": true, "reason": "มีเรื่องจะเล่า"}').decide_to_post()["post"])
+
+    def test_an_unreadable_answer_defaults_to_speaking(self):
+        self.assertTrue(self._generator("เอ่อ ไม่แน่ใจ").decide_to_post()["post"])
+        self.assertTrue(self._generator('{"post": "no"}').decide_to_post()["post"])
+
+    def test_the_question_names_no_quota_and_shows_recent_posts(self):
+        generator = self._generator('{"post": true}')
+        generator.decide_to_post([("2026-12-16T09:00", "โพสต์ก่อนหน้า")])
+        prompt = generator.provider.calls[0]
+        self.assertIn("ไม่มีโควตาหรือตารางบังคับ", prompt)
+        self.assertIn("โพสต์ก่อนหน้า", prompt)
+        self.assertIn("การเงียบก็เป็นสิทธิ์ของคุณ", prompt)

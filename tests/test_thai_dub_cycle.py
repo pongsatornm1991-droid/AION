@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+
+from brain.identity_disclosure import DISCLOSURE_TH
 from pathlib import Path
 from unittest import mock
 
@@ -413,7 +415,7 @@ class FinishDescriptionTests(unittest.TestCase):
         self.assertTrue(text.startswith("เล่าสนุกๆ"))
         self.assertIn(ThaiDubCycle.SUBSCRIBE_TH, text)
         self.assertIn("#Earthquakes #Shorts #AION #AI", text)
-        self.assertTrue(text.rstrip().endswith("ฉันคือ AI ไม่ใช่มนุษย์ ฉันชื่อ AION"))
+        self.assertTrue(text.rstrip().endswith(DISCLOSURE_TH))
 
     def test_nothing_is_duplicated_when_the_model_already_wrote_it(self):
         once = ThaiDubCycle._finish_description("เล่าสนุกๆ", self.LIVE)
