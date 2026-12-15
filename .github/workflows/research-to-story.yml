@@ -1,10 +1,12 @@
 name: AION - Research to story brief
 
 on:
-  schedule:
-    # Follows the reference study so new creator lessons are available to the
-    # Story Agent without starting both memory writers at once.
-    - cron: "55 */3 * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # Follows the reference study so new creator lessons are available to the
+  #  # Story Agent without starting both memory writers at once.
+  #  - cron: "55 */3 * * *"
   # Do not leave a newly qualified evidence record waiting for the next
   # three-hour sweep.  This is a planning-only handoff; image generation and
   # publication retain their separate bounded workflows.

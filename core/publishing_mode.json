@@ -1,0 +1,15 @@
+{
+  "mode": "claude-daily-clip",
+  "note": "Owner, 2026-12-15: one clip a day at 18:00 Bangkok, the same clip on YouTube, Instagram and Facebook, made by Claude (code-rendered, Thai narration) and queued in content/claude_clips/ready/. AION's own OpenAI image pipeline (video_production) stays off. Flip a platform to false to stop posting there; see docs/PUBLISHING_MODE.md.",
+  "platforms": {
+    "facebook": true,
+    "instagram": true,
+    "youtube": true
+  },
+  "video_production": false,
+  "claude_clips": true,
+  "facebook": {
+    "posts_per_day": 1,
+    "min_gap_hours": 0
+  }
+}

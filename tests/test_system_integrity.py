@@ -45,7 +45,7 @@ class SystemIntegrityTests(unittest.TestCase):
             }), memory_type="action")
             _age_last_entry(root, "youtube_creator_queue", datetime.now(timezone.utc) - timedelta(hours=72))
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             self.assertEqual("critical", report["state"])
             checks = [a["check"] for a in report["alerts"]]
@@ -59,7 +59,7 @@ class SystemIntegrityTests(unittest.TestCase):
                 "episode_id": "fresh-episode", "upload_status": "authorized-for-aion-publish",
             }), memory_type="action")
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             self.assertEqual([], report["checks"]["stale_authorizations"])
 
@@ -75,7 +75,7 @@ class SystemIntegrityTests(unittest.TestCase):
                 "youtube": {"video_id": "abc123", "privacy_status": "public"},
             }), memory_type="action")
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             self.assertEqual([], report["checks"]["stale_authorizations"])
             self.assertEqual("healthy", report["state"])
@@ -102,7 +102,7 @@ class SystemIntegrityTests(unittest.TestCase):
                 self._episode_with_motion(directory, f"ep-{index}", ["aion-static-fallback"] * 3)
             memory = MemoryEngine(Path(directory) / "memory")
 
-            report = SystemIntegrity(memory, directory).snapshot()
+            report = SystemIntegrity(memory, directory, video_production=True).snapshot()
 
             checks = [a["check"] for a in report["alerts"]]
             self.assertIn("motion-fallback-rate", checks)
@@ -114,7 +114,7 @@ class SystemIntegrityTests(unittest.TestCase):
                 self._episode_with_motion(directory, f"ep-{index}", ["gemini-veo", "gemini-veo", "aion-static-fallback"])
             memory = MemoryEngine(Path(directory) / "memory")
 
-            report = SystemIntegrity(memory, directory).snapshot()
+            report = SystemIntegrity(memory, directory, video_production=True).snapshot()
 
             checks = [a["check"] for a in report["alerts"]]
             self.assertNotIn("motion-fallback-rate", checks)
@@ -134,7 +134,7 @@ class SystemIntegrityTests(unittest.TestCase):
             for _, question, _ in catalogue:
                 curiosity.raise_question(question, "Cite two sources.", tags=["shorts-recovery"])
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             checks = [a["check"] for a in report["alerts"]]
             self.assertIn("recovery-catalogue-low", checks)
@@ -143,7 +143,7 @@ class SystemIntegrityTests(unittest.TestCase):
     def test_healthy_state_when_nothing_is_flagged(self):
         with tempfile.TemporaryDirectory() as directory:
             memory = MemoryEngine(Path(directory) / "memory")
-            report = SystemIntegrity(memory, directory).snapshot()
+            report = SystemIntegrity(memory, directory, video_production=True).snapshot()
             self.assertEqual("healthy", report["state"])
             self.assertEqual([], report["alerts"])
 
@@ -177,7 +177,7 @@ class SystemIntegrityTests(unittest.TestCase):
             self._qualified_candidate(memory, root, "How did trade routes connect people who never met?")
             self._qualified_candidate(memory, root, "Why do people yawn when they see someone else yawn?")
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             self.assertEqual("critical", report["state"])
             checks = [a["check"] for a in report["alerts"]]
@@ -193,7 +193,7 @@ class SystemIntegrityTests(unittest.TestCase):
             memory = MemoryEngine(root)
             self._qualified_candidate(memory, root, "How did ancient people first learn to make glass?")
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             checks = [a["check"] for a in report["alerts"]]
             self.assertNotIn("research-pipeline-stall", checks)
@@ -210,7 +210,7 @@ class SystemIntegrityTests(unittest.TestCase):
             store.remember(question["id"], question["id"], "official_primary", "Source one", "https://one.test/one", "Observation one.")
             store.remember(question["id"], question["id"], "official_primary", "Source two", "https://two.test/two", "Observation two.")
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             checks = [a["check"] for a in report["alerts"]]
             self.assertNotIn("research-pipeline-stall", checks)
@@ -222,7 +222,7 @@ class SystemIntegrityTests(unittest.TestCase):
             self._qualified_candidate(memory, root, "How did ancient people first learn to make glass?")
             ResearchToStory(memory).propose_once()
 
-            report = SystemIntegrity(memory, root).snapshot()
+            report = SystemIntegrity(memory, root, video_production=True).snapshot()
 
             checks = [a["check"] for a in report["alerts"]]
             self.assertNotIn("research-pipeline-stall", checks)

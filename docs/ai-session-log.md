@@ -13,6 +13,28 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — Publishing mode: one Claude-made clip a day, all three platforms
+
+Owner first said "stop clips on YouTube, learn the world and post to Facebook only",
+then changed their mind in the same turn: one clip, all three platforms, once a day at
+18:00, made by Claude "like in the sommutwa chat" (a separate Remotion project in
+Documents/sommutwa that renders flat-animation Thai clips with subtitles; its credentials
+were not touched). Built: `core/publishing_mode.json` + `brain/publishing_mode.py` (per-platform
+switch enforced in `ToolLifecycle.propose` and the CLI dispatch, `video_production`,
+`claude_clips`), `brain/claude_clips.py` + `run-claude-clip-publish` + `claude-clip-daily.yml`
+(oldest ready clip in `content/claude_clips/ready/`, gates: source url, 9:16, 15-90 s, claim
+safety; per-platform checkpoint so a retry never double-posts; mp4 deleted after posting),
+`upload_short(language=)` so Thai uploads are not tagged English. AION's own OpenAI image
+pipeline is OFF: `video_production=false` stops the learning cycle chasing the video buffer and
+quiets SystemIntegrity/ProductionControl video alerts (credit-exhausted still alerts); 12
+workflows had their cron paused (listed in docs/PUBLISHING_MODE.md). Tests: test_claude_clips,
+and existing integrity/production/visual-content tests now pin the mode they assume.
+NOT done / unverified: no clip has been rendered or posted yet (queue is empty, so the
+workflow posts nothing), the YouTube/Instagram tokens were not exercised, FB/IG 90 s limit is a
+conservative assumption. The "learn world news" idea (18 RSS feeds were tested reachable) was
+started and parked: it can feed clip topics later.
+Commits: see git log
+
 ## 2026-10-05 — Claude Code — Image style follows the clip the owner liked (warm 3D storybook)
 
 Owner made a 2:30 clip on meta.ai (firelit stone-age cave, Morocco; 720x1280, burned-in

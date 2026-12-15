@@ -36,8 +36,10 @@ name: AION - YouTube release watchdog
 # different --workflow/--scheduled-hours (see tools/youtube_release_
 # watchdog.py's own docstring for why one script can watch either).
 on:
-  schedule:
-    - cron: "12,42 * * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  - cron: "12,42 * * * *"
   workflow_run:
     workflows: ["AION - Automation Health Monitor"]
     types: [completed]

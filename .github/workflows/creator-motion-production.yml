@@ -4,12 +4,14 @@ on:
   workflow_run:
     workflows: [AION - subject-first scene production]
     types: [completed]
-  schedule:
-    # Hourly recovery net. The workflow-run handoff is the normal fast path,
-    # but scheduled events and bot-token pushes can occasionally be delayed
-    # or dropped. A one-day retry left image-complete Shorts idle far too long.
-    # The bounded worker is a cheap no-op when there is no ready episode.
-    - cron: "37 * * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # Hourly recovery net. The workflow-run handoff is the normal fast path,
+  #  # but scheduled events and bot-token pushes can occasionally be delayed
+  #  # or dropped. A one-day retry left image-complete Shorts idle far too long.
+  #  # The bounded worker is a cheap no-op when there is no ready episode.
+  #  - cron: "37 * * * *"
   workflow_dispatch: {}
 
 concurrency:

@@ -4,11 +4,13 @@ name: AION - YouTube release-window recovery
 # gap.  These are idempotent retries inside the agreed 20:00–22:00 Bangkok
 # window; they only resume a quality-gated, already-authorized episode.
 on:
-  schedule:
-    # 21:05 and 21:35 Bangkok every day (2026-09-21: publishing moved to a
-    # daily cadence, so recovery must cover every day too). These leave a
-    # clear recovery window after the 20:30 scheduled publication.
-    - cron: "5,35 14 * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # 21:05 and 21:35 Bangkok every day (2026-09-21: publishing moved to a
+  #  # daily cadence, so recovery must cover every day too). These leave a
+  #  # clear recovery window after the 20:30 scheduled publication.
+  #  - cron: "5,35 14 * * *"
   workflow_dispatch: {}
 
 concurrency:

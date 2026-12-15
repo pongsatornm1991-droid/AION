@@ -23,8 +23,10 @@ name: AION - YouTube publication drift check
 # publishing itself happens at most a few times a week.
 
 on:
-  schedule:
-    - cron: "40 1 * * *" # 08:40 Asia/Bangkok, well clear of the Tue/Wed Studio shifts
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  - cron: "40 1 * * *" # 08:40 Asia/Bangkok, well clear of the Tue/Wed Studio shifts
   workflow_run:
     workflows:
       - AION - YouTube Creator Studio

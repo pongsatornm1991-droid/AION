@@ -280,8 +280,16 @@ class ProductionControl:
             "attention" if publish_ready is None else
             "healthy" if publish_ready >= target and integrity["state"] == "healthy" else "attention"
         )
+        from brain.publishing_mode import PublishingMode
+        video_paused = not PublishingMode().video_production_enabled()
+        if video_paused:
+            # Owner, 2026-12-15: no clips. An empty release buffer and missing
+            # video/YouTube credentials are expected, not an incident; only a
+            # real integrity finding (e.g. exhausted text-provider credit) counts.
+            state = "critical" if integrity["state"] == "critical" else "healthy"
         return {
             "generated_at": now.isoformat(), "state": state, "policy": self.policy.load(),
+            "publishing_mode": PublishingMode().load(),
             "shorts_buffer": {
                 "target": target,
                 "publish_ready": publish_ready,
@@ -295,5 +303,9 @@ class ProductionControl:
             "recovery": self._recovery(episodes, target, publish_ready, evidence_reserve), "evidence_reserve": evidence_reserve,
             "integrity": integrity,
             "portfolio": ResearchPortfolio.snapshot(), "component_states": states,
-            "next_action": "produce new cited episodes through image, assembly and quality gates" if publish_ready is None or publish_ready < target else "maintain the fourteen-episode buffer",
+            "next_action": (
+                "video production is paused by the owner; keep learning and posting to Facebook"
+                if video_paused else
+                "produce new cited episodes through image, assembly and quality gates" if publish_ready is None or publish_ready < target else "maintain the fourteen-episode buffer"
+            ),
         }

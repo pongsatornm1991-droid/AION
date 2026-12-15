@@ -8,8 +8,10 @@ on:
   workflow_run:
     workflows: [AION - assemble illustrated Creator episode]
     types: [completed]
-  schedule:
-    - cron: "35 * * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  - cron: "35 * * * *"
   workflow_dispatch: {}
 
 permissions:

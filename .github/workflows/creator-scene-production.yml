@@ -20,13 +20,15 @@ on:
   workflow_run:
     workflows: [AION - Research to story brief]
     types: [completed]
-  schedule:
-    # Daily production shift (2026-09-21: publishing moved from a 4-day to
-    # a 7-day cadence, so production must keep pace every day too -- see
-    # youtube-creator.yml). No publishing appointment should depend on
-    # same-day media creation; each day's shift tops the buffer back up
-    # for a later release slot, never today's own.
-    - cron: "7 2 * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # Daily production shift (2026-09-21: publishing moved from a 4-day to
+  #  # a 7-day cadence, so production must keep pace every day too -- see
+  #  # youtube-creator.yml). No publishing appointment should depend on
+  #  # same-day media creation; each day's shift tops the buffer back up
+  #  # for a later release slot, never today's own.
+  #  - cron: "7 2 * * *"
   workflow_dispatch: {}
 permissions: {contents: write}
 concurrency:

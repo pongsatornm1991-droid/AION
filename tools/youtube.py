@@ -34,7 +34,7 @@ def youtube_credentials(scopes=None):
     )
 
 
-def upload_short(video_path, title, description, privacy_status=None, thumbnail_path=None, tags=None):
+def upload_short(video_path, title, description, privacy_status=None, thumbnail_path=None, tags=None, language="en"):
     """Upload one local vertical video and return only safe public metadata."""
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -62,8 +62,8 @@ def upload_short(video_path, title, description, privacy_status=None, thumbnail_
         # and set_video_localization() later has to guess "en" as a
         # fallback for exactly the same reason. Set it once, correctly, at
         # the only point that knows the real uploaded audio's language.
-        "defaultLanguage": "en",
-        "defaultAudioLanguage": "en",
+        "defaultLanguage": language,
+        "defaultAudioLanguage": language,
     }
     if tags:
         # YouTube caps the combined tags string at 500 characters; trim from

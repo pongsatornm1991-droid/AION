@@ -2203,6 +2203,11 @@ def run_learning_cycle(args):
     from brain.release_readiness import ReleaseReadiness
     readiness = ReleaseReadiness(memory).snapshot()
     recovery_missing = readiness.get("shorts_buffer", {}).get("missing", 0)
+    # With video production off there is no release buffer to refill; the
+    # recovery reserve would only keep seeding topics for clips never made.
+    from brain.publishing_mode import PublishingMode
+    if not PublishingMode().video_production_enabled():
+        recovery_missing = 0
     initiative_planner = AutonomousInitiative(memory, curiosity)
     # Keep a research reserve ahead of the production queue.  The reserve is
     # seeded in small batches and every selected item still needs independent
@@ -2646,6 +2651,42 @@ def run_instagram_feedback(args):
         print(f"Followers: {overview.get('followers_count')}")
     if report.get("error"):
         print(f"Error: {report['error']}")
+
+
+def run_claude_clip_publish(args):
+    """Publish today's Claude-made clip (see brain/claude_clips.py)."""
+    load_dotenv()
+    from brain.claude_clips import ClaudeClipPublisher
+
+    report = ClaudeClipPublisher().publish_next()
+    print("\nAION CLAUDE CLIP PUBLISH")
+    print(f"Stage: {report['stage']}")
+    if report.get("clip"):
+        print(f"Clip: {report['clip']}")
+    for platform, state in (report.get("status") or {}).items():
+        print(f"{platform}: {state.get('status')} {state.get('url') or state.get('error') or ''}".rstrip())
+    for clip_id, reasons in (report.get("held") or {}).items():
+        print(f"Held {clip_id}: {'; '.join(reasons)}")
+        print(f"::warning title=claude-clip-held::{clip_id}: {'; '.join(reasons)}"[:300])
+    failed = [p for p, st in (report.get("status") or {}).items() if st.get("status") != "ok"]
+    if failed:
+        print(f"::warning title=claude-clip-partial::{report.get('clip')} not yet on {', '.join(failed)}"[:300])
+    if report["stage"] == "nothing-ready":
+        print("::warning title=claude-clip-queue-empty::no Claude-made clip is ready for today"[:300])
+    if report["stage"] in {"published", "partial"}:
+        _notify_report(
+            {"stage": report["stage"], "clip": report.get("clip"), "status": report.get("status")},
+            formatter=_format_claude_clip_report,
+        )
+
+
+def _format_claude_clip_report(report):
+    lines = [f"AION คลิปประจำวัน ({report.get('clip')}):"]
+    for platform, state in (report.get("status") or {}).items():
+        mark = "✅" if state.get("status") == "ok" else "❌"
+        detail = state.get("url") or state.get("error") or ""
+        lines.append(f"{platform}: {mark} {detail}".rstrip())
+    return "\n".join(lines)
 
 
 def run_facebook_feedback(args):
@@ -3867,6 +3908,12 @@ def build_parser():
         help="Maximum recent Instagram posts to observe (default: 10).",
     )
 
+    subparsers.add_parser(
+        "run-claude-clip-publish",
+        help="Publish the oldest ready Claude-made clip from content/claude_clips/ready "
+             "to every platform core/publishing_mode.json leaves on (one clip a day).",
+    )
+
     facebook_feedback_parser = subparsers.add_parser(
         "run-facebook-feedback",
         help="Read changed Facebook Page follower and post-engagement metrics "
@@ -3960,6 +4007,15 @@ def build_parser():
 
 def main():
     args = build_parser().parse_args()
+
+    from brain.publishing_mode import PublishingMode
+    blocked_platform = PublishingMode().blocked_platform_for_command(args.command)
+    if blocked_platform:
+        print(
+            f"\nAION: '{args.command}' skipped -- publishing to {blocked_platform} is turned off "
+            "by the owner (core/publishing_mode.json)."
+        )
+        return
 
     if args.command == "decide":
         run_decision(args)
@@ -4159,6 +4215,10 @@ def main():
 
     if args.command == "run-instagram-feedback":
         run_instagram_feedback(args)
+        return
+
+    if args.command == "run-claude-clip-publish":
+        run_claude_clip_publish(args)
         return
 
     if args.command == "run-facebook-feedback":

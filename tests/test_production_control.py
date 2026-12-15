@@ -49,7 +49,8 @@ class ProductionControlTests(unittest.TestCase):
             self.assertIn("evidence_reserve", report)
             self.assertIn("qualified_evidence", report["evidence_reserve"]["counts"])
 
-    def test_a_critical_integrity_finding_escalates_the_overall_state(self):
+    @patch("brain.publishing_mode.PublishingMode.video_production_enabled", return_value=True)
+    def test_a_critical_integrity_finding_escalates_the_overall_state(self, _video):
         # Regression for 2026-09-25: an authorized-but-never-published
         # episode (or any other SystemIntegrity critical finding) must be
         # visible at the top level of this report, not only nested where a

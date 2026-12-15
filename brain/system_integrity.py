@@ -46,8 +46,14 @@ class SystemIntegrity:
     # minimum-sample-size guard FALLBACK_SAMPLE_EPISODES already uses below.
     RESEARCH_STALL_SAMPLE = 3
 
-    def __init__(self, memory, root=None, credit_probe=None):
+    def __init__(self, memory, root=None, credit_probe=None, video_production=None):
         self.memory = memory
+        # None -> follow the owner's publishing mode. Video-pipeline findings
+        # (stale authorisation, motion fallback, recovery catalogue, research
+        # stall) describe a pipeline that is switched off, so they are not
+        # raised while it is; the provider-credit check still is, because the
+        # text drafts need credit too.
+        self.video_production = video_production
         self.root = Path(root or ROOT)
         # Optional callable returning {"state": "ok"|"exhausted"|"unknown", ...}.
         # Off by default so tests and the local dashboard never touch the
@@ -200,11 +206,33 @@ class SystemIntegrity:
 
     def snapshot(self, now=None):
         now = now or datetime.now(timezone.utc)
+        video = self.video_production
+        if video is None:
+            from brain.publishing_mode import PublishingMode
+            video = PublishingMode().video_production_enabled()
+        credit = self._provider_credit()
+        if not video:
+            alerts = []
+            if credit and credit.get("state") == "exhausted":
+                alerts.append({
+                    "check": "provider-credit-exhausted",
+                    "severity": "critical",
+                    "detail": (
+                        f"the OpenAI credit balance is exhausted ({credit.get('detail')}) -- "
+                        "AION's text drafting stops until credit is added."
+                    ),
+                    "credit": credit,
+                })
+            return {
+                "generated_at": now.isoformat(),
+                "state": "critical" if alerts else "healthy",
+                "alerts": alerts,
+                "checks": {"video_pipeline": "paused-by-owner", "provider_credit": credit},
+            }
         stale = self._stale_authorizations(now)
         fallback = self._fallback_rate()
         recovery = self._recovery_catalogue()
         research_stall = self._research_pipeline_stall(now)
-        credit = self._provider_credit()
 
         alerts = []
         if credit and credit.get("state") == "exhausted":

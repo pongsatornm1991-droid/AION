@@ -1,11 +1,13 @@
 name: AION - Thai dub
 
 on:
-  schedule:
-    # Safety net only: fires once daily in case the workflow_run trigger
-    # below is ever missed (e.g. a recovery publish outside the normal
-    # slot). The real trigger is the publish workflow completing.
-    - cron: "30 14 * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # Safety net only: fires once daily in case the workflow_run trigger
+  #  # below is ever missed (e.g. a recovery publish outside the normal
+  #  # slot). The real trigger is the publish workflow completing.
+  #  - cron: "30 14 * * *"
   workflow_run:
     # Owner, 2026-09-29: "เละทำ ภาษาไทยให้ทันที" (make the Thai version
     # happen right away) -- start dubbing the moment a new episode

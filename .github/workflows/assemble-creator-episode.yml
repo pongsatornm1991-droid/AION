@@ -27,8 +27,10 @@ on:
     # workflows are allowed to hand work into this stage.
     workflows: [AION - subject-first scene production, AION - automatic motion production]
     types: [completed]
-  schedule:
-    - cron: "15 * * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  - cron: "15 * * * *"
   workflow_dispatch: {}
 
 permissions:

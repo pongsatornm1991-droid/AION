@@ -1,0 +1,68 @@
+name: AION - Claude daily clip
+
+# One clip a day, 18:00 Asia/Bangkok (11:00 UTC), the same clip on YouTube,
+# Instagram and Facebook (owner, 2026-12-15). The clip is made by Claude in a
+# working session and committed to content/claude_clips/ready/ as <id>.mp4 +
+# <id>.json; this workflow only publishes it (see brain/claude_clips.py).
+# Platforms are controlled by core/publishing_mode.json. A run with no ready
+# clip posts nothing and leaves a warning annotation, it does not fail.
+#
+# GitHub may delay a job scheduled exactly on the hour, so the cron is offset;
+# the job also runs at 12:00 and 13:00 UTC so a platform that failed once is
+# retried the same evening (a day already published is skipped).
+on:
+  schedule:
+    - cron: "5 11 * * *"
+    - cron: "5 12 * * *"
+    - cron: "5 13 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: claude-clip-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout AION code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg and dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+
+      - name: Publish today's clip
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_BUSINESS_ACCOUNT_ID: ${{ secrets.INSTAGRAM_BUSINESS_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python main.py run-claude-clip-publish
+
+      - name: Commit the clip's new state
+        run: |
+          git config user.name "aion-bot"
+          git config user.email "aion-bot@users.noreply.github.com"
+          git add -A content/claude_clips
+          if git diff --cached --quiet; then
+            echo "No clip state changes this run."
+          else
+            git commit -m "AION: daily clip state ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+            { git push || { git pull --rebase --autostash origin main && git push; } || { sleep 10; git pull --rebase --autostash origin main && git push; } || { sleep 20; git pull --rebase --autostash origin main && git push; }; }
+          fi

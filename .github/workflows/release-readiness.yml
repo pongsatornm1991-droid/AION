@@ -4,12 +4,14 @@ name: AION - Creator release readiness
 # does not generate media or publish anything: it makes a missing 168-hour
 # buffer visible early enough for the normal Studio shifts to recover it.
 on:
-  schedule:
-    # The Production Recovery Manager checks the buffer every hour. It is
-    # harmless when full, but when the buffer is below its 14-Short target it immediately
-    # batches only distinct, evidence-qualified storyboards into the existing
-    # bounded Studio shift instead of waiting for tomorrow's production run.
-    - cron: "30 * * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # The Production Recovery Manager checks the buffer every hour. It is
+  #  # harmless when full, but when the buffer is below its 14-Short target it immediately
+  #  # batches only distinct, evidence-qualified storyboards into the existing
+  #  # bounded Studio shift instead of waiting for tomorrow's production run.
+  #  - cron: "30 * * * *"
   workflow_run:
     # Refresh immediately when the production pipeline changes.  The daily
     # check remains the fallback, while this avoids a stale seven-day board

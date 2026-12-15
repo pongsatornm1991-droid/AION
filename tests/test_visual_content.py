@@ -97,8 +97,15 @@ class BaseVisualContentTest(unittest.TestCase):
             side_effect=self._generate_fresh_test_image,
         )
         self.image_generation.start()
+        # These tests exercise the Instagram path itself; the owner's live
+        # publishing mode (Facebook only) must not decide whether it runs.
+        self.publishing_mode = patch(
+            "brain.publishing_mode.PublishingMode.platform_enabled", return_value=True,
+        )
+        self.publishing_mode.start()
 
     def tearDown(self):
+        self.publishing_mode.stop()
         self.image_generation.stop()
         shutil.rmtree(self.tmpdir, ignore_errors=True)
         shutil.rmtree(self.repo_root, ignore_errors=True)

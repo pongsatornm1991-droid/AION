@@ -312,6 +312,14 @@ class ToolLifecycle:
         if spec is None:
             raise ValueError(f"No tool named '{tool_name}' is registered.")
 
+        from brain.publishing_mode import PublishingMode
+        blocked = PublishingMode().blocked_platform_for_tool(tool_name)
+        if blocked:
+            raise ValueError(
+                f"'{tool_name}' publishes to {blocked}, which the owner turned off "
+                "(core/publishing_mode.json)."
+            )
+
         params = dict(params or {})
         scheduled_for = self._normalize_schedule(scheduled_for)
 

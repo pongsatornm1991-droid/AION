@@ -11,9 +11,11 @@ on:
     # Right after a new episode has been dubbed.
     workflows: [AION - Thai dub]
     types: [completed]
-  schedule:
-    # Also drains the backlog of existing dubs a little at a time.
-    - cron: "17 */6 * * *"
+  # Paused 2026-12-15 (owner: one Claude-made clip a day via claude-clip-daily.yml; AION's own
+  # OpenAI image pipeline is off). Restore the cron lines to resume; see docs/PUBLISHING_MODE.md.
+  # schedule:
+  #  # Also drains the backlog of existing dubs a little at a time.
+  #  - cron: "17 */6 * * *"
   workflow_dispatch: {}
 
 concurrency:
