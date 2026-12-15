@@ -13,6 +13,23 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — Nimit's world-watch posts on Facebook; Nimit may write code (as a pull request a human merges)
+
+Owner: "Skynet-like" watching, reports on Facebook (not Telegram), and interest in the AI writing its own
+code. Built `brain/watch.py` (an event reported by >=3 outlets from >=2 regions within 24 h, never violence
+or live politics, becomes a signal; `SocialAutoCycle` posts it without the "do I want to speak" question,
+through the usual claim-safety/style gates, with up to 3 source links; a signal that fails its gates is dropped
+after 2 attempts; found while testing: `memory.remember` merges identical entries, so attempt records carry
+an attempt number). Code lane (option ข unchanged -- code stays human-approved): `brain/code_proposals.py` +
+`nimit-code-proposal.yml` (weekly Wed 03:00 UTC): job 1 drafts exact search/replace edits for one problem
+Nimit recorded in `self_improvement`; code validates them (allowed files only = its reading/forecasting/dream/
+drawing modules, new `brain/*.py`, `tests/test_*.py`; PROTECTED gate/publisher files can never be touched; 4 edits,
+150 changed lines, `old` must match once, must parse); job 2 has no secrets, runs the whole suite, then pushes
+branch `nimit/proposal-<id>` and opens a PR. Nothing merges automatically. Live dry run reached the picker and
+answered "not a code problem" for the first recorded note (honest outcome). Not built: a situation-room page
+and message-passing sub-minds (modules already have separate roles; no hosting decision for a page yet).
+Commits: see `git log`.
+
 ## 2026-12-15 — Claude Code — first live Gemini run fixed; Nimit reads statistics and multilingual news; YouTube off
 
 The owner's manual "daily thought brief" run went green but wrote nothing: `vars.AI_PROVIDER` points

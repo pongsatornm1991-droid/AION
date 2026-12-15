@@ -2687,6 +2687,39 @@ def run_open_data(args):
         print("::warning title=open-data::every World Bank indicator failed"[:300])
 
 
+def run_propose_code(args):
+    """Draft at most one code proposal from a problem Nimit recorded. Writes JSON only; nothing is applied here."""
+    import json
+    from pathlib import Path
+    load_dotenv()
+    from brain.code_proposals import CodeProposals
+
+    report = CodeProposals(Thinker().memory, build_provider(), root=".").propose()
+    print("\nAION CODE PROPOSAL")
+    print(f"Stage: {report['stage']}")
+    if report.get("error"):
+        print(f"Detail: {report['error']}")
+    if report["stage"] == "proposed":
+        Path(args.out).write_text(json.dumps(report["proposal"], ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Proposal {report['proposal']['id']}: {report['proposal']['summary']}")
+    if report["stage"] in {"draft-failed"}:
+        print(f"::warning title=propose-code::{report['stage']} {report.get('error') or ''}"[:300])
+
+
+def run_apply_code_proposal(args):
+    import json
+    from pathlib import Path
+    from brain.code_proposals import ProposalError, apply_edits
+
+    proposal = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    try:
+        written = apply_edits(proposal["edits"], ".")
+    except ProposalError as exc:
+        print(f"Proposal refused: {exc}")
+        raise SystemExit(2)
+    print("Applied to: " + ", ".join(written))
+
+
 def run_frame_compare(args):
     """Once a day, compare multilingual headlines about the same event (see brain/frame_compare.py)."""
     load_dotenv()
@@ -4058,6 +4091,16 @@ def build_parser():
         "run-open-data",
         help="Download public statistics (World Bank) into memory for Nimit's own comparisons (never publishes).",
     )
+    propose_code = subparsers.add_parser(
+        "propose-code",
+        help="Nimit drafts a code change for its own thinking modules and writes it to a file (never applies or ships it).",
+    )
+    propose_code.add_argument("--out", required=True, help="where to write the proposal JSON")
+    apply_code = subparsers.add_parser(
+        "apply-code-proposal",
+        help="Apply a validated proposal JSON to this working tree (used by the verify job, which then runs the tests).",
+    )
+    apply_code.add_argument("--file", required=True)
     subparsers.add_parser(
         "run-frame-compare",
         help="Compare how outlets in different languages frame the same event (never publishes).",
@@ -4395,6 +4438,14 @@ def main():
 
     if args.command == "run-open-data":
         run_open_data(args)
+        return
+
+    if args.command == "propose-code":
+        run_propose_code(args)
+        return
+
+    if args.command == "apply-code-proposal":
+        run_apply_code_proposal(args)
         return
 
     if args.command == "run-frame-compare":
