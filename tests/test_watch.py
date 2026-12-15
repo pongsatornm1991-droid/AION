@@ -94,15 +94,16 @@ class WatchPostTests(unittest.TestCase):
         watch_module.WorldNews = lambda memory: original(memory, now=NOW)
         self.addCleanup(setattr, watch_module, "WorldNews", original)
 
-    def test_a_signal_is_posted_without_asking_whether_to_speak_and_with_sources(self):
+    def test_a_signal_is_posted_without_asking_whether_to_speak_and_without_sources(self):
         self._news_now()
         cycle, provider = self._cycle("หลายสำนักข่าวรายงานตรงกันว่าเส้นทางเรือกลับมาเปิดแล้ว ตามหัวข้อข่าวที่อ่าน ทุกคนคิดว่าจะกระทบราคาของไหม")
         report = cycle.run_once()
         self.assertTrue(report["posted"])
         self.assertEqual(1, len(provider.calls))               # drafted once, never asked "do I want to post"
-        self.assertIn("เฝ้าดูโลก", provider.calls[0])
-        self.assertIn("แหล่งข่าว:", self.posted[0])
-        self.assertIn("https://e.org/", self.posted[0])
+        self.assertIn("วิเคราะห์เหตุการณ์โลก", provider.calls[0])
+        self.assertIn("ไม่ต้องใส่ชื่อสำนักข่าว ลิงก์", provider.calls[0])
+        self.assertNotIn("แหล่งข่าว:", self.posted[0])
+        self.assertNotIn("https://", self.posted[0])
         self.assertEqual("watch-", report["seed"]["watch_id"][:6])
         self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())
 
