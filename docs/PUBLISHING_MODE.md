@@ -1,6 +1,6 @@
 # Publishing mode (owner decision, 2026-12-15)
 
-One clip a day, 18:00 Asia/Bangkok, the same clip on YouTube, Instagram and
+One clip a day, 18:00 Asia/Bangkok, the same clip on Instagram and
 Facebook, made by Claude. AION's own OpenAI image pipeline is switched off.
 
 `core/publishing_mode.json` is the single switch; `brain/publishing_mode.py`

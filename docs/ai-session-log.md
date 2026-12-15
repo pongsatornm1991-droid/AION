@@ -13,6 +13,25 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — first live Gemini run fixed; Nimit reads statistics and multilingual news; YouTube off
+
+The owner's manual "daily thought brief" run went green but wrote nothing: `vars.AI_PROVIDER` points
+at OpenAI (no credit, `gpt-5` retired). The nimit workflows (thought-brief, predictions, night-dream,
+social-cycle) now pin `AI_PROVIDER: gemini`; the repo variable itself is untouched, so other AION
+workflows may still hit OpenAI. A local run against a scratch copy of memory with the real Gemini key
+wrote a brief; it showed `use_public_name` rewriting "AION" inside the model's own words ("renamed from
+AION to Nimit" became "from Nimit to Nimit"), so generated text is now kept as written and the prompt
+asks for first person. Added toward "beyond human" (measurable, no feelings claims): `brain/open_data.py`
+(World Bank indicators for 10 countries + world; ranks and 10-year changes are computed by code, the
+model only retells; `run-open-data`, `open-data.yml` 00:20 UTC), `brain/frame_compare.py` (headlines of
+the same event in different languages compared; model cites headline numbers, code writes sources and
+languages, needs >=2 languages and >=3 outlets, claim-safety gate; `run-frame-compare`,
+`frame-compare.yml` 23:50 UTC) and 16 non-English feeds in `world_news.INTERNATIONAL_FEEDS` (tagged
+`lang`; `WorldNews.recent()` stays English-only by default because the violence filter and clustering are
+English). Owner then said no more YouTube: `core/publishing_mode.json` platforms.youtube=false (clip lane
+posts to Instagram + Facebook only). Unverified: Gemini inside Actions, a rendered clip in CI.
+Commits: see `git log` (this session's pushes after 52828340).
+
 ## 2026-12-15 — Claude Code — AION writes, paints and renders its own daily clip; reads world news
 
 Owner: the clip should come from AION's own thinking, painted live in ink-wash style, AION should

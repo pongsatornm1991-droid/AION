@@ -40,6 +40,25 @@ FEEDS = (
     {"id": "bangkok-post", "name": "Bangkok Post", "region": "Thailand", "url": "https://www.bangkokpost.com/rss/data/topstories.xml"},
 )
 
+INTERNATIONAL_FEEDS = (  # non-English desks: used only to compare framing (brain/frame_compare.py)
+    {"id": "nhk-ja", "name": "NHK", "region": "Japan", "lang": "ja", "url": "https://www3.nhk.or.jp/rss/news/cat0.xml"},
+    {"id": "lemonde-fr", "name": "Le Monde", "region": "France", "lang": "fr", "url": "https://www.lemonde.fr/rss/une.xml"},
+    {"id": "rfi-fr", "name": "RFI", "region": "France / Africa", "lang": "fr", "url": "https://www.rfi.fr/fr/rss"},
+    {"id": "spiegel-de", "name": "Der Spiegel", "region": "Germany", "lang": "de", "url": "https://www.spiegel.de/schlagzeilen/index.rss"},
+    {"id": "elpais-es", "name": "El País", "region": "Spain", "lang": "es", "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"},
+    {"id": "bbc-mundo", "name": "BBC Mundo", "region": "Latin America", "lang": "es", "url": "https://feeds.bbci.co.uk/mundo/rss.xml"},
+    {"id": "bbc-arabic", "name": "BBC Arabic", "region": "Middle East", "lang": "ar", "url": "https://feeds.bbci.co.uk/arabic/rss.xml"},
+    {"id": "dw-ar", "name": "DW Arabic", "region": "Middle East", "lang": "ar", "url": "https://rss.dw.com/rdf/rss-ar-all"},
+    {"id": "france24-ar", "name": "France 24 Arabic", "region": "Middle East", "lang": "ar", "url": "https://www.france24.com/ar/rss"},
+    {"id": "bbc-chinese", "name": "BBC Chinese", "region": "China", "lang": "zh", "url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml"},
+    {"id": "dw-zh", "name": "DW Chinese", "region": "China", "lang": "zh", "url": "https://rss.dw.com/rdf/rss-chi-all"},
+    {"id": "xinhua-zh", "name": "Xinhua (state media)", "region": "China", "lang": "zh", "url": "http://www.xinhuanet.com/world/news_world.xml"},
+    {"id": "bbc-japanese", "name": "BBC Japanese", "region": "Japan", "lang": "ja", "url": "https://feeds.bbci.co.uk/japanese/rss.xml"},
+    {"id": "bbc-russian", "name": "BBC Russian", "region": "Russia", "lang": "ru", "url": "https://feeds.bbci.co.uk/russian/rss.xml"},
+    {"id": "bbc-hindi", "name": "BBC Hindi", "region": "India", "lang": "hi", "url": "https://feeds.bbci.co.uk/hindi/rss.xml"},
+    {"id": "bbc-thai", "name": "BBC Thai", "region": "Thailand", "lang": "th", "url": "https://feeds.bbci.co.uk/thai/rss.xml"},
+)
+
 CATEGORY = "world_news"
 MAX_BYTES = 1_500_000
 SUMMARY_CHARS = 400
@@ -153,7 +172,7 @@ def same_event(first, second, min_shared=2):
 
 
 class WorldNews:
-    def __init__(self, memory, fetcher=None, feeds=FEEDS, now=None):
+    def __init__(self, memory, fetcher=None, feeds=FEEDS + INTERNATIONAL_FEEDS, now=None):
         self.memory = memory
         self.fetch = fetcher or _requests_fetch
         self.feeds = feeds
@@ -193,6 +212,7 @@ class WorldNews:
                     content=json.dumps({
                         "title": item["title"], "summary": item["summary"], "link": item["link"],
                         "published": item["published"], "source": feed["name"], "region": feed["region"],
+                        "lang": feed.get("lang", "en"),
                     }, ensure_ascii=False),
                     memory_type="observation", source="world-news", importance=2,
                     tags=["world-news", f"item-{key}", f"feed-{feed['id']}"],
@@ -202,7 +222,9 @@ class WorldNews:
         return {"stage": "ingested" if added or not failed else "all-failed", "added": added,
                 "failed": failed, "feeds": len(self.feeds)}
 
-    def recent(self, hours=48):
+    def recent(self, hours=48, lang="en"):
+        """Remembered items from the last `hours`. Default is English only: the violence/politics filter and
+        the keyword clustering are English, so other languages are used only through frame_compare (lang=None = all)."""
         cutoff = self.now() - timedelta(hours=hours)
         items = []
         for entry in self.memory.all(CATEGORY):
@@ -217,7 +239,7 @@ class WorldNews:
                     moment = moment.replace(tzinfo=timezone.utc)
             except ValueError:
                 moment = self.now()
-            if moment >= cutoff:
+            if moment >= cutoff and (lang is None or item.get("lang", "en") == lang):
                 items.append(item)
         return items
 

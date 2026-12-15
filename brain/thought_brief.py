@@ -228,6 +228,18 @@ class ThoughtBrief:
             pass
         found.extend(self._naming_event())
         try:
+            from brain.open_data import OpenData
+            for ident, text, links in OpenData(self.memory).findings()[:14]:
+                add("learned", ident, text, links, limit=1200)
+        except Exception:
+            pass
+        try:
+            from brain.frame_compare import FrameCompare
+            for ident, text, links in FrameCompare(self.memory, self.provider, evaluator=self.evaluator).untold():
+                add("world", ident, text, links, limit=1800)
+        except Exception:
+            pass
+        try:
             from brain.predictions import Predictions
             for ident, text, links in Predictions(self.memory, self.provider).untold():
                 add("self-improvement", ident, text, links, limit=1400)

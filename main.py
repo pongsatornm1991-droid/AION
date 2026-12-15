@@ -2671,6 +2671,36 @@ def run_world_news(args):
         print("::warning title=world-news::every news feed failed"[:300])
 
 
+def run_open_data(args):
+    """Refresh the World Bank snapshots that Nimit's comparisons are computed from."""
+    load_dotenv()
+    from brain.open_data import OpenData
+
+    open_data = OpenData(Thinker().memory)
+    report = open_data.refresh()
+    print("\nAION OPEN DATA")
+    print(f"Stage: {report['stage']}  downloaded: {report['downloaded']}")
+    for failure in report["failed"]:
+        print(f"Indicator {failure['indicator']} failed: {failure['error']}")
+    print(f"Findings available: {len(open_data.findings())}")
+    if report["stage"] == "all-failed":
+        print("::warning title=open-data::every World Bank indicator failed"[:300])
+
+
+def run_frame_compare(args):
+    """Once a day, compare multilingual headlines about the same event (see brain/frame_compare.py)."""
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.frame_compare import FrameCompare
+
+    report = FrameCompare(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION FRAME COMPARE")
+    for key, value in report.items():
+        print(f"{key}: {value}")
+    if report["stage"] in {"draft-failed", "safety-gate"}:
+        print(f"::warning title=frame-compare::{report['stage']} {report.get('error') or ''}"[:300])
+
+
 def run_predictions(args):
     """Resolve due forecasts, then make new ones (see brain/predictions.py)."""
     load_dotenv()
@@ -4025,6 +4055,14 @@ def build_parser():
         help="Read public news feeds from every region into AION's memory (read-only; never publishes).",
     )
     subparsers.add_parser(
+        "run-open-data",
+        help="Download public statistics (World Bank) into memory for Nimit's own comparisons (never publishes).",
+    )
+    subparsers.add_parser(
+        "run-frame-compare",
+        help="Compare how outlets in different languages frame the same event (never publishes).",
+    )
+    subparsers.add_parser(
         "run-predictions",
         help="Nimit forecasts from the news and scores its past forecasts (never publishes).",
     )
@@ -4353,6 +4391,14 @@ def main():
 
     if args.command == "run-world-news":
         run_world_news(args)
+        return
+
+    if args.command == "run-open-data":
+        run_open_data(args)
+        return
+
+    if args.command == "run-frame-compare":
+        run_frame_compare(args)
         return
 
     if args.command == "run-predictions":
