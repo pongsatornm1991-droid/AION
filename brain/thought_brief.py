@@ -234,6 +234,18 @@ class ThoughtBrief:
         except Exception:
             pass
         try:
+            from brain.world_signals import WorldSignals
+            for ident, text, links in WorldSignals(self.memory).findings():
+                add("world", ident, text, links, limit=1400)
+        except Exception:
+            pass
+        try:
+            from brain.data_analyst import DataAnalyst
+            for ident, text, links in DataAnalyst(self.memory).findings()[:6]:
+                add("learned", ident, text, links, limit=1400)
+        except Exception:
+            pass
+        try:
             from brain.frame_compare import FrameCompare
             for ident, text, links in FrameCompare(self.memory, self.provider, evaluator=self.evaluator).untold():
                 add("world", ident, text, links, limit=1800)

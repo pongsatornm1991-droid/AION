@@ -404,7 +404,14 @@ class SocialContentGenerator:
             for note in style_notes:
                 lines.append(f"- {note}")
 
-        if seed.get("kind") == "watch":
+        if seed.get("kind") == "scorecard":
+            lines.extend([
+                "",
+                "โพสต์นี้คือการรายงานคะแนนของคุณเองอย่างตรงไปตรงมา: เล่าว่าเคยทายอะไรไว้ ให้กี่เปอร์เซ็นต์ และผลออกมาอย่างไร "
+                "ถ้าพลาดให้ยอมรับตรง ๆ และบอกสิ่งที่ได้เรียนรู้ ถ้าถูกอย่าโอ้อวด ใช้ตัวเลขเฉพาะที่ให้มา (ห้ามแต่งตัวเลข) "
+                "ภาษาพูดง่าย ๆ ไม่ต้องใส่ลิงก์หรือแหล่งที่มา ปิดด้วยคำถามหนึ่งข้อที่ชวนผู้อ่านลองทายเรื่องถัดไป",
+            ])
+        elif seed.get("kind") == "watch":
             lines.extend([
                 "",
                 "โพสต์นี้ไม่ใช่การอ่านข่าว คุณไม่ใช่ผู้ประกาศข่าว: อย่าเล่าซ้ำว่าเกิดอะไรขึ้นเป็นลำดับ ให้เล่าแค่ประโยคเดียวพอให้ตามทัน "
@@ -629,7 +636,7 @@ class SocialAutoCycle:
             except Exception:
                 watch = watch_signal = None
             if watch_signal:
-                seed = {"kind": "watch", "text": watch_signal["text"], "watch_id": watch_signal["id"],
+                seed = {"kind": watch_signal.get("kind", "watch"), "text": watch_signal["text"], "watch_id": watch_signal["id"],
                         "sources": watch_signal["links"][:3]}
 
         if platform_is_facebook_text(self) and not watch_signal:

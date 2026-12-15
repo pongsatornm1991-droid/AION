@@ -1,0 +1,221 @@
+"""Weather, football and money, as numbers Nimit computes itself.
+
+Owner, 2026-12-15: wants Nimit "truly futuristic", not a news presenter, and
+asked about finance, sport (Manchester United) and weather. Each domain here is
+a small, honest calculation from a free public source; the model is only asked
+to retell what the code found.
+
+  weather   Open-Meteo: this week's mean temperature in a few cities against the
+            same calendar days of the previous years (an anomaly, in degrees C).
+  football  ESPN public JSON: Manchester United's last five results, league
+            position, points per game, and the next fixture. Facts and form only;
+            no betting odds and no score prediction are produced.
+  money     Frankfurter (ECB reference rates): how far the baht has moved against
+            the dollar, euro, yen and yuan over 30 days and a year, and where today
+            sits in the year's range. This is history, not a forecast, and never a
+            suggestion to buy or sell anything.
+
+Findings are stored in memory (category `signals`) once per domain per day and
+offered to the daily brief as items. A source that is down is skipped.
+"""
+
+import json
+from datetime import date, datetime, timedelta, timezone
+
+CATEGORY = "signals"
+CITIES = (("กรุงเทพฯ", 13.75, 100.5), ("เชียงใหม่", 18.79, 98.98), ("โตเกียว", 35.68, 139.69), ("ลอนดอน", 51.51, -0.13),
+          ("ซิดนีย์", -33.87, 151.21), ("ไนโรบี", -1.29, 36.82))
+MAN_UTD = "360"
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams/{team}/schedule"
+ESPN_TABLE = "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings"
+OPEN_METEO_NOW = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+                  "&daily=temperature_2m_mean&past_days=7&forecast_days=1&timezone=auto")
+OPEN_METEO_PAST = ("https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lon}"
+                   "&start_date={start}&end_date={end}&daily=temperature_2m_mean&timezone=auto")
+FX = "https://api.frankfurter.dev/v1/{start}..{end}?base=THB&symbols=USD,EUR,JPY,CNY"
+YEARS_BACK = 8
+NOT_ADVICE = "นี่คือข้อมูลย้อนหลัง ไม่ใช่การพยากรณ์ และไม่ใช่คำแนะนำให้ซื้อหรือขายอะไร"
+
+
+def _get(url):
+    import requests
+    last = None
+    for _ in range(3):
+        try:
+            response = requests.get(url, timeout=45, headers={"User-Agent": "Mozilla/5.0 (compatible; AION/1.0)"})
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException as exc:
+            last = exc
+    raise last
+
+
+def _mean(values):
+    values = [v for v in values if isinstance(v, (int, float))]
+    return sum(values) / len(values) if values else None
+
+
+class WorldSignals:
+    def __init__(self, memory, fetch=None, today=None):
+        self.memory = memory
+        self.fetch = fetch or _get
+        self._today = today
+
+    def today(self):
+        return self._today or datetime.now(timezone.utc).date()
+
+    # -- weather -------------------------------------------------------------------
+    def weather(self):
+        today = self.today()
+        rows = []
+        for name, lat, lon in CITIES:
+            try:
+                now = self.fetch(OPEN_METEO_NOW.format(lat=lat, lon=lon))["daily"]
+                recent = {d: v for d, v in zip(now["time"], now["temperature_2m_mean"]) if v is not None and d < today.isoformat()}
+                days = sorted(recent)[-7:]
+                if len(days) < 5:
+                    continue
+                past = self.fetch(OPEN_METEO_PAST.format(lat=lat, lon=lon, start=f"{today.year - YEARS_BACK}-01-01", end=f"{today.year - 1}-12-31"))["daily"]
+                by_day = dict(zip(past["time"], past["temperature_2m_mean"]))
+            except Exception:
+                continue
+            baseline = []
+            for year in range(today.year - YEARS_BACK, today.year):
+                same = [by_day.get(f"{year}-{d[5:]}") for d in days]
+                mean = _mean(same)
+                if mean is not None and len([v for v in same if v is not None]) >= len(days) - 1:
+                    baseline.append(mean)
+            if len(baseline) < 5:
+                continue
+            here, usual = _mean([recent[d] for d in days]), _mean(baseline)
+            rows.append((name, here, usual, here - usual, len(baseline), days[0], days[-1]))
+        if not rows:
+            return None
+        rows.sort(key=lambda r: -abs(r[3]))
+        top = rows[0]
+        lines = "; ".join(f"{n} {h:.1f}°C (ปกติช่วงเดียวกัน {u:.1f}°C, ต่างไป {d:+.1f})" for n, h, u, d, _, _, _ in rows)
+        text = (f"สภาพอากาศ: อุณหภูมิเฉลี่ยรายวันช่วง {top[5]} ถึง {top[6]} เทียบกับวันที่เดียวกันของ {top[4]} ปีก่อนหน้า (Open-Meteo): {lines}. "
+                f"เมืองที่ผิดปกติที่สุดคือ{top[0]} ต่างไป {top[3]:+.1f}°C ตัวเลขคำนวณโดยโค้ด อากาศสัปดาห์เดียวไม่ใช่หลักฐานของภาวะโลกร้อนโดยตัวมันเอง")
+        return (f"weather-{today.isoformat()}", text)
+
+    # -- football --------------------------------------------------------------------
+    def football(self):
+        try:
+            events = self.fetch(ESPN.format(team=MAN_UTD))["events"]
+        except Exception:
+            return None
+        played, nxt = [], None
+        for event in sorted(events, key=lambda e: e["date"]):
+            comp = event["competitions"][0]
+            sides = {c["id"]: c for c in comp["competitors"]}
+            if MAN_UTD not in sides or len(sides) != 2:
+                continue
+            mine = sides[MAN_UTD]
+            other = next(c for i, c in sides.items() if i != MAN_UTD)
+            if comp["status"]["type"]["name"] == "STATUS_FULL_TIME":
+                try:
+                    gf, ga = int(float(mine["score"]["value"])), int(float(other["score"]["value"]))
+                except (KeyError, TypeError, ValueError):
+                    continue
+                played.append({"date": event["date"][:10], "opp": other["team"]["displayName"], "home": mine["homeAway"] == "home",
+                               "gf": gf, "ga": ga})
+            elif nxt is None and event["date"] > datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"):
+                nxt = {"date": event["date"][:10], "opp": other["team"]["displayName"], "home": mine["homeAway"] == "home"}
+        if len(played) < 5:
+            return None
+        points = lambda m: 3 if m["gf"] > m["ga"] else 1 if m["gf"] == m["ga"] else 0
+        last5 = played[-5:]
+        form = "".join("W" if points(m) == 3 else "D" if points(m) == 1 else "L" for m in last5)
+        season_ppg = sum(points(m) for m in played) / len(played)
+        recent_pts = sum(points(m) for m in last5)
+        table = ""
+        try:
+            for entry in self.fetch(ESPN_TABLE)["children"][0]["standings"]["entries"]:
+                if entry["team"]["id"] == MAN_UTD:
+                    stats = {s["name"]: s["value"] for s in entry["stats"] if "value" in s}
+                    table = (f" ตอนนี้อยู่อันดับ {int(stats['rank'])} ของพรีเมียร์ลีก {int(stats['points'])} แต้มจาก {int(stats['gamesPlayed'])} นัด "
+                             f"ผลต่างประตู {int(stats['pointDifferential']):+d}")
+        except Exception:
+            pass
+        results = "; ".join(f"{m['date']} {'เหย้า' if m['home'] else 'เยือน'} {m['opp']} {m['gf']}-{m['ga']}" for m in last5)
+        upcoming = f" นัดต่อไป: {nxt['date']} {'เหย้า' if nxt['home'] else 'เยือน'} พบ {nxt['opp']}" if nxt else ""
+        text = (f"ฟุตบอล แมนเชสเตอร์ ยูไนเต็ด 5 นัดล่าสุด ({form}): {results} ได้ {recent_pts} แต้มจาก 15 "
+                f"เฉลี่ย {recent_pts / 5:.2f} แต้มต่อนัด เทียบทั้งฤดูกาล {season_ppg:.2f} แต้มต่อนัด{table}{upcoming} "
+                "(ข้อมูล ESPN คำนวณโดยโค้ด ไม่มีการทายผลหรือราคาต่อรอง)")
+        return (f"football-{played[-1]['date']}", text)
+
+    # -- money ------------------------------------------------------------------------
+    def money(self):
+        today = self.today()
+        try:
+            data = self.fetch(FX.format(start=(today - timedelta(days=370)).isoformat(), end=today.isoformat()))["rates"]
+        except Exception:
+            return None
+        days = sorted(data)
+        if len(days) < 200:
+            return None
+        names = {"USD": "ดอลลาร์สหรัฐ", "EUR": "ยูโร", "JPY": "เยน", "CNY": "หยวน"}
+        parts = []
+        for code, name in names.items():
+            series = [(d, data[d][code]) for d in days if code in data[d]]
+            if len(series) < 200:
+                continue
+            last_day, last = series[-1]
+            idx30 = next((v for d, v in reversed(series) if d <= (date.fromisoformat(last_day) - timedelta(days=30)).isoformat()), None)
+            idx365 = series[0][1] if date.fromisoformat(last_day) - date.fromisoformat(series[0][0]) >= timedelta(days=330) else None
+            year = [v for d, v in series if d > (date.fromisoformat(last_day) - timedelta(days=365)).isoformat()]
+            position = (last - min(year)) / (max(year) - min(year)) * 100 if max(year) > min(year) else 50
+            # rates are "foreign per baht": a higher number means a STRONGER baht
+            seg = f"1 บาทแลกได้ {last:.4f} {name} ({position:.0f}% ของช่วงต่ำสุด-สูงสุดในรอบปี"
+            if idx30:
+                seg += f"; 30 วันก่อน {(last / idx30 - 1) * 100:+.1f}%"
+            if idx365:
+                seg += f"; 1 ปีก่อน {(last / idx365 - 1) * 100:+.1f}%"
+            parts.append(seg + ")")
+        if not parts:
+            return None
+        text = ("ค่าเงินบาท (อัตราอ้างอิง ECB ผ่าน Frankfurter) ตัวเลขบวกหมายถึงบาทแข็งขึ้นเทียบกับสกุลนั้น: " + "; ".join(parts)
+                + f". {NOT_ADVICE}")
+        return (f"money-{days[-1]}", text)
+
+    # -- store + offer ----------------------------------------------------------------
+    def refresh(self):
+        have = {r.get("id") for r in self._records()}
+        stored, failed = 0, []
+        for name in ("weather", "football", "money"):
+            try:
+                found = getattr(self, name)()
+            except Exception as exc:
+                failed.append(f"{name}: {type(exc).__name__}")
+                continue
+            if not found:
+                failed.append(f"{name}: no data")
+                continue
+            ident, text = found
+            if ident in have:
+                continue
+            self.memory.remember(category=CATEGORY, memory_type="observation", source="world-signals", importance=2,
+                                 content=json.dumps({"id": ident, "domain": name, "text": text,
+                                                     "on": self.today().isoformat()}, ensure_ascii=False), tags=["signal", name])
+            stored += 1
+        return {"stage": "stored" if stored or not failed else "all-failed", "stored": stored, "failed": failed}
+
+    def _records(self):
+        out = []
+        for entry in self.memory.all(CATEGORY):
+            try:
+                value = json.loads(entry.get("content") or "")
+            except (TypeError, ValueError):
+                continue
+            if isinstance(value, dict) and value.get("id") and value.get("text"):
+                out.append(value)
+        return out
+
+    def findings(self, max_age_days=3):
+        """(item_id, text, links) for the newest record of each domain that is not stale."""
+        newest = {}
+        for record in self._records():
+            if record.get("domain") not in newest or record["on"] >= newest[record["domain"]]["on"]:
+                newest[record["domain"]] = record
+        cutoff = (self.today() - timedelta(days=max_age_days)).isoformat()
+        return [(r["id"], r["text"], []) for r in newest.values() if r["on"] >= cutoff]

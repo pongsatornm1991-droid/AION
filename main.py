@@ -2735,6 +2735,32 @@ def run_apply_code_proposal(args):
     print("Applied to: " + ", ".join(written))
 
 
+def run_world_signals(args):
+    load_dotenv()
+    from brain.world_signals import WorldSignals
+
+    signals = WorldSignals(Thinker().memory)
+    report = signals.refresh()
+    print("\nAION WORLD SIGNALS")
+    print(f"Stage: {report['stage']}  stored: {report['stored']}  failed: {report['failed']}")
+    print(f"Findings available: {len(signals.findings())}")
+    if report["stage"] == "all-failed":
+        print("::warning title=world-signals::every source failed")
+
+
+def run_data_analyst(args):
+    load_dotenv()
+    from brain.data_analyst import DataAnalyst
+
+    analyst = DataAnalyst(Thinker().memory)
+    report = analyst.refresh()
+    print("\nAION DATA ANALYST")
+    print(f"Stage: {report['stage']}  downloaded: {report['downloaded']}  failed: {report['failed']}")
+    print(f"Findings available: {len(analyst.findings())}")
+    if report["stage"] == "all-failed":
+        print("::warning title=data-analyst::every download failed")
+
+
 def run_frame_compare(args):
     """Once a day, compare multilingual headlines about the same event (see brain/frame_compare.py)."""
     load_dotenv()
@@ -4126,6 +4152,14 @@ def build_parser():
     )
     apply_code.add_argument("--file", required=True)
     subparsers.add_parser(
+        "run-world-signals",
+        help="Compute weather anomalies, Manchester United form and baht moves from free public sources (never publishes).",
+    )
+    subparsers.add_parser(
+        "run-data-analyst",
+        help="Compute cross-country relationships from World Bank data for Nimit to retell (never publishes).",
+    )
+    subparsers.add_parser(
         "run-frame-compare",
         help="Compare how outlets in different languages frame the same event (never publishes).",
     )
@@ -4474,6 +4508,14 @@ def main():
 
     if args.command == "apply-code-proposal":
         run_apply_code_proposal(args)
+        return
+
+    if args.command == "run-world-signals":
+        run_world_signals(args)
+        return
+
+    if args.command == "run-data-analyst":
+        run_data_analyst(args)
         return
 
     if args.command == "run-frame-compare":

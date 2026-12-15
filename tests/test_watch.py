@@ -65,6 +65,39 @@ class WatchTests(unittest.TestCase):
         self.assertIsNone(w.pending())
 
 
+class ScorecardTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.memory = MemoryEngine(root=self.tmp)
+
+    def ledger(self, outcome, pid="p1"):
+        made = {"type": "made", "id": pid, "claim": "ราคาของจะลดลง", "probability": 0.7, "why": "สต็อกล้น", "made_on": "2026-11-01",
+                "due_on": "2026-11-20", "link": "https://e.org/x", "source": "BBC", "headline": "h"}
+        done = {"type": "resolved", "id": pid, "outcome": outcome, "evidence": "e", "resolved_on": "2026-11-25", "evidence_link": None}
+        for record in (made, done):
+            self.memory.remember(category="predictions", content=json.dumps(record, ensure_ascii=False), memory_type="forecast",
+                                 source="predictions", importance=3, tags=[])
+
+    def test_a_scored_forecast_becomes_a_scorecard_that_owns_up_to_a_miss(self):
+        self.ledger("no")
+        card = Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending()
+        self.assertEqual("scorecard", card["kind"])
+        self.assertIn("70%", card["text"])
+        self.assertIn("พลาด", card["text"])
+        self.assertIn("Brier", card["text"])
+
+    def test_unknown_outcomes_are_never_announced_and_a_posted_card_is_not_repeated(self):
+        self.ledger("unknown")
+        watch = Watch(self.memory, news=WorldNews(self.memory, now=NOW))
+        self.assertIsNone(watch.pending())
+        self.ledger("yes", "p2")
+        card = watch.pending()
+        self.assertIn("ถูกทาง", card["text"])
+        watch.mark_posted(card["id"])
+        self.assertIsNone(watch.pending())
+
+
 class WatchPostTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

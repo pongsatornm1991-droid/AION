@@ -71,7 +71,39 @@ class Watch:
             found.append({"id": sid, "text": text, "links": links, "outlets": cluster["outlets"], "regions": len(regions)})
         return sorted(found, key=lambda s: (-s["outlets"], -s["regions"]))
 
+    def scorecards(self):
+        """A forecast Nimit has now been scored on (yes/no, never 'unknown') and has not yet reported: it owns up to its own record."""
+        attempts, done = self._ledger()
+        try:
+            from brain.predictions import Predictions
+            predictions = Predictions(self.memory, provider=None, news=self.news)
+            made, resolved = predictions.ledger()
+            stats = predictions.stats()
+        except Exception:
+            return []
+        found = []
+        for pid, result in sorted(resolved.items(), key=lambda kv: kv[1].get("resolved_on", ""), reverse=True):
+            sid = f"scorecard-{pid}"
+            if result.get("outcome") not in {"yes", "no"} or pid not in made or sid in done or attempts.get(sid, 0) >= MAX_ATTEMPTS:
+                continue
+            p = made[pid]
+            happened = result["outcome"] == "yes"
+            prob = round(p["probability"] * 100)
+            right = (p["probability"] >= 0.5) == happened
+            record = ""
+            if stats.get("scored"):
+                record = (f" สถิติรวมของนิมิตตอนนี้: ตัดสินได้ {stats['scored']} เรื่อง ทายถูกทาง {stats['hits']} เรื่อง คะแนน Brier {stats['brier']} "
+                          "(0 คือแม่นสุด 0.25 คือเท่ากับเดา 50% ทุกครั้ง)")
+            text = (f"นิมิตเคยทำนายไว้เมื่อ {p['made_on']} ว่า “{p['claim']}” ให้ความน่าจะเป็น {prob}% เพราะ {p.get('why') or 'ไม่ได้ระบุเหตุผล'} "
+                    f"ผลคือ{'เกิดขึ้นจริง' if happened else 'ไม่เกิดขึ้น'} ดังนั้นการทายครั้งนี้{'ถูกทาง' if right else 'พลาด'}.{record} "
+                    "(ผู้ตัดสินคือนิมิตเองจากหัวข้อข่าว จึงอาจเอนเอียง)")
+            found.append({"id": sid, "kind": "scorecard", "text": text, "links": [], "outlets": 0, "regions": 0})
+        return found[:1]
+
     def pending(self):
+        cards = self.scorecards()
+        if cards:
+            return cards[0]
         found = self.signals()
         return found[0] if found else None
 

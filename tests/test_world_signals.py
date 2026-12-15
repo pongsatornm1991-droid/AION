@@ -1,0 +1,113 @@
+import shutil
+import tempfile
+import unittest
+from datetime import date, timedelta
+
+from brain.memory import MemoryEngine
+from brain.world_signals import CITIES, MAN_UTD, NOT_ADVICE, WorldSignals
+
+TODAY = date(2026, 12, 15)
+
+
+def days(n, end=TODAY):
+    return [(end - timedelta(days=n - i)).isoformat() for i in range(n)]
+
+
+def fake(url):
+    if "forecast?" in url:
+        recent = days(8)
+        return {"daily": {"time": recent, "temperature_2m_mean": [30.0] * 8}}
+    if "archive-api" in url:
+        out_days, vals = [], []
+        d = date(TODAY.year - 8, 1, 1)
+        while d <= date(TODAY.year - 1, 12, 31):
+            out_days.append(d.isoformat())
+            vals.append(26.0)
+            d += timedelta(days=1)
+        return {"daily": {"time": out_days, "temperature_2m_mean": vals}}
+    if "standings" in url:
+        return {"children": [{"standings": {"entries": [
+            {"team": {"id": MAN_UTD}, "stats": [{"name": "rank", "value": 12}, {"name": "points", "value": 20},
+                                                 {"name": "gamesPlayed", "value": 15}, {"name": "pointDifferential", "value": -3}, {"name": "note"}]}]}}]}
+    if "schedule" in url:
+        def event(day, mine, theirs):
+            return {"date": f"2026-{day}T15:00Z", "competitions": [{"status": {"type": {"name": "STATUS_FULL_TIME"}}, "competitors": [
+                {"id": MAN_UTD, "homeAway": "home", "score": {"value": mine}, "team": {"displayName": "Man Utd"}},
+                {"id": "9", "homeAway": "away", "score": {"value": theirs}, "team": {"displayName": "Rival"}}]}]}
+        return {"events": [event("10-01", 2, 0), event("10-08", 1, 1), event("10-15", 0, 1), event("10-22", 3, 0),
+                           event("10-29", 0, 2), event("11-05", 1, 0)]}
+    if "frankfurter" in url:
+        rates = {}
+        d = TODAY - timedelta(days=370)
+        i = 0
+        while d <= TODAY:
+            rates[d.isoformat()] = {"USD": 0.03 + i * 1e-6, "EUR": 0.027, "JPY": 4.5, "CNY": 0.2}
+            d += timedelta(days=1)
+            i += 1
+        return {"rates": rates}
+    raise AssertionError(url)
+
+
+class WorldSignalsTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.memory = MemoryEngine(root=self.tmp)
+
+    def signals(self, fetch=fake):
+        return WorldSignals(self.memory, fetch=fetch, today=TODAY)
+
+    def test_weather_reports_the_anomaly_for_every_city(self):
+        ident, text = self.signals().weather()
+        self.assertEqual("weather-2026-12-15", ident)
+        self.assertIn("+4.0", text)
+        self.assertEqual(len(CITIES), text.count("°C (ปกติ"))
+        self.assertIn("ไม่ใช่หลักฐานของภาวะโลกร้อน", text)
+
+    def test_football_form_is_computed_and_has_no_prediction(self):
+        ident, text = self.signals().football()
+        self.assertIn("(DLWLW)", text)
+        self.assertIn("ได้ 7 แต้มจาก 15", text)
+        self.assertIn("แมนเชสเตอร์ ยูไนเต็ด", text)
+        self.assertIn("อันดับ 12", text)
+        self.assertIn("ไม่มีการทายผลหรือราคาต่อรอง", text)
+
+    def test_football_needs_five_finished_matches(self):
+        def short(url):
+            data = fake(url)
+            if "schedule" in url:
+                data["events"] = data["events"][:3]
+            return data
+        self.assertIsNone(self.signals(short).football())
+
+    def test_money_says_it_is_history_not_advice(self):
+        ident, text = self.signals().money()
+        self.assertIn(NOT_ADVICE, text)
+        self.assertIn("ดอลลาร์สหรัฐ", text)
+        self.assertNotIn("ควรซื้อ", text)
+
+    def test_refresh_stores_once_per_day_and_survives_a_dead_source(self):
+        signals = self.signals()
+        self.assertEqual(3, signals.refresh()["stored"])
+        self.assertEqual(0, signals.refresh()["stored"])
+        self.assertEqual(3, len(signals.findings()))
+
+        def broken(url):
+            if "frankfurter" in url:
+                raise TimeoutError("down")
+            return fake(url)
+        other_dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other_dir, True)
+        other = MemoryEngine(root=other_dir)
+        report = WorldSignals(other, fetch=broken, today=TODAY).refresh()
+        self.assertEqual(2, report["stored"])
+        self.assertEqual(1, len(report["failed"]))
+
+    def test_stale_findings_are_not_offered(self):
+        self.signals().refresh()
+        later = WorldSignals(self.memory, fetch=fake, today=TODAY + timedelta(days=10))
+        self.assertEqual([], later.findings())
+
+
+if __name__ == "__main__":
+    unittest.main()

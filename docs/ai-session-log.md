@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-15 — Claude Code — Nimit as analyst: data analysis, weather, football, baht, public scorecards
+
+Owner: "do all of it" + new domains (finance, football/Man United, weather). `brain/data_analyst.py`: latest value of 8
+World Bank indicators for ~190 countries, Spearman rank correlations between pairs and the biggest outliers, all computed
+by code (18 findings live); `brain/world_signals.py`: weather anomaly vs the same days of 8 previous years in 6 cities
+(Open-Meteo), Man United last 5 results/form/league position (ESPN public JSON; facts only, no odds, no score
+predictions), baht vs USD/EUR/JPY/CNY over 30 days and 1 year (Frankfurter/ECB; history only, says it is not advice,
+never a buy/sell view); `world-signals.yml` (daily 00:10 UTC) runs both; both feed the daily brief. Scorecards:
+`Watch.scorecards()` turns each scored (yes/no) forecast into a Facebook post where Nimit owns up to hits and misses with
+its running Brier score (`kind: scorecard` prompt in `social.py`), posted ahead of world notes. Found live: World Bank
+series rows carry the 2-letter country code while the country list uses 3-letter ids (match on both). Not built:
+audience-vs-Nimit forecasting and multi-week projects (need comment handling / a longer plan; see next steps).
+Commits: see `git log`.
+
 ## 2026-12-15 — Claude Code — Nimit sounds less like a news anchor: world notes take a stance and a guess; "news blind spots"
 
 Owner: "make Nimit truly futuristic; right now it is like a news presenter". World-note prompt (`brain/social.py`)
