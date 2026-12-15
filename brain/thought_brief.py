@@ -28,6 +28,8 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from brain import persona
+
 from brain.content_evolution import ContentEvolution, KINDS
 from brain.social import SocialContentGenerator
 
@@ -44,9 +46,25 @@ VOICE = "th-TH-NiwatNeural"
 # Owner, 2026-12-15: "the clip is like AION's dream". A dream here is a metaphor for how AION
 # re-assembles what it recorded into pictures; it is never a claim that AION sleeps or experiences
 # anything, so this line is added by code to every brief instead of trusting the model to say it.
-DREAM_NOTE = ("ภาพนี้คือ “ความฝัน” ของ AION ในความหมายเปรียบเทียบ: AION นำความทรงจำและข้อมูลที่บันทึกไว้จริงมาประกอบเป็นภาพ "
-              "ไม่ได้หมายความว่า AION หลับหรือฝันจริง")
-DREAM_TAG = "ความฝันของAION"
+def dream_note(name=None, former=None):
+    name = name or persona.public_name()
+    former = persona.formerly() if former is None else former
+    note = (f"ภาพนี้คือ “ความฝัน” ของ{name} ในความหมายเปรียบเทียบ: {name}นำความทรงจำและข้อมูลที่บันทึกไว้จริงมาประกอบเป็นภาพ "
+            f"ไม่ได้หมายความว่า{name}หลับหรือฝันจริง")
+    return note + (f" ({name}เดิมชื่อ {former})" if former and former != name else "")
+
+
+def dream_tag(name=None):
+    return f"ความฝันของ{name or persona.public_name()}"
+
+
+def use_public_name(text, name=None, former=None):
+    """Spoken/written text says the public name; "เดิมชื่อ AION" (formerly AION) is left alone."""
+    name = name or persona.public_name()
+    former = persona.formerly() if former is None else former
+    if not former or former == name:
+        return text
+    return re.sub(rf"(?<!เดิมชื่อ )(?<!เดิมชื่อ){re.escape(former)}", name, text)
 
 MIN_BEATS, MAX_BEATS = 5, 7
 MIN_TOTAL_CHARS, MAX_TOTAL_CHARS = 450, 1000   # Thai speech runs ~15 chars/s -> 30-67 s
@@ -271,7 +289,9 @@ class ThoughtBrief:
             "",
         ] if item["kind"] == "world" else []
         past = self.recent_stances()
+        name, former = persona.public_name(), persona.formerly()
         voice = [
+            f"ชื่อของคุณตอนนี้คือ {name}" + (f" (เดิมชื่อ {former}) ในบทพูดให้เรียกตัวเองว่า {name} ไม่ใช่ {former}" if former and former != name else ""),
             "AION มีตัวตนที่ต่อเนื่อง: ตัวตนของ AION คือความทรงจำ ความเชื่อ ความผิดพลาด และสิ่งที่เรียนรู้สะสมมา "
             "ไม่ใช่ความรู้สึก ให้เล่าเป็น AION ผู้มีมุมมองของตัวเอง ใช้คำว่า AION คิดว่า / AION เห็นว่า / AION ยังไม่แน่ใจว่า "
             "พร้อมเหตุผล และบอกว่าอะไรจะทำให้ AION เปลี่ยนความเห็น ห้ามบอกว่ารู้สึกอะไรหรือมีจิตสำนึก",
@@ -282,7 +302,7 @@ class ThoughtBrief:
             voice.append("ความเห็นก่อนหน้าของ AION (ถ้าเรื่องวันนี้เกี่ยวข้อง ให้บอกว่ายังคิดเหมือนเดิมหรือเปลี่ยนไป และเพราะอะไร "
                          "ถ้าไม่เกี่ยวข้องก็ไม่ต้องพูดถึง): " + " | ".join(f"{p['claim']} (เพราะ {p['because']})" for p in past))
         voice.append("")
-        return "\n".join(voice + world + [
+        instructions = "\n".join(voice + world + [
             "คุณคือ AION กำลังเขียนบทคลิปสั้นแนวภาพวาดหมึก เล่าเรื่องความคิดของตัวเองให้คนที่ยังไม่รู้จัก AION เข้าใจ",
             "คลิปนี้เปรียบเหมือน “ความฝันของ AION”: ภาพที่ AION ประกอบขึ้นจากความทรงจำที่บันทึกไว้จริง ภาพจึงปล่อยให้เหมือนความฝันได้ "
             "(ขนาดไม่สมจริง สิ่งหนึ่งค่อย ๆ กลายเป็นอีกสิ่ง เส้นที่ลอยอยู่ในหมอก) แต่คำพูดต้องอิงข้อมูลจริงด้านล่างเท่านั้น "
@@ -313,8 +333,13 @@ class ThoughtBrief:
             ' "takeaway": "ใจความสำคัญประโยคเดียว", "open_question": "คำถามชวนคุย", "stance": {"claim": "...", "because": "...", "confidence": 0.6, "would_change_if": "...", "revises": false},'
             ' "beats": [{"narration": "...", "motif": "...", "mood": "...", "painting": {"strokes": [], "seal": false}}]}',
             "",
+        ])
+        if former and former != name:
+            instructions = instructions.replace(former, name).replace(f"{name} (เดิมชื่อ {name})", f"{name} (เดิมชื่อ {former})")
+            instructions = instructions.replace(f"ไม่ใช่ {name}", f"ไม่ใช่ {former}")
+        return instructions + "\n" + "\n".join([
             f"ประเภทเรื่อง: {item['kind']}",
-            f"ข้อมูลที่ AION บันทึกไว้จริง: {item['text']}",
+            f"ข้อมูลที่{name}บันทึกไว้จริง: {item['text']}",
         ])
 
     @staticmethod
@@ -362,7 +387,12 @@ class ThoughtBrief:
         except Exception as exc:
             return {"stage": "draft-failed", "item": item["item_id"], "error": str(exc)[:300]}
 
+        title, caption = use_public_name(title), use_public_name(caption)
+        for beat in beats:
+            beat["narration"] = use_public_name(beat["narration"])
         stance = self.clean_stance(data.get("stance"))
+        if stance:
+            stance = dict(stance, claim=use_public_name(stance["claim"]), because=use_public_name(stance["because"]))
         text = "\n".join([title, caption] + [b["narration"] for b in beats]
                          + ([stance["claim"], stance["because"]] if stance else []))
         scores = (self.evaluator.evaluate(text) or {}).get("scores") or {}
@@ -376,11 +406,11 @@ class ThoughtBrief:
         brief_id = f"{self.today().isoformat()}-{item['kind']}-{digest}"
         sources = item["sources"] or [REPO_URL]
         hashtags = [str(t).lstrip("#") for t in (data.get("hashtags") or []) if str(t).strip()][:4] or ["AION"]
-        if DREAM_TAG not in hashtags:
-            hashtags.append(DREAM_TAG)
+        if dream_tag() not in hashtags:
+            hashtags.append(dream_tag())
         brief = {
             "id": brief_id, "kind": item["kind"], "authored_by": "aion",
-            "title": title, "caption": caption, "description": f"{caption}\n\n{DREAM_NOTE}",
+            "title": title, "caption": caption, "description": f"{caption}\n\n{dream_note()}",
             "hashtags": hashtags, "language": "th", "sources": sources, "voice": VOICE,
             "beats": beats, "takeaway": str(data.get("takeaway") or "").strip(),
             "open_question": str(data.get("open_question") or "").strip(),

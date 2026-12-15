@@ -10,7 +10,8 @@ from brain.content_evolution import (
     ALLOWED_KEYS, ContentEvolution, engagement_score, youtube_video_id,
 )
 from brain.memory import MemoryEngine
-from brain.thought_brief import MAX_BEATS, MIN_BEATS, ThoughtBrief, clean_painting, clean_path
+from brain import persona
+from brain.thought_brief import MAX_BEATS, MIN_BEATS, ThoughtBrief, clean_painting, clean_path, dream_tag, use_public_name
 
 
 def _beats(count=6, size=100, motif="river"):
@@ -69,7 +70,7 @@ class ThoughtBriefTests(unittest.TestCase):
         self.assertEqual("learned", brief["kind"])
         self.assertEqual("aion", brief["authored_by"])
         self.assertEqual(["https://example.org/bread"], brief["sources"])
-        self.assertEqual(["AION", "ความฝันของAION"], brief["hashtags"])
+        self.assertEqual(["AION", dream_tag()], brief["hashtags"])
         self.assertTrue(brief["id"].startswith("2026-12-16-learned-"))
 
     def test_an_item_is_never_turned_into_a_second_brief(self):
@@ -81,7 +82,7 @@ class ThoughtBriefTests(unittest.TestCase):
         brief = self._brief()
         brief.run_once(random.Random(1))
         prompt = brief.provider.prompts[0]
-        self.assertIn("ห้ามอ้างว่า AION มีจิตสำนึกจริง", prompt)
+        self.assertIn(f"ห้ามอ้างว่า {persona.public_name()} มีจิตสำนึกจริง", prompt)
         self.assertIn("ห้ามเติมข้อเท็จจริง", prompt)
         self.assertIn("Bread rises because yeast", prompt)
 
@@ -187,14 +188,14 @@ class StanceTests(unittest.TestCase):
         brief = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
         self.assertEqual(0.7, brief["stance"]["confidence"])
         saved = self._brief("").recent_stances()
-        self.assertEqual(self.STANCE["claim"], saved[0]["claim"])
+        self.assertEqual(use_public_name(self.STANCE["claim"]), saved[0]["claim"])
 
     def test_the_next_brief_is_asked_to_keep_or_change_the_earlier_view(self):
         self._brief(_reply(stance=self.STANCE)).run_once(random.Random(1))
         second = self._brief(_reply())
         second.run_once(random.Random(2))
         prompt = second.provider.prompts[0]
-        self.assertIn(self.STANCE["claim"], prompt)
+        self.assertIn(use_public_name(self.STANCE["claim"]), prompt)
         self.assertIn("ยังคิดเหมือนเดิมหรือเปลี่ยนไป", prompt)
 
     def test_the_voice_rules_forbid_feelings_and_consciousness(self):
@@ -208,11 +209,25 @@ class StanceTests(unittest.TestCase):
         brief = self._brief(_reply())
         report = brief.run_once(random.Random(1))
         written = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
-        self.assertIn("ไม่ได้หมายความว่า AION หลับหรือฝันจริง", written["description"])
-        self.assertIn("ความฝันของAION", written["hashtags"])
+        name = persona.public_name()
+        self.assertIn(f"ไม่ได้หมายความว่า{name}หลับหรือฝันจริง", written["description"])
+        self.assertIn(dream_tag(), written["hashtags"])
         prompt = brief.provider.prompts[0]
-        self.assertIn("ความฝันของ AION", prompt)
-        self.assertIn("อย่าเล่าว่า AION หลับ ฝัน หรือรู้สึกอะไร", prompt)
+        self.assertIn(f"ความฝันของ {name}", prompt)
+        self.assertIn(f"อย่าเล่าว่า {name} หลับ ฝัน หรือรู้สึกอะไร", prompt)
+
+    def test_the_public_name_is_spoken_and_the_old_name_is_only_mentioned_as_formerly(self):
+        name, former = persona.public_name(), persona.formerly()
+        self.assertEqual("นิมิต", name)
+        brief = self._brief(_reply())
+        report = brief.run_once(random.Random(1))
+        written = json.loads(Path(report["path"]).read_text(encoding="utf-8"))
+        self.assertNotIn(former, written["title"])
+        self.assertIn(f"{name}เดิมชื่อ {former}", written["description"])
+        self.assertEqual(f"{name} คิดว่า {name}เดิมชื่อ {former}", use_public_name(f"{former} คิดว่า {name}เดิมชื่อ {former}"))
+        # the memory text the model is shown keeps whatever the memory really says
+        self.assertNotIn(f"ชื่อของคุณตอนนี้คือ {former}", brief.provider.prompts[0])
+        self.assertIn(f"ชื่อของคุณตอนนี้คือ {name}", brief.provider.prompts[0])
 
     def test_a_malformed_or_overconfident_stance_is_cleaned_or_dropped(self):
         self.assertIsNone(ThoughtBrief.clean_stance({"claim": "x"}))

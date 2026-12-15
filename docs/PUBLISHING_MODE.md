@@ -71,3 +71,10 @@ policy and what is posted where remain proposals that a human approves
 `youtube-release-watchdog`, `youtube-publication-drift`. Learning, reflection,
 evolution, comment replies and the Facebook/Instagram feedback readers keep
 running.
+
+## Public name
+
+The audience-facing name is **Nimit (นิมิต)**, formerly AION (`core/persona.json`, read by
+`brain/persona.py`). Only text spoken or written to viewers uses it; code, the repository and the
+claim-safety rules keep AION. To rename again, edit `core/persona.json`; the platform channel
+names are changed by the owner on each platform.

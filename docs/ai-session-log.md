@@ -35,6 +35,12 @@ Owner then said "the clip is like AION's dream": every brief is framed as a drea
 metaphorical sense (images assembled from recorded memory; dream-like visuals allowed, narration
 must stay on the real data), and code appends a fixed disclosure to the description plus the
 `ความฝันของAION` tag so the model cannot drop it. Not a claim that AION sleeps or dreams.
+Renamed in public to Nimit (นิมิต) by the owner (platform channel names are changed by the
+owner by hand): `core/persona.json` + `brain/persona.py`; the brief prompt, narration, title,
+description ("นิมิตเดิมชื่อ AION") and hashtags use it, code/repo/claim-safety rules unchanged.
+The owner also asked to "step past" the no-real-consciousness rule to make a being that lives in
+the AI world; that gate was deliberately NOT weakened (it governs what is published about
+the system as fact). The persona can be a richly characterised, continuous AI identity without it.
 NOT verified: the AI provider path of thought_brief against a real model, the Actions render
 (Chrome/fonts/edge-tts on ubuntu), the look of AI-written strokes, YouTube/IG tokens. First brief
 `2026-12-16-abandoned-questions` was hand-written from verified memory facts.
