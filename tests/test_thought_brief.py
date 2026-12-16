@@ -78,6 +78,14 @@ class ThoughtBriefTests(unittest.TestCase):
         self.assertEqual(["AION", dream_tag()], brief["hashtags"])
         self.assertTrue(brief["id"].startswith("2026-12-16-learned-"))
 
+    def test_a_story_about_the_supported_team_is_told_in_the_fan_voice_and_others_are_not(self):
+        brief = self._brief()
+        football = brief.prompt({"kind": "world", "item_id": "f", "text": "แมนเชสเตอร์ ยูไนเต็ด 5 นัดล่าสุด (WDLWW)", "sources": []})
+        other = brief.prompt({"kind": "world", "item_id": "w", "text": "อุณหภูมิกรุงเทพฯ สูงกว่าปกติ", "sources": []})
+        self.assertIn("แฟนตัวยงของ แมนเชสเตอร์ ยูไนเต็ด", football)
+        self.assertIn("ห้ามทายผลการแข่งขัน", football)
+        self.assertNotIn("แฟนตัวยง", other)
+
     def test_an_item_is_never_turned_into_a_second_brief(self):
         brief = self._brief()
         self.assertEqual("written", brief.run_once(random.Random(1))["stage"])

@@ -120,6 +120,18 @@ class WorldSignalsTests(unittest.TestCase):
         self.assertIn("อันดับ 12", text)
         self.assertIn("ไม่มีการทายผลหรือราคาต่อรอง", text)
 
+    def test_a_match_that_just_finished_is_fresh_and_lifts_the_signal_the_fan_cares_about(self):
+        from datetime import datetime, timezone
+        kickoff = datetime(2026, 11, 5, 15, 0, tzinfo=timezone.utc)
+        for hours, fresh in ((5, True), (30, True), (40, False)):
+            signals = WorldSignals(self.memory, fetch=fake, today=TODAY, now=lambda: kickoff + timedelta(hours=hours))
+            signals.football()
+            self.assertEqual(fresh, signals.extra["football"]["fresh"], hours)
+            self.assertEqual("ชนะ", signals.extra["football"]["result"])      # 1-0 on 11-05
+            self.assertEqual((1, 0), (signals.extra["football"]["gf"], signals.extra["football"]["ga"]))
+            if fresh:
+                self.assertGreaterEqual(signals.magnitude["football"], 0.85)
+
     def test_football_needs_five_finished_matches(self):
         def short(url):
             data = fake(url)

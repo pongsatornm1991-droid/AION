@@ -50,6 +50,7 @@ NASA_FEED = "https://api.nasa.gov/neo/rest/v1/feed?start_date={start}&end_date={
 ON_THIS_DAY = "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/{month}/{day}"
 HISTORY_YEARS_AGO = 10
 YEARS_BACK = 8
+FRESH_MATCH_HOURS = 36
 NOT_ADVICE = "นี่คือข้อมูลย้อนหลัง ไม่ใช่การพยากรณ์ และไม่ใช่คำแนะนำให้ซื้อหรือขายอะไร"
 
 
@@ -72,15 +73,20 @@ def _mean(values):
 
 
 class WorldSignals:
-    def __init__(self, memory, fetch=None, today=None):
+    def __init__(self, memory, fetch=None, today=None, now=None):
         self.memory = memory
         self.fetch = fetch or _get
         self._today = today
+        self._now_fn = now
         self.magnitude = {}   # domain -> 0..1, how big today's finding is (used by brain/workspace.py)
+        self.extra = {}       # domain -> small dict stored with the record (e.g. the latest Man United match, for the fan post)
         self.surprise = {}    # domain -> 0..1, how far it is from what the history leads one to expect (a z-score, capped)
 
     def today(self):
         return self._today or datetime.now(timezone.utc).date()
+
+    def now(self):
+        return self._now_fn() if self._now_fn else datetime.now(timezone.utc)
 
     # -- weather -------------------------------------------------------------------
     def weather(self):
@@ -211,7 +217,7 @@ class WorldSignals:
                     gf, ga = int(float(mine["score"]["value"])), int(float(other["score"]["value"]))
                 except (KeyError, TypeError, ValueError):
                     continue
-                played.append({"date": event["date"][:10], "opp": other["team"]["displayName"], "home": mine["homeAway"] == "home",
+                played.append({"kickoff": event["date"], "date": event["date"][:10], "opp": other["team"]["displayName"], "home": mine["homeAway"] == "home",
                                "gf": gf, "ga": ga})
             elif nxt is None and event["date"] > datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"):
                 nxt = {"date": event["date"][:10], "opp": other["team"]["displayName"], "home": mine["homeAway"] == "home"}
@@ -237,6 +243,16 @@ class WorldSignals:
                 f"เฉลี่ย {recent_pts / 5:.2f} แต้มต่อนัด เทียบทั้งฤดูกาล {season_ppg:.2f} แต้มต่อนัด{table}{upcoming} "
                 "(ข้อมูล ESPN คำนวณโดยโค้ด ไม่มีการทายผลหรือราคาต่อรอง)")
         self.magnitude["football"] = min(1.0, abs(recent_pts / 5 - season_ppg) / 2)
+        last = played[-1]
+        try:
+            hours = (self.now() - datetime.fromisoformat(last["kickoff"].replace("Z", "+00:00"))).total_seconds() / 3600
+        except ValueError:
+            hours = 999.0
+        fresh = 0 <= hours <= FRESH_MATCH_HOURS
+        if fresh:   # Nimit supports this team (core/persona.json): a match that has just finished is the first thing it wants to talk about
+            self.magnitude["football"] = max(self.magnitude["football"], 0.85)
+        self.extra["football"] = {"fresh": fresh, "kickoff": last["kickoff"], "opp": last["opp"], "home": last["home"], "gf": last["gf"], "ga": last["ga"],
+                                  "result": "ชนะ" if last["gf"] > last["ga"] else "เสมอ" if last["gf"] == last["ga"] else "แพ้", "form": form}
         self.surprise["football"] = self.magnitude["football"]   # the season average is what one expects
         return (f"football-{played[-1]['date']}", text)
 
@@ -343,10 +359,12 @@ class WorldSignals:
         return (f"history-{today.isoformat()}", text)
 
     # -- store + offer ----------------------------------------------------------------
-    def refresh(self):
+    def refresh(self, domains=None):
         have = {r.get("id") for r in self._records()}
         stored, failed = 0, []
         for name in ("weather", "air", "rain", "football", "money", "space", "history"):
+            if domains and name not in domains:
+                continue
             try:
                 found = getattr(self, name)()
             except Exception as exc:
@@ -359,7 +377,7 @@ class WorldSignals:
             if ident in have:
                 continue
             self.memory.remember(category=CATEGORY, memory_type="observation", source="world-signals", importance=2,
-                                 content=json.dumps({"id": ident, "domain": name, "text": text, "magnitude": self.magnitude.get(name, 0.3), "surprise": round(self.surprise.get(name, 0.0), 2),
+                                 content=json.dumps({"id": ident, "domain": name, "text": text, "magnitude": self.magnitude.get(name, 0.3), "surprise": round(self.surprise.get(name, 0.0), 2), "extra": self.extra.get(name),
                                                      "on": self.today().isoformat()}, ensure_ascii=False), tags=["signal", name])
             stored += 1
         return {"stage": "stored" if stored or not failed else "all-failed", "stored": stored, "failed": failed}

@@ -13,6 +13,25 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-16 — Claude Code — Nimit is a die-hard Manchester United fan
+
+Owner: "make it a die-hard Manchester United fan".
+- Identity: `core/persona.json` gains `supports` / `supports_th` / `supports_since`; `brain/persona.py` gains `supports()`,
+  `mentions_team()`, `fan_voice_lines()`. Being a fan is a DECLARED ALLEGIANCE (a persona the owner chose), never a claimed feeling:
+  the voice rules say cheer, opine, joke, admit a bad performance, stay respectful to rivals/players/referees, use only given facts,
+  never predict results or mention odds/betting, and keep the unchanged ban on "I feel / I cried / I am conscious" -- the claim-safety
+  gate still blocks such a draft (tested). The AI-disclosure line is still appended.
+- Where it speaks: any Facebook post (`brain/social.py`) or daily brief (`brain/thought_brief.py`) whose seed text mentions the team gets
+  the fan lines; a new `fan` post kind reacts to a match that has just finished.
+- `WorldSignals.football` stores the latest match (`extra`: kickoff, opponent, score, result, form, `fresh` = finished <= 36 h ago);
+  a fresh match lifts the football bid to >= 0.85 in the workspace. `Watch.fan_moments()` makes it the FIRST candidate in `pending()`
+  (before scorecards, news and analyses; emergencies are separate and still come first), once per match.
+- `social-cycle.yml` now refreshes only the football signal (`run-world-signals --domains football`, cheap) before each run, so a
+  finished match is picked up within ~2 h.
+- Live dry draft (two drafts, real Gemini, real ESPN data: Man Utd lost 1-2 at Crystal Palace, form LLLWL): both passed the gates, were
+  honest about the poor run, no feelings claimed, no predictions.
+Commits: see `git log`.
+
 ## 2026-12-16 — Claude Code — more posts a day, and an emergency lane that posts at once
 
 Owner: "adjust as you said, but if there is an emergency, post immediately".

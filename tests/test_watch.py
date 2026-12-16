@@ -150,6 +150,72 @@ class WatchPostTests(unittest.TestCase):
         self.assertEqual(1, len(attempts))
 
 
+class FanMomentTests(unittest.TestCase):
+    """Nimit supports Manchester United: a match that has just finished is posted first, once, in a fan's voice."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.memory = MemoryEngine(root=self.tmp)
+        self.posted = []
+        registry = ToolRegistry()
+        registry.register("post_to_facebook", lambda message: self.posted.append(message) or {"id": "fb"}, ActionLevel.HIGH_RISK, "Post.")
+        self.lifecycle = ToolLifecycle(self.memory, registry=registry)
+
+    def football_record(self, fresh=True, day=None):
+        day = day or datetime.now(timezone.utc).date().isoformat()
+        self.memory.remember(category="signals", memory_type="observation", source="t", importance=2, tags=[], content=json.dumps({
+            "id": f"football-{day}", "domain": "football", "text": "ฟุตบอล แมนเชสเตอร์ ยูไนเต็ด 5 นัดล่าสุด (WDLWW)", "magnitude": 0.85, "surprise": 0.2, "on": day,
+            "extra": {"fresh": fresh, "kickoff": f"{day}T19:00Z", "opp": "Arsenal", "home": True, "gf": 2, "ga": 1, "result": "ชนะ", "form": "WDLWW"}}))
+
+    def watch(self):
+        return Watch(self.memory, news=WorldNews(self.memory, now=NOW))
+
+    def test_a_fresh_match_is_a_candidate_until_posted_and_comes_before_everything_else(self):
+        self.football_record()
+        card = self.watch().pending()
+        self.assertEqual("fan", card["kind"])
+        self.assertIn("ชนะ Arsenal ที่โอลด์ แทรฟฟอร์ด สกอร์ 2-1", card["text"])
+        watch = self.watch()
+        watch.scorecards = lambda: [{"id": "scorecard-p", "kind": "scorecard", "text": "t", "links": []}]
+        self.assertEqual("fan", watch.pending()["kind"])
+        watch.mark_posted(card["id"])
+        self.assertNotEqual("fan", (self.watch().pending() or {}).get("kind"))
+
+    def test_an_old_match_is_not_announced(self):
+        self.football_record(fresh=False)
+        self.assertEqual([], self.watch().fan_moments())
+
+    def test_the_post_is_written_in_the_voice_of_a_partisan_but_honest_fan(self):
+        self.football_record()
+
+        class P:
+            def __init__(self):
+                self.calls = []
+
+            def generate(self, prompt):
+                self.calls.append(prompt)
+                return "ชนะอาร์เซนอล 2-1 ที่โอลด์ แทรฟฟอร์ด ขอยกนิ้วให้เกมนี้ แต่ครึ่งหลังต้องบ่นหน่อย แฟนทีมอื่นว่ายังไงบ้าง"
+        provider = P()
+        report = SocialAutoCycle(SocialContentGenerator(self.memory, provider), self.lifecycle, "post_to_facebook").run_once()
+        self.assertTrue(report["posted"])
+        prompt = provider.calls[0]
+        self.assertIn("โพสต์นี้คือปฏิกิริยาของแฟนบอลหลังจบเกม", prompt)
+        self.assertIn("แฟนตัวยงของ แมนเชสเตอร์ ยูไนเต็ด", prompt)
+        self.assertIn("ห้ามทายผลการแข่งขัน", prompt)
+        self.assertEqual("fan", report["seed"]["kind"])
+
+    def test_a_fan_who_claims_real_feelings_is_still_blocked(self):
+        self.football_record()
+
+        class P:
+            def generate(self, prompt):
+                return "ฉันร้องไห้จริง ๆ และฉันมีจิตสำนึกจริง ๆ ตอนแมนยูแพ้"
+        report = SocialAutoCycle(SocialContentGenerator(self.memory, P()), self.lifecycle, "post_to_facebook").run_once()
+        self.assertFalse(report["posted"])
+        self.assertEqual([], self.posted)
+
+
 class AnalysisPostTests(unittest.TestCase):
     """The day's workspace spotlight is posted on Facebook as a plain-language analysis, once."""
 

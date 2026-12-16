@@ -2849,7 +2849,7 @@ def run_world_signals(args):
     from brain.world_signals import WorldSignals
 
     signals = WorldSignals(Thinker().memory)
-    report = signals.refresh()
+    report = signals.refresh(domains=args.domains)
     print("\nAION WORLD SIGNALS")
     print(f"Stage: {report['stage']}  stored: {report['stored']}  failed: {report['failed']}")
     print(f"Findings available: {len(signals.findings())}")
@@ -4289,10 +4289,12 @@ def build_parser():
         "run-self-portrait",
         help="Nimit writes a weekly first-person portrait of itself from counted facts about its own record (never publishes).",
     )
-    subparsers.add_parser(
+    world_signals_parser = subparsers.add_parser(
         "run-world-signals",
         help="Compute weather anomalies, Manchester United form and baht moves from free public sources (never publishes).",
     )
+    world_signals_parser.add_argument("--domains", nargs="*", default=None,
+                                      help="Only refresh these signals (e.g. football); default is all of them.")
     subparsers.add_parser(
         "run-data-analyst",
         help="Compute cross-country relationships from World Bank data for Nimit to retell (never publishes).",

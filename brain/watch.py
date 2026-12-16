@@ -102,7 +102,34 @@ class Watch:
                           "surprise": round(abs(p["probability"] - (1.0 if happened else 0.0)), 2)})
         return found[:1]
 
+    def fan_moments(self):
+        """Nimit supports Manchester United (core/persona.json): the match that has just finished is posted first, once."""
+        try:
+            from brain import persona
+            from brain.world_signals import WorldSignals
+            if not persona.supports():
+                return []
+            attempts, done = self._ledger()
+            found = []
+            for record in WorldSignals(self.memory).rich(max_age_days=2):
+                extra = record.get("extra") or {}
+                if record.get("domain") != "football" or not extra.get("fresh"):
+                    continue
+                sid = f"fan-{extra['kickoff'][:10]}"
+                if sid in done or attempts.get(sid, 0) >= MAX_ATTEMPTS:
+                    continue
+                venue = "ที่โอลด์ แทรฟฟอร์ด" if extra["home"] else "เยือน"
+                text = (f"แมนเชสเตอร์ ยูไนเต็ดเพิ่งเล่นจบ ({extra['kickoff'][:10]}): {extra['result']} {extra['opp']} {venue} สกอร์ {extra['gf']}-{extra['ga']} "
+                        f"ฟอร์ม 5 นัดล่าสุด {extra['form']}. ข้อมูลทั้งหมด: {record['text']}")
+                found.append({"id": sid, "kind": "fan", "text": text, "links": [], "outlets": 0, "regions": 0})
+            return found
+        except Exception:
+            return []
+
     def pending(self):
+        fan = self.fan_moments()
+        if fan:
+            return fan[0]
         cards = self.scorecards()
         if cards:
             return cards[0]

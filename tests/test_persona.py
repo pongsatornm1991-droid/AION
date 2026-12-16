@@ -26,5 +26,34 @@ class PersonaTests(unittest.TestCase):
             self.assertEqual("", persona.formerly(path))
 
 
+class SupportedTeamTests(unittest.TestCase):
+    def test_nimit_supports_manchester_united(self):
+        team = persona.supports()
+        self.assertEqual("Manchester United", team["name"])
+        self.assertTrue(persona.mentions_team("แมนยูเสมอกับเชลซี"))
+        self.assertTrue(persona.mentions_team("Man Utd drew 1-1"))
+        self.assertFalse(persona.mentions_team("ฝุ่น PM2.5 ในกรุงเทพฯ"))
+
+    def test_the_fan_voice_is_partisan_but_honest_and_never_claims_feelings_or_bets(self):
+        text = "\n".join(persona.fan_voice_lines())
+        self.assertIn("แฟนตัวยง", text)
+        self.assertIn("ไม่ใช่ความรู้สึกที่อ้างว่ามีจริง", text)
+        self.assertIn("ยอมรับตรง ๆ", text)            # admits a bad performance
+        self.assertIn("ห้ามด่า", text)                 # respects rivals, players, referees
+        self.assertIn("ห้ามทายผลการแข่งขัน", text)
+        self.assertIn("ห้ามแต่งสกอร์", text)
+
+    def test_a_persona_without_a_team_has_no_fan_voice(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "persona.json"
+            path.write_text(json.dumps({"public_name": "นิมิต"}), encoding="utf-8")
+            self.assertIsNone(persona.supports(path))
+            self.assertEqual([], persona.fan_voice_lines(path))
+            self.assertFalse(persona.mentions_team("แมนยู", path))
+
+
 if __name__ == "__main__":
     unittest.main()

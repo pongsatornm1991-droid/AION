@@ -420,6 +420,8 @@ class ThoughtBrief:
         if former and former != name:
             instructions = instructions.replace(former, name).replace(f"{name} (เดิมชื่อ {name})", f"{name} (เดิมชื่อ {former})")
             instructions = instructions.replace(f"ไม่ใช่ {name}", f"ไม่ใช่ {former}")
+        if persona.mentions_team(item["text"]):
+            instructions += "\n" + "\n".join(persona.fan_voice_lines()) + "\n"
         return instructions + "\n" + (past_line.replace("ของ AION", f"ของ{name}") + "\n\n" if past_line else "") + "\n".join([
             f"ประเภทเรื่อง: {item['kind']}",
             f"ข้อมูลที่{name}บันทึกไว้จริง: {item['text']}",

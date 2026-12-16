@@ -64,6 +64,11 @@ jobs:
       - name: Verify deterministic safeguards
         run: python -m unittest tests.test_social tests.test_tools tests.test_identity_disclosure -q
 
+      - name: Refresh the football signal (so a match that just finished can be posted)
+        env:
+          AION_MEMORY_ROOT: memory_data
+        run: python main.py run-world-signals --domains football
+
       - name: Run run-social-cycle
         env:
           AION_MEMORY_ROOT: memory_data
