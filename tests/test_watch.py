@@ -186,6 +186,17 @@ class AnalysisPostTests(unittest.TestCase):
         watch.mark_posted("analysis-x-y")
         self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())
 
+    def test_runners_up_follow_the_winner_one_per_post_and_are_each_told_once(self):
+        day = datetime.now(timezone.utc).date().isoformat()
+        self.memory.remember(category="workspace", memory_type="observation", source="t", importance=2, tags=[], content=json.dumps({
+            "date": day, "spotlight": {"id": "a", "source": "analysis", "why": "w1", "text": "เรื่องที่หนึ่ง"},
+            "also_considered": [{"id": "b", "source": "air", "why": "w2", "text": "เรื่องที่สอง"}, {"id": "c", "source": "rain", "why": "w3", "text": "เรื่องที่สาม"},
+                                {"id": "d", "source": "space", "why": "w4", "text": "เรื่องที่สี่"}], "bids": 5}))
+        watch = Watch(self.memory, news=WorldNews(self.memory, now=NOW))
+        self.assertEqual(["analysis-a", "analysis-b", "analysis-c"], [c["id"] for c in watch.analyses()])   # three a day at most
+        watch.mark_posted("analysis-a")
+        self.assertEqual("analysis-b", Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending()["id"])
+
     def test_a_stale_spotlight_is_not_posted(self):
         self.broadcast(day="2020-01-01")
         self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())

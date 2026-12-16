@@ -188,7 +188,7 @@ class Workspace:
             "date": today,
             "spotlight": {k: winner[k] for k in ("id", "source", "text", "links", "score", "salience", "surprise", "novelty")}
                          | {"why": self.why(winner)},
-            "also_considered": [{"id": b["id"], "source": b["source"], "score": b["score"], "why": self.why(b)} for b in ranked[1:4]],
+            "also_considered": [{"id": b["id"], "source": b["source"], "score": b["score"], "why": self.why(b), "text": b["text"]} for b in ranked[1:4]],
             "bids": len(ranked),
         }
         self.memory.remember(category=CATEGORY, memory_type="observation", source="workspace", importance=3, tags=["workspace"],

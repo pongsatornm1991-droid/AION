@@ -24,6 +24,10 @@ Owner: the brain dashboard is for the owner ALONE; every analysis may be posted 
   (`Watch.analyses()`, one Facebook text post per day via the existing cadence, claim-safety gate, 2-attempt limit, no links).
   `brain/social.py` has an `analysis` prompt branch: one-sentence finding, what the number does and does NOT show, only given numbers,
   keep the "not advice" line for money, no score/odds predictions for football, no claims of feelings or consciousness.
+- CORRECTION: I told the owner Facebook was limited to 1 post/day. Wrong: `core/publishing_mode.json` allows `facebook.posts_per_day: 12`,
+  gap 0 (PublicationCadence reads it); only other platforms keep one a day. Real volume is bounded by the 3-hourly social-cycle
+  (8 runs/day, one post per run). `Watch.analyses()` now offers the winner AND up to 2 runners-up of the day (3 analysis posts/day max,
+  each told once), after scorecards and multi-outlet news events.
 - Workspace bids now also include sleep-review conflicts, project chapters and self-test results, so every analysis can reach Facebook.
 Commits: see `git log`.
 

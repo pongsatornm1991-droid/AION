@@ -24,6 +24,7 @@ CATEGORY = "watch_reports"
 WATCH_HOURS = 24
 WATCH_MIN_OUTLETS = 3
 WATCH_MIN_REGIONS = 2
+ANALYSES_PER_DAY = 3
 MAX_ATTEMPTS = 2
 
 
@@ -122,12 +123,15 @@ class Watch:
             return []
         if not record or record.get("date") != workspace.today().isoformat():
             return []
-        spot = record["spotlight"]
-        sid = f"analysis-{spot['id']}"
-        if sid in done or attempts.get(sid, 0) >= MAX_ATTEMPTS:
-            return []
-        text = (f"เรื่องที่ชนะความสนใจของนิมิตวันนี้ ({spot['why']}): {spot['text']}")
-        return [{"id": sid, "kind": "analysis", "text": text, "links": [], "outlets": 0, "regions": 0}]
+        # the winner first, then the runners-up of the same day (several posts a day are allowed; each is told once)
+        found = []
+        for rank, item in enumerate([record["spotlight"]] + list(record.get("also_considered") or [])[:ANALYSES_PER_DAY - 1]):
+            sid = f"analysis-{item['id']}"
+            if not item.get("text") or sid in done or attempts.get(sid, 0) >= MAX_ATTEMPTS:
+                continue
+            label = "เรื่องที่ชนะความสนใจของนิมิตวันนี้" if rank == 0 else "อีกเรื่องที่นิมิตสนใจวันนี้"
+            found.append({"id": sid, "kind": "analysis", "text": f"{label} ({item['why']}): {item['text']}", "links": [], "outlets": 0, "regions": 0})
+        return found
 
     def _write(self, sid, status, note=""):
         # the attempt number keeps two identical attempts from being merged into one memory entry
