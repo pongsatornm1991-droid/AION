@@ -191,9 +191,10 @@ class AnalysisPostTests(unittest.TestCase):
         self.memory.remember(category="workspace", memory_type="observation", source="t", importance=2, tags=[], content=json.dumps({
             "date": day, "spotlight": {"id": "a", "source": "analysis", "why": "w1", "text": "เรื่องที่หนึ่ง"},
             "also_considered": [{"id": "b", "source": "air", "why": "w2", "text": "เรื่องที่สอง"}, {"id": "c", "source": "rain", "why": "w3", "text": "เรื่องที่สาม"},
-                                {"id": "d", "source": "space", "why": "w4", "text": "เรื่องที่สี่"}], "bids": 5}))
+                                {"id": "d", "source": "space", "why": "w4", "text": "เรื่องที่สี่"}, {"id": "e", "source": "dream", "why": "w5", "text": "เรื่องที่ห้า"},
+                                {"id": "f", "source": "frame", "why": "w6", "text": "เรื่องที่หก"}], "bids": 7}))
         watch = Watch(self.memory, news=WorldNews(self.memory, now=NOW))
-        self.assertEqual(["analysis-a", "analysis-b", "analysis-c"], [c["id"] for c in watch.analyses()])   # three a day at most
+        self.assertEqual(["analysis-a", "analysis-b", "analysis-c", "analysis-d", "analysis-e"], [c["id"] for c in watch.analyses()])   # five a day at most
         watch.mark_posted("analysis-a")
         self.assertEqual("analysis-b", Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending()["id"])
 

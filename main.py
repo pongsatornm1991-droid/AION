@@ -1486,6 +1486,31 @@ def run_social_cycle(args):
             print("Telegram notification attempted but failed (see above).")
 
 
+def run_emergency(args):
+    """Post any NEW qualifying natural-hazard event immediately (brain/emergency.py). Same claim-safety gate as every
+    post; skips the daily ceiling, the gap between posts and the invitation/hashtag block. No Telegram: it posts."""
+    load_dotenv()
+    from brain.emergency import Emergency
+
+    memory = Thinker().memory
+    emergency = Emergency(memory)
+    events = emergency.pending()
+    print("\nAION EMERGENCY")
+    print(f"New qualifying events: {len(events)}")
+    if not events:
+        return
+    generator = SocialContentGenerator(memory, build_provider(), evaluator=OutputEvaluator(), min_claim_safety=5)
+    cycle = SocialAutoCycle(generator, _build_social_tool_lifecycle(), tool_name="post_to_facebook")
+    for event in events[:3]:
+        emergency.mark_attempt(event["id"], "drafting")
+        report = cycle.run_once(seed={"kind": "emergency", "text": event["text"], "sources": []}, urgent=True)
+        print(f"{event['id']}: stage={report['stage']} posted={report['posted']}")
+        if report["posted"]:
+            emergency.mark_posted(event["id"])
+        else:
+            print(f"::warning title=emergency::{event['id']} not posted at stage {report['stage']}"[:300])
+
+
 def run_check_comments(args, platform="facebook"):
     """Fetch recent Facebook comments and, if there is exactly one new
     (not-yet-handled) one, draft a reply, gate it, and -- if safe --
@@ -4067,6 +4092,11 @@ def build_parser():
              "draft safe (default: 5).",
     )
 
+    subparsers.add_parser(
+        "run-emergency",
+        help="Check official feeds (USGS, GDACS) for a dangerous natural event and post it at once.",
+    )
+
     social_cycle_parser = subparsers.add_parser(
         "run-social-cycle",
         help="Draft, safety-gate, and -- if safe -- autonomously post "
@@ -4548,6 +4578,10 @@ def main():
 
     if args.command == "run-social-cycle":
         run_social_cycle(args)
+        return
+
+    if args.command == "run-emergency":
+        run_emergency(args)
         return
 
     if args.command == "check-comments":

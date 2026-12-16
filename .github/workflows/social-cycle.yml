@@ -13,11 +13,11 @@ name: AION - social post cycle
 
 on:
   # Nimit's own voice on Facebook (owner, 2026-12-15: "let it post whatever it wants, like a
-  # human"). Every three hours it is asked whether it wants to say something; silence is a valid
+  # human"). Every two hours (owner, 2026-12-16) it is asked whether it wants to say something; silence is a valid
   # answer (brain/social.py SocialContentGenerator.decide_to_post). The claim-safety gate and the
   # per-day technical ceiling in core/publishing_mode.json still apply.
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch: {}
 
 # All AION workflows share one private, git-backed memory_data repo

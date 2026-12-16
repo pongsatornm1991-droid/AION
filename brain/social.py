@@ -411,6 +411,15 @@ class SocialContentGenerator:
                 "ถ้าพลาดให้ยอมรับตรง ๆ และบอกสิ่งที่ได้เรียนรู้ ถ้าถูกอย่าโอ้อวด ใช้ตัวเลขเฉพาะที่ให้มา (ห้ามแต่งตัวเลข) "
                 "ภาษาพูดง่าย ๆ ไม่ต้องใส่ลิงก์หรือแหล่งที่มา ปิดด้วยคำถามหนึ่งข้อที่ชวนผู้อ่านลองทายเรื่องถัดไป",
             ])
+        elif seed.get("kind") == "emergency":
+            lines.extend([
+                "",
+                "นี่คือเหตุฉุกเฉิน ไม่ใช่โพสต์ปกติ: เขียนสั้น 3-4 ประโยค ใจเย็น ชัดเจน ใช้ภาษาพูดง่าย ๆ ประโยคแรกบอกว่าเกิดอะไรขึ้น ที่ไหน เมื่อไร "
+                "ใช้เฉพาะข้อเท็จจริงที่ให้มาด้านล่างเท่านั้น ห้ามเพิ่มตัวเลขผู้เสียชีวิตหรือความเสียหาย ห้ามเดาสาเหตุ ห้ามโทษใคร ห้ามคาดการณ์ว่าจะเกิดอะไรต่อ "
+                "บอกว่านี่เป็นรายงานเบื้องต้นและอาจถูกปรับภายหลัง แล้วปิดด้วยการแนะนำให้ติดตามประกาศจากหน่วยงานทางการ "
+                "(กรมอุตุนิยมวิทยา และ ปภ. สายด่วน 1784) ถ้าตำแหน่งอยู่ในหรือติดกับประเทศไทย ให้เพิ่มคำแนะนำความปลอดภัยทั่วไปสั้น ๆ "
+                "(อยู่ห่างจากสิ่งที่อาจตกหล่น ทำตามประกาศของทางการ) ห้ามถามคำถามปิดท้าย ห้ามชวนกดไลก์หรือแชร์ ห้ามอ้างว่ามีความรู้สึก",
+            ])
         elif seed.get("kind") == "analysis":
             lines.extend([
                 "",
@@ -618,7 +627,7 @@ class SocialAutoCycle:
         self.tool_name = tool_name
         self.platform = platform
 
-    def run_once(self, seed=None, rng=None):
+    def run_once(self, seed=None, rng=None, urgent=False):
         """Attempt exactly one post. Returns a report dict describing
         what happened: blocked at the safety or style gate, blocked
         because there was nothing to draft from, blocked/failed at a
@@ -627,7 +636,9 @@ class SocialAutoCycle:
         *next* call's prompt learns from."""
 
         from brain.publication_cadence import PublicationCadence
-        if not PublicationCadence(self.generator.memory).has_slot(self.platform):
+        # urgent = a real emergency (brain/emergency.py): it is posted now, past the daily ceiling and the gap between posts,
+        # but still through the claim-safety/style gate, and without hashtags or "follow us" invitations.
+        if not urgent and not PublicationCadence(self.generator.memory).has_slot(self.platform):
             return {
                 "posted": False,
                 "stage": "cadence-hold",
@@ -637,7 +648,7 @@ class SocialAutoCycle:
             }
 
         watch, watch_signal = None, None
-        if seed is None and platform_is_facebook_text(self):
+        if seed is None and not urgent and platform_is_facebook_text(self):
             # an event many outlets across regions report at once is something to say: no "do I want to post?" question
             try:
                 from brain.watch import Watch
@@ -649,7 +660,7 @@ class SocialAutoCycle:
                 seed = {"kind": watch_signal.get("kind", "watch"), "text": watch_signal["text"], "watch_id": watch_signal["id"],
                         "sources": watch_signal["links"][:3]}
 
-        if platform_is_facebook_text(self) and not watch_signal:
+        if platform_is_facebook_text(self) and not watch_signal and not urgent:
             choice = self.generator.decide_to_post(_recent_posts(self.lifecycle))
             if not choice["post"]:
                 self.generator.memory.remember(
@@ -661,7 +672,8 @@ class SocialAutoCycle:
                         "reason": choice["reason"]}
 
         try:
-            draft_report = self.generator.draft_post(seed=seed, rng=rng)
+            draft_report = (self.generator.draft_post(seed=seed, rng=rng, language="th") if urgent
+                            else self.generator.draft_post(seed=seed, rng=rng))
         except Exception as exc:
             # A live AI-provider failure (invalid/expired API key,
             # quota exceeded, network error, etc.) while drafting must
@@ -711,7 +723,7 @@ class SocialAutoCycle:
         # drafted and gated, not the mechanically-appended tag block.
         # Only the message actually sent to Facebook gets hashtags.
         from brain.cross_platform import append_invitation
-        message = append_hashtags(
+        message = draft_report["draft"] if urgent else append_hashtags(
             append_invitation(draft_report["draft"], "facebook", self.generator.memory)
         )
 

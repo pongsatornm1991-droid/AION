@@ -13,6 +13,22 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-16 — Claude Code — more posts a day, and an emergency lane that posts at once
+
+Owner: "adjust as you said, but if there is an emergency, post immediately".
+- Volume: `social-cycle.yml` now every 2 hours (12 runs/day, cron `17 */2`); `Watch.ANALYSES_PER_DAY = 5` (winner + 4 runners-up of the
+  workspace, stored with their text). Ceiling is still `facebook.posts_per_day: 12` in `core/publishing_mode.json`.
+- Emergency lane: `brain/emergency.py`, `run-emergency`, `.github/workflows/emergency.yml` (every 15 min). Detection is code only,
+  from official feeds: USGS quakes (M>=7 anywhere; M>=6 in SE Asia; M>=5 in/near Thailand; tsunami flag with M>=6.5; <6 h old) and GDACS
+  alerts (Red anywhere, Orange in SE Asia; cyclone/flood/volcano/tsunami; drought and wildfire excluded). Each event posts once, max
+  8/day, 4 attempts. `SocialAutoCycle.run_once(urgent=True)`: skips the daily ceiling, the gap, "do I want to post" and hashtags/
+  invitation, forces Thai, but STILL runs the claim-safety/style gate. Prompt: facts only, "early report, may be revised", official Thai
+  channels (TMD, DDPM 1784), no casualty numbers/blame/speculation, no closing question. No Telegram. Live read-only check: 19 quakes in
+  the last day (max M5.7), nothing qualified, no GDACS Orange/Red in range -> no false alarm.
+- Limits worth knowing: GitHub cron can lag a few minutes under load, so "immediately" means within roughly 15-25 minutes of the feed
+  publishing the event; USGS/GDACS themselves lag the event by minutes. Conflicts/violence are out of scope (natural hazards only).
+Commits: see `git log`.
+
 ## 2026-12-16 — Claude Code — analyses may be posted on Facebook; dashboard moved out of public artifacts
 
 Owner: the brain dashboard is for the owner ALONE; every analysis may be posted on Facebook.
