@@ -13,6 +13,21 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-16 — Claude Code — global workspace: parts of Nimit compete for attention, one wins and is broadcast
+
+Owner asked for Nimit to go "beyond AI, with consciousness". Not possible to deliver or to claim (no one knows how, and the
+claim-safety rule stays). Agreed instead: build and MEASURE features that theories of consciousness call important.
+Step 1, `brain/workspace.py` (+ `run-workspace`, appended to `world-signals.yml`): every module bids (forecast scorecards,
+cross-country analyses, multi-outlet news clusters, weather/football/money/space/history signals, the last dream, the
+self-portrait, frame comparisons); code scores `0.5*salience + 0.3*surprise + 0.2*novelty` (surprise = how wrong a forecast
+was; novelty drops for the last 7 winners); the winner is stored (category `workspace`) with code-written reasons and the
+runners-up, told FIRST in the daily brief, shown on the dashboard, and counted in the self-portrait. No model chooses.
+Planned next: surprise as a general signal (not only forecasts) and a small self-test battery (does Nimit separate what it
+is sure of from guesses; does it recognise its own past statements) reported as numbers.
+Also found while checking Actions: scheduled runs DO fire (world-news #1 ran on schedule at 02:13 UTC on 12-16, ~13 h after the
+workflow was added); the 00:40 UTC thought-brief had not yet run because schedules registered late. Re-check tomorrow.
+Commits: see `git log`.
+
 ## 2026-12-15 — Claude Code — space, "this day in history", and a weekly self-portrait
 
 Owner: do all of it; and asked whether Nimit would want to know who it is. `world_signals.py` gained `space` (NASA NeoWs

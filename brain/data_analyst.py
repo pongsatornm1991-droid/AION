@@ -134,6 +134,10 @@ class DataAnalyst:
     # -- compute --------------------------------------------------------------------
     def findings(self):
         """Strongest cross-country relationships first: [(item_id, text, links)]. Numbers are computed here."""
+        return [(i, t, l) for i, t, l, _ in self.ranked()]
+
+    def ranked(self):
+        """Same findings with their strength (absolute rank correlation): [(item_id, text, links, strength)]."""
         snaps = {s["indicator"]: s["values"] for s in self._snapshots()}
         codes = sorted(snaps)
         pairs = []
@@ -162,5 +166,5 @@ class DataAnalyst:
                     f"ประเทศที่ฉีกกฎมากที่สุด: {name(low[1])} ({lb} อยู่อันดับต่ำกว่าที่ {la} บอกไว้ {abs(low[0]) * 100:.0f}% ของตาราง) "
                     f"และ {name(high[1])} ({lb} อยู่อันดับสูงกว่าที่ {la} บอกไว้ {high[0] * 100:.0f}% ของตาราง) "
                     "ตัวเลขทั้งหมดคำนวณโดยโค้ด ความสัมพันธ์ไม่ได้แปลว่าอันหนึ่งเป็นสาเหตุของอีกอัน")
-            out.append((f"analysis-{a}-{b}", text, [PAGE.format(code=a), PAGE.format(code=b)]))
+            out.append((f"analysis-{a}-{b}", text, [PAGE.format(code=a), PAGE.format(code=b)], abs(rho)))
         return out

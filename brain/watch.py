@@ -97,7 +97,8 @@ class Watch:
             text = (f"นิมิตเคยทำนายไว้เมื่อ {p['made_on']} ว่า “{p['claim']}” ให้ความน่าจะเป็น {prob}% เพราะ {p.get('why') or 'ไม่ได้ระบุเหตุผล'} "
                     f"ผลคือ{'เกิดขึ้นจริง' if happened else 'ไม่เกิดขึ้น'} ดังนั้นการทายครั้งนี้{'ถูกทาง' if right else 'พลาด'}.{record} "
                     "(ผู้ตัดสินคือนิมิตเองจากหัวข้อข่าว จึงอาจเอนเอียง)")
-            found.append({"id": sid, "kind": "scorecard", "text": text, "links": [], "outlets": 0, "regions": 0})
+            found.append({"id": sid, "kind": "scorecard", "text": text, "links": [], "outlets": 0, "regions": 0,
+                          "surprise": round(abs(p["probability"] - (1.0 if happened else 0.0)), 2)})
         return found[:1]
 
     def pending(self):

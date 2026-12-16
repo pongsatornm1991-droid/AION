@@ -2735,6 +2735,19 @@ def run_apply_code_proposal(args):
     print("Applied to: " + ", ".join(written))
 
 
+def run_workspace(args):
+    load_dotenv()
+    from brain.workspace import Workspace
+
+    report = Workspace(Thinker().memory).run_once()
+    print("\nAION WORKSPACE")
+    print(f"Stage: {report['stage']}")
+    spotlight = report.get("spotlight")
+    if spotlight:
+        print(f"Spotlight: {spotlight['why']}")
+        print(spotlight["text"][:300])
+
+
 def run_self_portrait(args):
     load_dotenv()
     from brain.evaluator import OutputEvaluator
@@ -4165,6 +4178,10 @@ def build_parser():
     )
     apply_code.add_argument("--file", required=True)
     subparsers.add_parser(
+        "run-workspace",
+        help="Collect bids from every part of Nimit, score them by code, and broadcast the day's spotlight (never publishes).",
+    )
+    subparsers.add_parser(
         "run-self-portrait",
         help="Nimit writes a weekly first-person portrait of itself from counted facts about its own record (never publishes).",
     )
@@ -4525,6 +4542,10 @@ def main():
 
     if args.command == "apply-code-proposal":
         run_apply_code_proposal(args)
+        return
+
+    if args.command == "run-workspace":
+        run_workspace(args)
         return
 
     if args.command == "run-self-portrait":

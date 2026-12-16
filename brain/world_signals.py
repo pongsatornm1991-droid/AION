@@ -66,6 +66,7 @@ class WorldSignals:
         self.memory = memory
         self.fetch = fetch or _get
         self._today = today
+        self.magnitude = {}   # domain -> 0..1, how far from ordinary today's finding is (used by brain/workspace.py)
 
     def today(self):
         return self._today or datetime.now(timezone.utc).date()
@@ -102,6 +103,7 @@ class WorldSignals:
         lines = "; ".join(f"{n} {h:.1f}°C (ปกติช่วงเดียวกัน {u:.1f}°C, ต่างไป {d:+.1f})" for n, h, u, d, _, _, _ in rows)
         text = (f"สภาพอากาศ: อุณหภูมิเฉลี่ยรายวันช่วง {top[5]} ถึง {top[6]} เทียบกับวันที่เดียวกันของ {top[4]} ปีก่อนหน้า (Open-Meteo): {lines}. "
                 f"เมืองที่ผิดปกติที่สุดคือ{top[0]} ต่างไป {top[3]:+.1f}°C ตัวเลขคำนวณโดยโค้ด อากาศสัปดาห์เดียวไม่ใช่หลักฐานของภาวะโลกร้อนโดยตัวมันเอง")
+        self.magnitude["weather"] = min(1.0, abs(top[3]) / 5)
         return (f"weather-{today.isoformat()}", text)
 
     # -- football --------------------------------------------------------------------
@@ -148,6 +150,7 @@ class WorldSignals:
         text = (f"ฟุตบอล แมนเชสเตอร์ ยูไนเต็ด 5 นัดล่าสุด ({form}): {results} ได้ {recent_pts} แต้มจาก 15 "
                 f"เฉลี่ย {recent_pts / 5:.2f} แต้มต่อนัด เทียบทั้งฤดูกาล {season_ppg:.2f} แต้มต่อนัด{table}{upcoming} "
                 "(ข้อมูล ESPN คำนวณโดยโค้ด ไม่มีการทายผลหรือราคาต่อรอง)")
+        self.magnitude["football"] = min(1.0, abs(recent_pts / 5 - season_ppg) / 2)
         return (f"football-{played[-1]['date']}", text)
 
     # -- money ------------------------------------------------------------------------
@@ -182,6 +185,12 @@ class WorldSignals:
             return None
         text = ("ค่าเงินบาท (อัตราอ้างอิง ECB ผ่าน Frankfurter) ตัวเลขบวกหมายถึงบาทแข็งขึ้นเทียบกับสกุลนั้น: " + "; ".join(parts)
                 + f". {NOT_ADVICE}")
+        moves = []
+        for code in names:
+            series = [data[d][code] for d in days if code in data[d]]
+            if len(series) > 30:
+                moves.append(abs(series[-1] / series[-31] - 1) * 100)
+        self.magnitude["money"] = min(1.0, (max(moves) if moves else 0) / 5)
         return (f"money-{days[-1]}", text)
 
     # -- space ---------------------------------------------------------------------------
@@ -210,6 +219,7 @@ class WorldSignals:
                 f"ความเร็ว {closest['kms']:.1f} กม./วินาที ส่วนดวงใหญ่ที่สุดคือ {biggest['name']} ประมาณไม่เกิน {biggest['meters']:.0f} เมตร "
                 f"(ผ่านห่าง {biggest['lunar']:.1f} เท่า) ตัวเลขดึงจาก NASA NeoWs แล้วคำนวณโดยโค้ด "
                 "การผ่านใกล้ในความหมายนี้ไม่ใช่การชน และคำว่า 'อาจเป็นอันตราย' ของ NASA เป็นการจัดกลุ่มตามขนาดและวงโคจร ไม่ใช่คำทำนายว่าจะชน")
+        self.magnitude["space"] = round(max(0.1, (1 - closest["lunar"] / 20) * 0.6), 2)
         return (f"space-{today.isoformat()}", text)
 
     # -- the same day, ten years ago -------------------------------------------------------
@@ -236,6 +246,7 @@ class WorldSignals:
         listing = "; ".join(f"{y} ({today.year - y} ปีก่อน): {t}" for y, t in chosen)
         text = (f"วันนี้ ({today.day}/{today.month}) ในอดีต (Wikipedia) เหตุการณ์ที่ไม่เกี่ยวกับความรุนแรง: {listing}. "
                 "ใช้เฉพาะรายการนี้ ห้ามเพิ่มข้อเท็จจริง ชวนคิดว่าตั้งแต่นั้นมาโลกเปลี่ยนไปอย่างไร โดยเทียบกับข้อมูลที่นิมิตมีจริงเท่านั้น")
+        self.magnitude["history"] = 0.2
         return (f"history-{today.isoformat()}", text)
 
     # -- store + offer ----------------------------------------------------------------
@@ -255,7 +266,7 @@ class WorldSignals:
             if ident in have:
                 continue
             self.memory.remember(category=CATEGORY, memory_type="observation", source="world-signals", importance=2,
-                                 content=json.dumps({"id": ident, "domain": name, "text": text,
+                                 content=json.dumps({"id": ident, "domain": name, "text": text, "magnitude": self.magnitude.get(name, 0.3),
                                                      "on": self.today().isoformat()}, ensure_ascii=False), tags=["signal", name])
             stored += 1
         return {"stage": "stored" if stored or not failed else "all-failed", "stored": stored, "failed": failed}
@@ -273,9 +284,13 @@ class WorldSignals:
 
     def findings(self, max_age_days=3):
         """(item_id, text, links) for the newest record of each domain that is not stale."""
+        return [(r["id"], r["text"], []) for r in self.rich(max_age_days)]
+
+    def rich(self, max_age_days=3):
+        """The same records as dicts with their domain and 0..1 magnitude."""
         newest = {}
         for record in self._records():
             if record.get("domain") not in newest or record["on"] >= newest[record["domain"]]["on"]:
                 newest[record["domain"]] = record
         cutoff = (self.today() - timedelta(days=max_age_days)).isoformat()
-        return [(r["id"], r["text"], []) for r in newest.values() if r["on"] >= cutoff]
+        return [r for r in newest.values() if r["on"] >= cutoff]

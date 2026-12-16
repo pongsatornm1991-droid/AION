@@ -49,6 +49,7 @@ jobs:
         run: |
           python main.py run-world-signals
           python main.py run-data-analyst
+          python main.py run-workspace
 
       - name: Persist memory changes
         working-directory: memory_data

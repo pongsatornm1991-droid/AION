@@ -228,6 +228,13 @@ class ThoughtBrief:
             pass
         found.extend(self._naming_event())
         try:
+            from brain.workspace import Workspace
+            spotlight = Workspace(self.memory).brief_item()
+            if spotlight:
+                found.append(spotlight)
+        except Exception:
+            pass
+        try:
             from brain.open_data import OpenData
             for ident, text, links in OpenData(self.memory).findings()[:14]:
                 add("learned", ident, text, links, limit=1200)

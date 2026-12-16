@@ -62,6 +62,8 @@ def collect(memory, prs=None, now=None):
     return {
         "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
+        "spotlight": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).current(), None),
+        "attention": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).attention_counts(), {}),
         "beliefs": [{"text": b.get("statement"), "confidence": b.get("confidence")}
                     for b in _safe(lambda: BeliefSystem(memory).active_beliefs(limit=6), [])],
         "questions": [q.get("statement") for q in _safe(lambda: CuriosityEngine(memory).open_questions(limit=6), [])],
@@ -119,6 +121,15 @@ def render(data):
                            "นิมิตเสนอโค้ดได้สัปดาห์ละครั้ง (วันพุธ) และต้องผ่านชุดทดสอบก่อน ไม่มีอะไรมีผลจนกว่าคุณจะกด Merge",
                            f'<p class="empty">ตอนนี้ไม่มีข้อเสนอที่รออยู่ (นิมิตพิจารณาแล้วแต่ไม่เสนอ {data["code"]["skipped"]} เรื่อง)</p>'))
 
+    spot = data.get("spotlight")
+    if spot:
+        s = spot["spotlight"]
+        attention = " · ".join(f"{k} {v}" for k, v in sorted((data.get("attention") or {}).items(), key=lambda kv: -kv[1]))
+        cards.append(_card("สิ่งที่อยู่ในความสนใจของนิมิตตอนนี้",
+                           "ทุกส่วนของนิมิต (ข่าว ข้อมูล อากาศ ความฝัน ผลทำนาย) ส่งเรื่องเข้าแข่ง โค้ดให้คะแนน เรื่องที่ชนะถูกส่งต่อให้ทุกส่วนเห็น",
+                           f'<p><b>{_e(spot.get("date"))}</b> · {_e(s.get("why"))}</p><p>{_e(s.get("text"))[:600]}</p><h3>ที่แพ้ไปเฉียด ๆ</h3>'
+                           + _list([_e(o.get("why")) for o in spot.get("also_considered", [])])
+                           + f'<p class="hint">เรื่องที่ชนะบ่อยที่สุด: {_e(attention) or "ยังไม่มีข้อมูล"}</p>'))
     cards.append(_card("ตอนนี้นิมิตคิดอะไรอยู่", "จุดยืนล่าสุดของนิมิต พร้อมเหตุผลและสิ่งที่จะทำให้เปลี่ยนใจ",
                        _list([f'<b>{_e(s.get("claim"))}</b><br>เพราะ: {_e(s.get("because"))}<br>'
                               f'<span class="hint">มั่นใจ {round(float(s.get("confidence") or 0) * 100)}% · จะเปลี่ยนใจถ้า: {_e(s.get("would_change_if"))}</span>'
