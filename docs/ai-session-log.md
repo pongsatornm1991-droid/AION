@@ -15,8 +15,9 @@ Commits: <hash> [, <hash> ...]
 
 ## 2026-12-16 — Claude Code — self-forecast, workspace ablation, sleep review, multi-week projects, Thai air/rain, nested-question fix
 
-Owner: "do all of it, do not touch money". Money is kept out of everything new (workspace skips the `money` signal, projects never
-pick it); the existing baht-moves signal and its tests are untouched, flagged to the owner to decide.
+Owner: "do all of it, do not touch money" -- clarified afterwards: it meant NO NEW PAID SPENDING; analysing the baht signal is fine.
+(An earlier cut of this change kept money out of the workspace and projects; that was reverted. A money project is history-only and
+always ends with the not-advice line.) Nothing here costs money: every source is a free public API.
 - `brain/content_expansion.py`: a topic that is already one of the planner's own generic follow-up questions is no longer wrapped
   again ("Where could someone notice ...: Where could someone notice ...") -- generated follow-ups get only hand-written family angles.
 - `brain/self_forecast.py`: each broadcast, Nimit guesses which KIND of signal wins tomorrow (+confidence); scored next day against

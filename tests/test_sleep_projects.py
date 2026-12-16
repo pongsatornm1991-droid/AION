@@ -106,11 +106,17 @@ class ProjectsTests(Base):
     def projects(self, fn=lambda p: '{"chapter": "สัปดาห์นี้ค่าเพิ่มขึ้น"}', day=D0, evaluator=None):
         return Projects(self.memory, Provider(fn), evaluator=evaluator, now=day)
 
-    def test_no_subject_without_enough_signals_and_money_is_never_eligible(self):
+    def test_no_subject_without_enough_signals(self):
         self.assertEqual("no-subject", self.projects().run_once()["stage"])
-        self.assertNotIn("money", ELIGIBLE)
-        self.seed("money", 1.0)
-        self.assertEqual("no-subject", self.projects().run_once()["stage"])
+        self.seed("history", 1.0)
+        self.assertEqual("no-subject", self.projects().run_once()["stage"])   # one-off anniversaries do not make a series
+
+    def test_a_baht_project_is_history_only_and_always_carries_the_not_advice_line(self):
+        from brain.projects import NOT_ADVICE
+        self.seed("money", 0.9)
+        report = self.projects(lambda p: '{"chapter": "บาทอ่อนลงเมื่อเทียบดอลลาร์ในสามสิบวัน"}').run_once()
+        self.assertEqual("money", report["domain"])
+        self.assertTrue(report["text"].endswith(NOT_ADVICE))
 
     def test_it_follows_the_strongest_eligible_domain_and_writes_chapter_one(self):
         self.seed("air", 0.8)

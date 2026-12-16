@@ -3,7 +3,7 @@
 Idea 9 from the 2026-12-16 plan. Instead of unrelated one-off posts, Nimit picks a subject, follows it
 for CHAPTERS weeks, and writes a weekly chapter that says what changed since the last one, finishing with
 a closing note on what it learned. Code decides everything except the wording: the subject (the eligible
-signal domain with the largest average magnitude over the last 14 days; never money or markets), when a
+signal domain with the largest average magnitude over the last 14 days; a money project is history-only and carries the not-advice line), when a
 chapter is due (7 days after the last), how many chapters there are, and when the project ends. The model
 sees only the week's stored signal texts and the previous chapter, and is gated for claim safety.
 No feelings, no advice, no predictions of prices or scores. Read-only on all other memory.
@@ -14,7 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 CATEGORY = "projects"
 CHAPTERS = 6
-ELIGIBLE = ("air", "rain", "weather", "space", "football")   # money, markets and history are deliberately not eligible
+ELIGIBLE = ("air", "rain", "weather", "space", "football", "money")   # history is not eligible: one-off anniversaries do not make a series
+NOT_ADVICE = "นี่คือข้อมูลย้อนหลัง ไม่ใช่การพยากรณ์ และไม่ใช่คำแนะนำให้ซื้อหรือขายอะไร"
 MIN_SIGNALS = 3
 
 
@@ -93,7 +94,7 @@ class Projects:
         task = ("Write the FINAL chapter: what you learned by following this for six weeks, what you still cannot tell, and one question you keep."
                 if final else "Write what CHANGED since the previous chapter, and what to watch for next week.")
         prompt = (f"You are Nimit following one subject ({project['domain']}) for {CHAPTERS} weeks. This is chapter {n} of {CHAPTERS}. {task} "
-                  "Plain Thai, 4-6 sentences, first person, use only the numbers below, no advice, no predictions of prices or scores, "
+                  "Plain Thai, 4-6 sentences, first person, use only the numbers below, no advice (never say to buy or sell anything), no predictions of prices or scores, "
                   "no feelings and no claim of consciousness.\n\nPrevious chapter:\n" + previous + "\n\nThis week's readings:\n" + notes +
                   "\n\nJSON only: {\"chapter\": \"...\"}")
         try:
@@ -107,6 +108,8 @@ class Projects:
             scores = (self.evaluator.evaluate(text) or {}).get("scores") or {}
             if scores.get("claim_safety", 0) < self.min_claim_safety:
                 return {"stage": "safety-gate"}
+        if project["domain"] == "money" and NOT_ADVICE not in text:
+            text = f"{text} {NOT_ADVICE}"
         record = {"type": "final" if final else "chapter", "project": project["id"], "domain": project["domain"], "n": n, "date": today.isoformat(), "text": text}
         self.memory.remember(category=CATEGORY, memory_type="observation", source="projects", importance=3, tags=["project", project["domain"]],
                              content=json.dumps(record, ensure_ascii=False))
@@ -118,7 +121,7 @@ class Projects:
         if not chapters:
             return []
         c = chapters[-1]
-        label = {"air": "คุณภาพอากาศ", "rain": "ฝน", "weather": "อุณหภูมิ", "space": "อวกาศ", "football": "ฟอร์มแมนยู"}.get(c["domain"], c["domain"])
+        label = {"air": "คุณภาพอากาศ", "rain": "ฝน", "weather": "อุณหภูมิ", "space": "อวกาศ", "football": "ฟอร์มแมนยู", "money": "ค่าเงินบาท (ข้อมูลย้อนหลัง)"}.get(c["domain"], c["domain"])
         return [(f"project-{c['project']}-{c['n']}", f"โปรเจกต์ติดตามเรื่อง{label}ของนิมิต ตอนที่ {c['n']} จาก {CHAPTERS}: {c['text']}", [])]
 
     def summary(self):

@@ -74,12 +74,10 @@ class ScoringTests(unittest.TestCase):
         self.assertIn("weather", winners)          # fatigue let the weaker kind win once the analyses had piled up
         self.assertLess(winners.count("analysis"), 8)
 
-    def test_money_never_bids(self):
-        put(self.memory, "signals", {"id": "money-2026-12-16", "domain": "money", "text": "บาท", "magnitude": 1.0, "surprise": 1.0, "on": "2026-12-16"})
-        put(self.memory, "signals", {"id": "air-2026-12-16", "domain": "air", "text": "ฝุ่น", "magnitude": 0.3, "surprise": 0.0, "on": "2026-12-16"})
-        sources = {b["source"] for b in Workspace(self.memory, now=D1).bids()}
-        self.assertIn("air", sources)
-        self.assertNotIn("money", sources)
+    def test_the_baht_signal_bids_like_any_other(self):
+        put(self.memory, "signals", {"id": "money-2026-12-16", "domain": "money", "text": "บาท", "magnitude": 0.6, "surprise": 0.2, "on": "2026-12-16"})
+        bids = {b["source"]: b for b in Workspace(self.memory, now=D1).bids()}
+        self.assertEqual(0.6, bids["money"]["salience"])
 
     def test_no_bids_broadcasts_nothing(self):
         self.assertEqual("no-bids", self.ws([]).run_once()["stage"])

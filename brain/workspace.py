@@ -29,7 +29,6 @@ CATEGORY = "workspace"
 W_SALIENCE, W_SURPRISE, W_NOVELTY = 0.5, 0.3, 0.2
 NOVELTY_WINDOW = 7
 FATIGUE_PER_WIN, FATIGUE_CAP = 0.06, 0.3   # a kind of signal that keeps winning tires: otherwise one strong source owns the spotlight for weeks
-EXCLUDED_DOMAINS = {"money"}               # owner, 2026-12-16: keep money matters out of the new attention features
 SOURCE_LABEL = {
     "scorecard": "ผลทำนายของตัวเอง", "analysis": "การวิเคราะห์ข้อมูล", "news": "ข่าวที่หลายสำนักรายงานพร้อมกัน",
     "weather": "สภาพอากาศ", "air": "คุณภาพอากาศ (PM2.5)", "rain": "ฝน", "football": "ฟุตบอล", "money": "ค่าเงิน", "space": "อวกาศ", "history": "วันนี้ในอดีต",
@@ -105,8 +104,6 @@ class Workspace:
         try:
             from brain.world_signals import WorldSignals
             for record in WorldSignals(self.memory).rich():
-                if record.get("domain") in EXCLUDED_DOMAINS:
-                    continue
                 bid(record["id"], record.get("domain", "news"), record["text"], [], salience=record.get("magnitude", 0.3),
                     surprise=record.get("surprise", 0.0))
         except Exception:
