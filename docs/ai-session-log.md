@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-16 — Claude Code — analyses may be posted on Facebook; dashboard moved out of public artifacts
+
+Owner: the brain dashboard is for the owner ALONE; every analysis may be posted on Facebook.
+- CORRECTION of my 2026-12-15 entry: I wrote that the dashboard is "a PRIVATE run artifact". That was wrong -- artifacts of a PUBLIC
+  repository can be downloaded by any signed-in GitHub user. `nimit-dashboard.yml` now writes the page only to the private repo
+  `aion-memory-data` (`private_views/nimit-dashboard.html`, same retry-push pattern) and uploads no artifact. Any dashboard artifact
+  from earlier runs (retention 7 days; none had run on a schedule yet) should be deleted by the owner in the Actions UI if one exists.
+- `Watch.pending()` order is now scorecard -> multi-outlet news event -> today's workspace spotlight as an `analysis` post
+  (`Watch.analyses()`, one Facebook text post per day via the existing cadence, claim-safety gate, 2-attempt limit, no links).
+  `brain/social.py` has an `analysis` prompt branch: one-sentence finding, what the number does and does NOT show, only given numbers,
+  keep the "not advice" line for money, no score/odds predictions for football, no claims of feelings or consciousness.
+- Workspace bids now also include sleep-review conflicts, project chapters and self-test results, so every analysis can reach Facebook.
+Commits: see `git log`.
+
 ## 2026-12-16 — Claude Code — self-forecast, workspace ablation, sleep review, multi-week projects, Thai air/rain, nested-question fix
 
 Owner: "do all of it, do not touch money" -- clarified afterwards: it meant NO NEW PAID SPENDING; analysing the baht signal is fine.

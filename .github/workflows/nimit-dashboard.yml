@@ -1,12 +1,17 @@
 name: AION - Nimit dashboard
 
-# Builds a plain-Thai HTML dashboard of Nimit's mind (brain/dashboard.py) from private memory and keeps it
-# as a PRIVATE run artifact (download "nimit-dashboard" from the run page). It is never committed: it is built
-# from private memory and this repository is public. Read-only: nothing is written to memory or the repo.
+# Builds a plain-Thai HTML dashboard of Nimit's mind (brain/dashboard.py) from private memory and saves it ONLY in the
+# private repo aion-memory-data at private_views/nimit-dashboard.html (open it there and use Download/Raw; only the owner
+# can read that repo). It is deliberately NOT a run artifact: this repository is public and artifacts of a public
+# repository can be downloaded by any signed-in GitHub user. Nothing is written to this repository.
 on:
   schedule:
     - cron: "30 2 * * *"
   workflow_dispatch: {}
+
+concurrency:
+  group: aion-memory-data
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -41,14 +46,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh pr list --state open --search "head:nimit/proposal-" --json number,url,headRefName > prs.json || echo "[]" > prs.json
 
-      - name: Build the dashboard
+      - name: Build the dashboard (into the private memory repo only)
         env:
           AION_MEMORY_ROOT: memory_data
-        run: python main.py build-dashboard --out nimit-dashboard.html --prs prs.json
+        run: |
+          mkdir -p memory_data/private_views
+          python main.py build-dashboard --out memory_data/private_views/nimit-dashboard.html --prs prs.json
 
-      - name: Keep it as a private artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nimit-dashboard
-          path: nimit-dashboard.html
-          retention-days: 7
+      - name: Persist the dashboard to the private repo
+        working-directory: memory_data
+        run: |
+          git config user.name "aion-bot"
+          git config user.email "aion-bot@users.noreply.github.com"
+          git add private_views/nimit-dashboard.html
+          if git diff --cached --quiet; then
+            echo "Dashboard unchanged."
+          else
+            git commit -m "AION dashboard ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+            { git push || { git pull --rebase --autostash origin main && git push; } || { sleep 10; git pull --rebase --autostash origin main && git push; } || { sleep 20; git pull --rebase --autostash origin main && git push; }; }
+          fi

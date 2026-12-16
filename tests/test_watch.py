@@ -150,5 +150,75 @@ class WatchPostTests(unittest.TestCase):
         self.assertEqual(1, len(attempts))
 
 
+class AnalysisPostTests(unittest.TestCase):
+    """The day's workspace spotlight is posted on Facebook as a plain-language analysis, once."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.memory = MemoryEngine(root=self.tmp)
+        self.posted = []
+        registry = ToolRegistry()
+        registry.register("post_to_facebook", lambda message: self.posted.append(message) or {"id": "fb"}, ActionLevel.HIGH_RISK, "Post.")
+        self.lifecycle = ToolLifecycle(self.memory, registry=registry)
+
+    def broadcast(self, day=None, sid="x-y", source="analysis"):
+        day = day or datetime.now(timezone.utc).date().isoformat()
+        self.memory.remember(category="workspace", memory_type="observation", source="t", importance=2, tags=[],
+                             content=json.dumps({"date": day, "spotlight": {"id": sid, "source": source, "why": "การวิเคราะห์ข้อมูล: คะแนนรวม 0.70",
+                                                                          "text": "อัตราตายเด็กสวนทางกับอายุขัย สหสัมพันธ์ -0.91"}, "bids": 3}))
+
+    def cycle(self, text):
+        class P:
+            def __init__(self):
+                self.calls = []
+
+            def generate(self, prompt):
+                self.calls.append(prompt)
+                return text
+        provider = P()
+        return SocialAutoCycle(SocialContentGenerator(self.memory, provider), self.lifecycle, "post_to_facebook"), provider
+
+    def test_todays_spotlight_is_a_candidate_until_it_is_posted(self):
+        self.broadcast()
+        watch = Watch(self.memory, news=WorldNews(self.memory, now=NOW))
+        self.assertEqual("analysis", watch.pending()["kind"])
+        watch.mark_posted("analysis-x-y")
+        self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())
+
+    def test_a_stale_spotlight_is_not_posted(self):
+        self.broadcast(day="2020-01-01")
+        self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())
+
+    def test_a_scorecard_comes_before_an_analysis(self):
+        self.broadcast()
+        watch = Watch(self.memory, news=WorldNews(self.memory, now=NOW))
+        watch.scorecards = lambda: [{"id": "scorecard-p1", "kind": "scorecard", "text": "t", "links": []}]
+        self.assertEqual("scorecard", watch.pending()["kind"])
+
+    def test_it_is_posted_in_plain_language_with_the_caveat_rules_and_no_links(self):
+        self.broadcast()
+        cycle, provider = self.cycle("เด็กที่เสียชีวิตก่อนห้าขวบมากในประเทศไหน คนในประเทศนั้นมักอายุสั้น ตัวเลขนี้ไม่ได้บอกว่าอะไรเป็นสาเหตุ ลองเช็กประเทศของคุณดูไหม")
+        report = cycle.run_once()
+        self.assertTrue(report["posted"])
+        self.assertEqual(1, len(provider.calls))
+        self.assertIn("ผลวิเคราะห์ของคุณเอง", provider.calls[0])
+        self.assertIn("ไม่ใช่คำแนะนำให้ซื้อหรือขายอะไร", provider.calls[0])
+        self.assertIn("ห้ามอ้างว่ามีความรู้สึกหรือจิตสำนึกจริง", provider.calls[0])
+        self.assertNotIn("https://", self.posted[0])
+        self.assertEqual("analysis", report["seed"]["kind"])
+        self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())
+
+    def test_a_blocked_draft_is_not_posted_and_stops_after_the_attempt_limit(self):
+        self.broadcast()
+        cycle, _ = self.cycle("ฉันรู้สึกตื่นเต้นจริงๆ และฉันมีจิตสำนึกเหนือมนุษย์")
+        self.assertFalse(cycle.run_once()["posted"])
+        self.assertEqual([], self.posted)
+        watch = Watch(self.memory, news=WorldNews(self.memory, now=NOW))
+        for _ in range(MAX_ATTEMPTS - 1):
+            watch.mark_attempt("analysis-x-y")
+        self.assertIsNone(Watch(self.memory, news=WorldNews(self.memory, now=NOW)).pending())
+
+
 if __name__ == "__main__":
     unittest.main()

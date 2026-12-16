@@ -32,10 +32,10 @@ FATIGUE_PER_WIN, FATIGUE_CAP = 0.06, 0.3   # a kind of signal that keeps winning
 SOURCE_LABEL = {
     "scorecard": "ผลทำนายของตัวเอง", "analysis": "การวิเคราะห์ข้อมูล", "news": "ข่าวที่หลายสำนักรายงานพร้อมกัน",
     "weather": "สภาพอากาศ", "air": "คุณภาพอากาศ (PM2.5)", "rain": "ฝน", "football": "ฟุตบอล", "money": "ค่าเงิน", "space": "อวกาศ", "history": "วันนี้ในอดีต",
-    "dream": "ความฝัน", "self-portrait": "ภาพตัวเอง", "frame": "การเทียบพาดหัวข้ามภาษา",
+    "dream": "ความฝัน", "sleep-review": "การทบทวนความเชื่อ", "project": "โปรเจกต์หลายสัปดาห์", "self-test": "ผลทดสอบตัวเอง", "self-portrait": "ภาพตัวเอง", "frame": "การเทียบพาดหัวข้ามภาษา",
 }
 BRIEF_KIND = {"scorecard": "self-improvement", "analysis": "learned", "news": "world", "weather": "world", "football": "world",
-              "money": "world", "space": "world", "history": "world", "dream": "belief", "self-portrait": "belief", "frame": "world"}
+              "money": "world", "space": "world", "history": "world", "dream": "belief", "sleep-review": "belief", "project": "world", "self-test": "self-improvement", "self-portrait": "belief", "frame": "world"}
 
 
 def _clamp(value):
@@ -115,6 +115,20 @@ class Workspace:
                 parts = [t.get("why") for t in (d.get("tensions") or [])[:1]] + ([d["dream"]["scene"]] if d.get("dream") else [])
                 bid(f"dream-{d.get('date')}", "dream", "ความฝันล่าสุดของนิมิต: " + " ".join(p for p in parts if p),
                     salience=0.3 + 0.1 * min(3, len(d.get("tensions") or [])))
+        except Exception:
+            pass
+        try:
+            from brain.sleep_review import SleepReview
+            for ident, text, links in SleepReview(self.memory, None).untold():
+                bid(ident, "sleep-review", text, links, salience=0.55)
+            from brain.projects import Projects
+            for ident, text, links in Projects(self.memory, None).untold():
+                bid(ident, "project", text, links, salience=0.5)
+            from brain.self_tests import SelfTests
+            lines = SelfTests(self.memory, None).summary()
+            latest = SelfTests(self.memory, None).latest()
+            if lines and latest:
+                bid(f"self-tests-{latest['date']}", "self-test", "ผลทดสอบตัวเองของนิมิต: " + " ".join(lines), salience=0.45)
         except Exception:
             pass
         try:

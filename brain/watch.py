@@ -106,7 +106,28 @@ class Watch:
         if cards:
             return cards[0]
         found = self.signals()
+        if found:
+            return found[0]
+        found = self.analyses()
         return found[0] if found else None
+
+    def analyses(self):
+        """Today's workspace spotlight as an analysis post, unless it was already posted or tried twice: [candidate]."""
+        attempts, done = self._ledger()
+        try:
+            from brain.workspace import Workspace
+            workspace = Workspace(self.memory)
+            record = workspace.current()
+        except Exception:
+            return []
+        if not record or record.get("date") != workspace.today().isoformat():
+            return []
+        spot = record["spotlight"]
+        sid = f"analysis-{spot['id']}"
+        if sid in done or attempts.get(sid, 0) >= MAX_ATTEMPTS:
+            return []
+        text = (f"เรื่องที่ชนะความสนใจของนิมิตวันนี้ ({spot['why']}): {spot['text']}")
+        return [{"id": sid, "kind": "analysis", "text": text, "links": [], "outlets": 0, "regions": 0}]
 
     def _write(self, sid, status, note=""):
         # the attempt number keeps two identical attempts from being merged into one memory entry

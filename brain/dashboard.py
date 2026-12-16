@@ -8,7 +8,8 @@ merging its pull request on GitHub; this page only shows and explains.
 
 The page is one self-contained HTML file (no scripts, no outside requests) built
 by `python main.py build-dashboard`. It is made from private memory, so the
-workflow keeps it as a private run artifact and never commits it to the public repo.
+workflow saves it only in the private memory repo (private_views/) -- never in the public repo and never as a run
+artifact (artifacts of a public repository are downloadable by any signed-in GitHub user).
 Everything shown is read from memory; nothing is written back.
 """
 
