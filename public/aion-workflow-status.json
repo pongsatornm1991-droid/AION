@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-16T04:50:46.369889+00:00",
+  "generated_at": "2026-12-16T05:23:48.947819+00:00",
   "tiles": {
-    "total": 51,
-    "ok": 41,
+    "total": 52,
+    "ok": 43,
     "attn": 2,
-    "running": 3
+    "running": 2
   },
   "groups": [
     {
@@ -161,8 +161,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721392107",
-          "created_at": "2026-12-16T04:49:58Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725946231",
+          "created_at": "2026-12-16T05:22:48Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -193,8 +193,8 @@
           "file": "self-repair.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721386632",
-          "created_at": "2026-12-16T04:49:56Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725824893",
+          "created_at": "2026-12-16T05:21:58Z"
         },
         {
           "name": "AION - delivery evidence watchdog",
@@ -207,10 +207,10 @@
         {
           "name": "AION - deterministic tests",
           "file": "tests.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721305135",
-          "created_at": "2026-12-16T04:49:18Z"
+          "status_class": "success",
+          "status_label": "สำเร็จ",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725631111",
+          "created_at": "2026-12-16T05:20:34Z"
         },
         {
           "name": "AION - media-library hygiene",
@@ -225,16 +225,16 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721381854",
-          "created_at": "2026-12-16T04:49:53Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725946174",
+          "created_at": "2026-12-16T05:22:48Z"
         },
         {
           "name": "AION - system reliability",
           "file": "system-reliability.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721305035",
-          "created_at": "2026-12-16T04:49:17Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725631201",
+          "created_at": "2026-12-16T05:20:34Z"
         }
       ]
     },
@@ -242,6 +242,14 @@
       "key": "other",
       "label": "อื่นๆ",
       "items": [
+        {
+          "name": "AION - Claude daily clip",
+          "file": "claude-clip-daily.yml",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49722621550",
+          "created_at": "2026-12-16T04:59:17Z"
+        },
         {
           "name": "AION - Creator intention cycle",
           "file": "creator-autonomy.yml",
@@ -303,8 +311,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721422495",
-          "created_at": "2026-12-16T04:50:11Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725974255",
+          "created_at": "2026-12-16T05:23:01Z"
         },
         {
           "name": "AION - YouTube release-window recovery",
@@ -319,8 +327,8 @@
           "file": "admin-operations.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49721305139",
-          "created_at": "2026-12-16T04:49:18Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/49725631132",
+          "created_at": "2026-12-16T05:20:34Z"
         },
         {
           "name": "AION - audience accessibility checks",
