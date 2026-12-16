@@ -46,7 +46,9 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5' }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
-        run: python main.py run-self-portrait
+        run: |
+          python main.py run-self-tests
+          python main.py run-self-portrait
 
       - name: Persist memory changes
         working-directory: memory_data

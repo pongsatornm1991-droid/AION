@@ -72,6 +72,7 @@ class SelfPortrait:
             "code_proposals_made": sum(1 for r in proposals if r.get("status") == "proposed"),
             "code_problems_it_declined_or_failed": sum(1 for r in proposals if r.get("status") in {"not-code", "no-change", "rejected"}),
             "what_won_my_attention_by_source": _count(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(self.memory).attention_counts(), {}),
+            "my_latest_self_tests": _count(lambda: __import__("brain.self_tests", fromlist=["SelfTests"]).SelfTests(self.memory, None).summary(), []),
             "active_beliefs": _count(lambda: len(BeliefSystem(self.memory).active_beliefs())),
             "open_questions": _count(lambda: len(CuriosityEngine(self.memory).open_questions())),
         }

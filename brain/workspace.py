@@ -81,8 +81,9 @@ class Workspace:
             pass
         try:
             from brain.data_analyst import DataAnalyst
-            for ident, text, links, strength in DataAnalyst(self.memory).ranked()[:3]:
-                bid(ident, "analysis", text, links, salience=strength)
+            analyst = DataAnalyst(self.memory)
+            for ident, text, links, strength in analyst.ranked()[:3]:
+                bid(ident, "analysis", text, links, salience=strength, surprise=analyst.surprise.get(ident, 0.0) * 0.5)
         except Exception:
             pass
         try:
@@ -100,7 +101,8 @@ class Workspace:
         try:
             from brain.world_signals import WorldSignals
             for record in WorldSignals(self.memory).rich():
-                bid(record["id"], record.get("domain", "news"), record["text"], [], salience=record.get("magnitude", 0.3))
+                bid(record["id"], record.get("domain", "news"), record["text"], [], salience=record.get("magnitude", 0.3),
+                    surprise=record.get("surprise", 0.0))
         except Exception:
             pass
         try:

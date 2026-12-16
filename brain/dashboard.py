@@ -62,6 +62,7 @@ def collect(memory, prs=None, now=None):
     return {
         "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
+        "self_tests": _safe(lambda: __import__("brain.self_tests", fromlist=["SelfTests"]).SelfTests(memory, None).summary(), []),
         "spotlight": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).current(), None),
         "attention": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).attention_counts(), {}),
         "beliefs": [{"text": b.get("statement"), "confidence": b.get("confidence")}
@@ -130,6 +131,9 @@ def render(data):
                            f'<p><b>{_e(spot.get("date"))}</b> · {_e(s.get("why"))}</p><p>{_e(s.get("text"))[:600]}</p><h3>ที่แพ้ไปเฉียด ๆ</h3>'
                            + _list([_e(o.get("why")) for o in spot.get("also_considered", [])])
                            + f'<p class="hint">เรื่องที่ชนะบ่อยที่สุด: {_e(attention) or "ยังไม่มีข้อมูล"}</p>'))
+    cards.append(_card("นิมิตรู้ไหมว่าตัวเองรู้อะไร (ทดสอบตัวเอง)",
+                       "ผลทดสอบรายสัปดาห์ที่โค้ดตรวจกับคำตอบจริง ดูว่านิมิตประเมินความมั่นใจของตัวเองตรงแค่ไหน ไม่ใช่การอ้างว่านิมิตเข้าใจหรือรู้สึกอะไร",
+                       _list([_e(l) for l in data.get("self_tests") or []], empty="ยังไม่เคยทดสอบ")))
     cards.append(_card("ตอนนี้นิมิตคิดอะไรอยู่", "จุดยืนล่าสุดของนิมิต พร้อมเหตุผลและสิ่งที่จะทำให้เปลี่ยนใจ",
                        _list([f'<b>{_e(s.get("claim"))}</b><br>เพราะ: {_e(s.get("because"))}<br>'
                               f'<span class="hint">มั่นใจ {round(float(s.get("confidence") or 0) * 100)}% · จะเปลี่ยนใจถ้า: {_e(s.get("would_change_if"))}</span>'

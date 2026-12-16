@@ -76,6 +76,7 @@ class DataAnalyst:
         self.memory = memory
         self.fetch = fetch or _get
         self._today = today
+        self.surprise = {}   # finding id -> 0..1: how far the biggest rule-breaker sits from what the relationship predicts
 
     def today(self):
         return self._today or datetime.now(timezone.utc).date()
@@ -166,5 +167,6 @@ class DataAnalyst:
                     f"ประเทศที่ฉีกกฎมากที่สุด: {name(low[1])} ({lb} อยู่อันดับต่ำกว่าที่ {la} บอกไว้ {abs(low[0]) * 100:.0f}% ของตาราง) "
                     f"และ {name(high[1])} ({lb} อยู่อันดับสูงกว่าที่ {la} บอกไว้ {high[0] * 100:.0f}% ของตาราง) "
                     "ตัวเลขทั้งหมดคำนวณโดยโค้ด ความสัมพันธ์ไม่ได้แปลว่าอันหนึ่งเป็นสาเหตุของอีกอัน")
+            self.surprise[f"analysis-{a}-{b}"] = min(1.0, max(abs(low[0]), abs(high[0])) * 1.5)
             out.append((f"analysis-{a}-{b}", text, [PAGE.format(code=a), PAGE.format(code=b)], abs(rho)))
         return out

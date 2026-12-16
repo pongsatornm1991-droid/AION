@@ -20,6 +20,7 @@ offered to the daily brief as items. A source that is down is skipped.
 """
 
 import json
+import statistics
 from datetime import date, datetime, timedelta, timezone
 
 CATEGORY = "signals"
@@ -66,7 +67,8 @@ class WorldSignals:
         self.memory = memory
         self.fetch = fetch or _get
         self._today = today
-        self.magnitude = {}   # domain -> 0..1, how far from ordinary today's finding is (used by brain/workspace.py)
+        self.magnitude = {}   # domain -> 0..1, how big today's finding is (used by brain/workspace.py)
+        self.surprise = {}    # domain -> 0..1, how far it is from what the history leads one to expect (a z-score, capped)
 
     def today(self):
         return self._today or datetime.now(timezone.utc).date()
@@ -95,15 +97,16 @@ class WorldSignals:
             if len(baseline) < 5:
                 continue
             here, usual = _mean([recent[d] for d in days]), _mean(baseline)
-            rows.append((name, here, usual, here - usual, len(baseline), days[0], days[-1]))
+            rows.append((name, here, usual, here - usual, len(baseline), days[0], days[-1], statistics.pstdev(baseline)))
         if not rows:
             return None
         rows.sort(key=lambda r: -abs(r[3]))
         top = rows[0]
-        lines = "; ".join(f"{n} {h:.1f}°C (ปกติช่วงเดียวกัน {u:.1f}°C, ต่างไป {d:+.1f})" for n, h, u, d, _, _, _ in rows)
+        lines = "; ".join(f"{n} {h:.1f}°C (ปกติช่วงเดียวกัน {u:.1f}°C, ต่างไป {d:+.1f})" for n, h, u, d, _, _, _, _ in rows)
         text = (f"สภาพอากาศ: อุณหภูมิเฉลี่ยรายวันช่วง {top[5]} ถึง {top[6]} เทียบกับวันที่เดียวกันของ {top[4]} ปีก่อนหน้า (Open-Meteo): {lines}. "
                 f"เมืองที่ผิดปกติที่สุดคือ{top[0]} ต่างไป {top[3]:+.1f}°C ตัวเลขคำนวณโดยโค้ด อากาศสัปดาห์เดียวไม่ใช่หลักฐานของภาวะโลกร้อนโดยตัวมันเอง")
         self.magnitude["weather"] = min(1.0, abs(top[3]) / 5)
+        self.surprise["weather"] = min(1.0, abs(top[3]) / max(0.5, top[7]) / 3)
         return (f"weather-{today.isoformat()}", text)
 
     # -- football --------------------------------------------------------------------
@@ -151,6 +154,7 @@ class WorldSignals:
                 f"เฉลี่ย {recent_pts / 5:.2f} แต้มต่อนัด เทียบทั้งฤดูกาล {season_ppg:.2f} แต้มต่อนัด{table}{upcoming} "
                 "(ข้อมูล ESPN คำนวณโดยโค้ด ไม่มีการทายผลหรือราคาต่อรอง)")
         self.magnitude["football"] = min(1.0, abs(recent_pts / 5 - season_ppg) / 2)
+        self.surprise["football"] = self.magnitude["football"]   # the season average is what one expects
         return (f"football-{played[-1]['date']}", text)
 
     # -- money ------------------------------------------------------------------------
@@ -191,6 +195,12 @@ class WorldSignals:
             if len(series) > 30:
                 moves.append(abs(series[-1] / series[-31] - 1) * 100)
         self.magnitude["money"] = min(1.0, (max(moves) if moves else 0) / 5)
+        usual_moves = []
+        for code in names:
+            series = [data[d][code] for d in days if code in data[d]]
+            usual_moves += [abs(series[i] / series[i - 30] - 1) * 100 for i in range(30, len(series), 5)]
+        spread = statistics.pstdev(usual_moves) if len(usual_moves) > 10 else 0
+        self.surprise["money"] = min(1.0, (max(moves) if moves else 0) / max(0.5, spread) / 3 / 2) if usual_moves else 0.0
         return (f"money-{days[-1]}", text)
 
     # -- space ---------------------------------------------------------------------------
@@ -266,7 +276,7 @@ class WorldSignals:
             if ident in have:
                 continue
             self.memory.remember(category=CATEGORY, memory_type="observation", source="world-signals", importance=2,
-                                 content=json.dumps({"id": ident, "domain": name, "text": text, "magnitude": self.magnitude.get(name, 0.3),
+                                 content=json.dumps({"id": ident, "domain": name, "text": text, "magnitude": self.magnitude.get(name, 0.3), "surprise": round(self.surprise.get(name, 0.0), 2),
                                                      "on": self.today().isoformat()}, ensure_ascii=False), tags=["signal", name])
             stored += 1
         return {"stage": "stored" if stored or not failed else "all-failed", "stored": stored, "failed": failed}

@@ -2735,6 +2735,21 @@ def run_apply_code_proposal(args):
     print("Applied to: " + ", ".join(written))
 
 
+def run_self_tests(args):
+    load_dotenv()
+    from brain.self_tests import SelfTests
+
+    tests = SelfTests(Thinker().memory, build_provider())
+    report = tests.run_once()
+    print("\nAION SELF TESTS")
+    print(f"Stage: {report['stage']}")
+    for line in tests.summary():
+        print(line)
+    for result in report.get("results", []):
+        if result.get("status") == "draft-failed":
+            print(f"::warning title=self-tests::{result['test']} {result.get('error') or ''}"[:300])
+
+
 def run_workspace(args):
     load_dotenv()
     from brain.workspace import Workspace
@@ -4178,6 +4193,10 @@ def build_parser():
     )
     apply_code.add_argument("--file", required=True)
     subparsers.add_parser(
+        "run-self-tests",
+        help="Score Nimit's forecast calibration and a confidence quiz against World Bank values (never publishes).",
+    )
+    subparsers.add_parser(
         "run-workspace",
         help="Collect bids from every part of Nimit, score them by code, and broadcast the day's spotlight (never publishes).",
     )
@@ -4542,6 +4561,10 @@ def main():
 
     if args.command == "apply-code-proposal":
         run_apply_code_proposal(args)
+        return
+
+    if args.command == "run-self-tests":
+        run_self_tests(args)
         return
 
     if args.command == "run-workspace":

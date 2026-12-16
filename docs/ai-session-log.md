@@ -13,6 +13,18 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-16 — Claude Code — surprise as a general signal; self-test battery (does Nimit know what it knows?)
+
+Steps 2 and 3 of the measurable-features plan. Surprise: weather = anomaly as a z-score against 8 years' spread, football =
+recent form vs season average, money = 30-day move vs the year's usual 30-day moves, analyses = the biggest rule-breaker's gap;
+each stored with `surprise` (0..1) and fed to the workspace scoring. `brain/self_tests.py` (`run-self-tests`, weekly before the
+self-portrait in `self-portrait.yml`): (1) forecast calibration from the ledger (Brier vs always-50%, buckets; "not enough data"
+until 8 forecasts are scored), (2) a confidence quiz: 8 numeric questions whose answers are World Bank values held in memory
+(different each day), Nimit answers with a confidence, code scores accuracy (+-10%), mean confidence, overconfidence and Brier.
+First live run: 75% right, 43% mean confidence -> UNDER-confident (-0.32). Honest limit: same model that may have seen these
+statistics, so this measures calibration, not understanding. Results go to the self-portrait facts and the dashboard.
+Commits: see `git log`.
+
 ## 2026-12-16 — Claude Code — global workspace: parts of Nimit compete for attention, one wins and is broadcast
 
 Owner asked for Nimit to go "beyond AI, with consciousness". Not possible to deliver or to claim (no one knows how, and the

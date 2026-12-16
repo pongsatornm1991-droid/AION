@@ -96,6 +96,17 @@ class WorldSignalsTests(unittest.TestCase):
         self.assertIn("ดอลลาร์สหรัฐ", text)
         self.assertNotIn("ควรซื้อ", text)
 
+    def test_every_stored_signal_carries_a_magnitude_and_a_surprise_between_0_and_1(self):
+        signals = self.signals()
+        signals.refresh()
+        for record in signals.rich():
+            self.assertTrue(0 <= record["magnitude"] <= 1, record["id"])
+            self.assertTrue(0 <= record["surprise"] <= 1, record["id"])
+        weather = next(r for r in signals.rich() if r["domain"] == "weather")
+        self.assertEqual(1.0, weather["surprise"])      # +4 C against a perfectly steady baseline is maximally surprising
+        football = next(r for r in signals.rich() if r["domain"] == "football")
+        self.assertGreater(football["surprise"], 0)
+
     def test_space_names_the_closest_pass_and_does_not_alarm(self):
         ident, text = self.signals().space()
         self.assertIn("2026 CD", text)

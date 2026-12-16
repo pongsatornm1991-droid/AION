@@ -63,6 +63,13 @@ class DataAnalystTests(unittest.TestCase):
         self.assertTrue(all(l.startswith("https://data.worldbank.org/") for l in links))
         self.assertTrue(any("= -0.9" in t or "= -1.0" in t for _, t, _ in findings))   # the falling pair is reported with its sign
 
+    def test_each_finding_has_a_surprise_from_its_biggest_rule_breaker(self):
+        analyst = self.analyst()
+        analyst.refresh()
+        findings = analyst.findings()
+        self.assertTrue(all(0 <= analyst.surprise[i] <= 1 for i, _, _ in findings))
+        self.assertTrue(any(v > 0 for v in analyst.surprise.values()))
+
     def test_too_few_countries_means_no_snapshot(self):
         def few(url):
             if "/country?" in url:
