@@ -247,6 +247,15 @@ class ThoughtBrief:
         except Exception:
             pass
         try:
+            from brain.sleep_review import SleepReview
+            for ident, text, links in SleepReview(self.memory, self.provider).untold():
+                add("belief", ident, text, links, limit=1800)
+            from brain.projects import Projects
+            for ident, text, links in Projects(self.memory, self.provider).untold():
+                add("world", ident, text, links, limit=1500)
+        except Exception:
+            pass
+        try:
             from brain.world_signals import WorldSignals
             for ident, text, links in WorldSignals(self.memory).findings():
                 add("world", ident, text, links, limit=1400)
@@ -277,6 +286,12 @@ class ThoughtBrief:
         except Exception:
             pass
         return found
+
+    @staticmethod
+    def _brief_text(brief):
+        """What the brief actually says, kept so brain/ablation.py can measure whether the day's spotlight reached it."""
+        beats = " ".join(str(b.get("narration") or "") for b in (brief.get("beats") or []) if isinstance(b, dict))
+        return " ".join(str(x or "") for x in (brief.get("title"), brief.get("description"), beats))[:2000]
 
     def _naming_event(self):
         """The rename is a fact AION may reflect on, once, in its own words. It is offered as data only:
@@ -494,7 +509,8 @@ class ThoughtBrief:
             )
         self.memory.remember(
             category=self.USED_CATEGORY,
-            content=json.dumps({"item_id": item["item_id"], "kind": item["kind"], "brief_id": brief_id}),
+            content=json.dumps({"item_id": item["item_id"], "kind": item["kind"], "brief_id": brief_id,
+                                "date": self.today().isoformat(), "text": self._brief_text(brief)}, ensure_ascii=False),
             memory_type="action", source="thought-brief", importance=2,
         )
         return {"stage": "written", "brief": brief_id, "path": str(path), "kind": item["kind"]}

@@ -9,7 +9,8 @@ bids, one wins, and the winner is broadcast: recorded in memory (category
 `workspace`), told first in the daily brief, shown on the dashboard, and counted
 in the self-portrait as "what I pay attention to".
 
-A bid's score = 0.5 * salience + 0.3 * surprise + 0.2 * novelty
+A bid's score = 0.5 * salience + 0.3 * surprise + 0.2 * novelty - fatigue
+  fatigue   0.06 for each time its KIND of signal won in the last 7 broadcasts (max 0.3)
   salience  how strong/broad the signal is (a correlation's strength, how many outlets,
             how far a temperature is from normal ...), set by the module that bids
   surprise  how far reality was from what Nimit expected (a forecast it got wrong);
@@ -27,9 +28,11 @@ from datetime import datetime, timezone
 CATEGORY = "workspace"
 W_SALIENCE, W_SURPRISE, W_NOVELTY = 0.5, 0.3, 0.2
 NOVELTY_WINDOW = 7
+FATIGUE_PER_WIN, FATIGUE_CAP = 0.06, 0.3   # a kind of signal that keeps winning tires: otherwise one strong source owns the spotlight for weeks
+EXCLUDED_DOMAINS = {"money"}               # owner, 2026-12-16: keep money matters out of the new attention features
 SOURCE_LABEL = {
     "scorecard": "ผลทำนายของตัวเอง", "analysis": "การวิเคราะห์ข้อมูล", "news": "ข่าวที่หลายสำนักรายงานพร้อมกัน",
-    "weather": "สภาพอากาศ", "football": "ฟุตบอล", "money": "ค่าเงิน", "space": "อวกาศ", "history": "วันนี้ในอดีต",
+    "weather": "สภาพอากาศ", "air": "คุณภาพอากาศ (PM2.5)", "rain": "ฝน", "football": "ฟุตบอล", "money": "ค่าเงิน", "space": "อวกาศ", "history": "วันนี้ในอดีต",
     "dream": "ความฝัน", "self-portrait": "ภาพตัวเอง", "frame": "การเทียบพาดหัวข้ามภาษา",
 }
 BRIEF_KIND = {"scorecard": "self-improvement", "analysis": "learned", "news": "world", "weather": "world", "football": "world",
@@ -56,9 +59,10 @@ def _records(memory, category):
 
 
 class Workspace:
-    def __init__(self, memory, now=None):
+    def __init__(self, memory, now=None, provider=None):
         self.memory = memory
         self._now = now
+        self.provider = provider   # optional: only used to let Nimit guess its own next spotlight (brain/self_forecast.py)
 
     def today(self):
         return (self._now or datetime.now(timezone.utc)).date()
@@ -101,6 +105,8 @@ class Workspace:
         try:
             from brain.world_signals import WorldSignals
             for record in WorldSignals(self.memory).rich():
+                if record.get("domain") in EXCLUDED_DOMAINS:
+                    continue
                 bid(record["id"], record.get("domain", "news"), record["text"], [], salience=record.get("magnitude", 0.3),
                     surprise=record.get("surprise", 0.0))
         except Exception:
@@ -133,11 +139,16 @@ class Workspace:
     def recent_winners(self):
         return [r.get("spotlight", {}).get("id") for r in _records(self.memory, CATEGORY)[-NOVELTY_WINDOW:]]
 
+    def recent_winning_sources(self):
+        return [r.get("spotlight", {}).get("source") for r in _records(self.memory, CATEGORY)[-NOVELTY_WINDOW:]]
+
     def score(self, bids):
         recent = set(self.recent_winners())
+        sources = self.recent_winning_sources()
         for b in bids:
             b["novelty"] = 0.0 if b["id"] in recent else 1.0
-            b["score"] = round(W_SALIENCE * b["salience"] + W_SURPRISE * b["surprise"] + W_NOVELTY * b["novelty"], 3)
+            fatigue = min(FATIGUE_CAP, FATIGUE_PER_WIN * sources.count(b["source"]))
+            b["score"] = round(W_SALIENCE * b["salience"] + W_SURPRISE * b["surprise"] + W_NOVELTY * b["novelty"] - fatigue, 3)
         return sorted(bids, key=lambda b: -b["score"])
 
     @staticmethod
@@ -159,6 +170,9 @@ class Workspace:
         if not ranked:
             return {"stage": "no-bids"}
         winner = ranked[0]
+        forecast = self._self_forecast()
+        if forecast:
+            forecast.score_today(winner["source"])
         record = {
             "date": today,
             "spotlight": {k: winner[k] for k in ("id", "source", "text", "links", "score", "salience", "surprise", "novelty")}
@@ -168,7 +182,16 @@ class Workspace:
         }
         self.memory.remember(category=CATEGORY, memory_type="observation", source="workspace", importance=3, tags=["workspace"],
                              content=json.dumps(record, ensure_ascii=False))
+        if forecast:   # tomorrow's guess is made from the history up to and including today's winner
+            forecast.predict({b["source"] for b in ranked})
         return {"stage": "broadcast", "spotlight": record["spotlight"]}
+
+    def _self_forecast(self):
+        try:
+            from brain.self_forecast import SelfForecast
+            return SelfForecast(self.memory, self.provider, now=self._now)
+        except Exception:
+            return None
 
     # -- 3. the broadcast reaches the other parts -----------------------------------------
     def current(self):

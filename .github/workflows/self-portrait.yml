@@ -48,6 +48,8 @@ jobs:
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
         run: |
           python main.py run-self-tests
+          python main.py run-sleep-review
+          python main.py run-projects
           python main.py run-self-portrait
 
       - name: Persist memory changes

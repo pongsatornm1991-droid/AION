@@ -63,6 +63,24 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual("a", self.ws(bids).run_once()["spotlight"]["id"])
         self.assertEqual("b", self.ws(bids, now=D2).run_once()["spotlight"]["id"])
 
+    def test_a_kind_that_keeps_winning_tires_so_other_kinds_get_a_turn(self):
+        strong = [bid(f"a{i}", "analysis", 0.9) for i in range(8)]
+        weaker = bid("w", "weather", 0.7)
+        winners = []
+        for day in range(8):
+            now = datetime(2026, 12, 16 + day, tzinfo=timezone.utc)
+            winners.append(self.ws(strong + [weaker], now=now).run_once()["spotlight"]["source"])
+        self.assertEqual("analysis", winners[0])
+        self.assertIn("weather", winners)          # fatigue let the weaker kind win once the analyses had piled up
+        self.assertLess(winners.count("analysis"), 8)
+
+    def test_money_never_bids(self):
+        put(self.memory, "signals", {"id": "money-2026-12-16", "domain": "money", "text": "บาท", "magnitude": 1.0, "surprise": 1.0, "on": "2026-12-16"})
+        put(self.memory, "signals", {"id": "air-2026-12-16", "domain": "air", "text": "ฝุ่น", "magnitude": 0.3, "surprise": 0.0, "on": "2026-12-16"})
+        sources = {b["source"] for b in Workspace(self.memory, now=D1).bids()}
+        self.assertIn("air", sources)
+        self.assertNotIn("money", sources)
+
     def test_no_bids_broadcasts_nothing(self):
         self.assertEqual("no-bids", self.ws([]).run_once()["stage"])
         self.assertIsNone(self.ws([]).current())

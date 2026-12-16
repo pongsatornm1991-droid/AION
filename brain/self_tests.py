@@ -164,3 +164,18 @@ class SelfTests:
                 else:
                     lines.append(f"ความแม่นของคำทำนาย: ยังไม่มีข้อมูลพอ (มี {r['scored']} จาก {r['needed']} เรื่องที่ตัดสินผลได้)")
         return lines
+
+
+def introspection(memory):
+    """Every measured self-knowledge line (self-tests, guesses about its own attention, workspace ablation) for the portrait and dashboard."""
+    lines = []
+    for load in (lambda: SelfTests(memory, None).summary(),
+                 lambda: __import__("brain.self_forecast", fromlist=["SelfForecast"]).SelfForecast(memory).summary(),
+                 lambda: __import__("brain.ablation", fromlist=["Ablation"]).Ablation(memory, None).summary(),
+                 lambda: __import__("brain.sleep_review", fromlist=["SleepReview"]).SleepReview(memory, None).summary(),
+                 lambda: __import__("brain.projects", fromlist=["Projects"]).Projects(memory, None).summary()):
+        try:
+            lines += load()
+        except Exception:
+            pass
+    return lines

@@ -14,6 +14,21 @@ def days(n, end=TODAY):
 
 
 def fake(url):
+    if "air-quality" in url:
+        hours = []
+        for d in days(15):
+            hours += [f"{d}T{h:02d}:00" for h in range(24)]
+        hours += [f"{TODAY.isoformat()}T{h:02d}:00" for h in range(24)]
+        values = [80.0 if h[:10] >= days(7)[0] and h[:10] < TODAY.isoformat() else 20.0 for h in hours]
+        return {"hourly": {"time": hours, "pm2_5": values}}
+    if "precipitation_sum" in url:
+        out_days, vals = [], []
+        d = date(TODAY.year - 8, 1, 1)
+        while d <= TODAY - timedelta(days=6):
+            out_days.append(d.isoformat())
+            vals.append(5.0 if d.year == TODAY.year else 2.0)
+            d += timedelta(days=1)
+        return {"daily": {"time": out_days, "precipitation_sum": vals}}
     if "forecast?" in url:
         recent = days(8)
         return {"daily": {"time": recent, "temperature_2m_mean": [30.0] * 8}}
@@ -66,6 +81,29 @@ class WorldSignalsTests(unittest.TestCase):
 
     def signals(self, fetch=fake):
         return WorldSignals(self.memory, fetch=fetch, today=TODAY)
+
+    def test_air_quality_counts_days_over_the_thai_and_who_limits(self):
+        ident, text = self.signals().air()
+        self.assertEqual("air-2026-12-15", ident)
+        self.assertIn("เกินเกณฑ์ไทย", text)
+        self.assertIn("37.5", text)
+        self.assertIn("Open-Meteo/CAMS ไม่ใช่เครื่องวัดภาคพื้นดิน", text)
+        self.assertIn("เกินเกณฑ์ WHO", text)
+
+    def test_rain_compares_thirty_days_with_the_same_days_of_earlier_years(self):
+        ident, text = self.signals().rain()
+        self.assertEqual("rain-2026-12-15", ident)
+        self.assertIn("150 มม. (ปกติช่วงเดียวกัน 60 มม.)", text)
+        self.assertIn("ไม่ใช่หลักฐานของแนวโน้มระยะยาว", text)
+
+    def test_air_and_rain_are_skipped_quietly_when_the_source_fails(self):
+        def broken(url):
+            if "air-quality" in url or "precipitation_sum" in url:
+                raise OSError("down")
+            return fake(url)
+        signals = self.signals(broken)
+        self.assertIsNone(signals.air())
+        self.assertIsNone(signals.rain())
 
     def test_weather_reports_the_anomaly_for_every_city(self):
         ident, text = self.signals().weather()
@@ -130,9 +168,9 @@ class WorldSignalsTests(unittest.TestCase):
 
     def test_refresh_stores_once_per_day_and_survives_a_dead_source(self):
         signals = self.signals()
-        self.assertEqual(5, signals.refresh()["stored"])
+        self.assertEqual(7, signals.refresh()["stored"])
         self.assertEqual(0, signals.refresh()["stored"])
-        self.assertEqual(5, len(signals.findings()))
+        self.assertEqual(7, len(signals.findings()))
 
         def broken(url):
             if "frankfurter" in url:
@@ -142,7 +180,7 @@ class WorldSignalsTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, other_dir, True)
         other = MemoryEngine(root=other_dir)
         report = WorldSignals(other, fetch=broken, today=TODAY).refresh()
-        self.assertEqual(4, report["stored"])
+        self.assertEqual(6, report["stored"])
         self.assertEqual(1, len(report["failed"]))
 
     def test_stale_findings_are_not_offered(self):

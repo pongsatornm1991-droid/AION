@@ -20,6 +20,16 @@ class ContentExpansionPlannerTests(unittest.TestCase):
             ],
         }
 
+    def test_a_generated_follow_up_question_is_never_wrapped_in_another_generic_question(self):
+        brief = self._brief()
+        brief["topic"] = "Where could someone notice or test the idea behind: Why did people begin using money?"
+        angles = ContentExpansionPlanner._follow_up_angles(brief, "human-history-money")
+        self.assertEqual({"specific-follow-up"}, {a["angle_type"] for a in angles})
+        for angle in angles:
+            self.assertNotIn("idea behind: Where could someone notice", angle["question"])
+        plain = ContentExpansionPlanner._follow_up_angles(self._brief(), "human-history-money")
+        self.assertIn("everyday-test", {a["angle_type"] for a in plain})
+
     def test_preserves_distinct_follow_up_angles_without_promoting_them(self):
         with tempfile.TemporaryDirectory() as root:
             memory = MemoryEngine(root)

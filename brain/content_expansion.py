@@ -97,6 +97,13 @@ class ContentExpansionPlanner:
         return next((tag for tag in tags if tag in ContentExpansionPlanner.FAMILY_ANGLES), None)
 
     @classmethod
+    def _is_generated_question(cls, topic):
+        """True when the topic is one of the generic follow-up questions this planner itself wrote."""
+        text = str(topic or "").strip().lower()
+        prefixes = [template.split("{topic}")[0].strip().lower() for _, template, _ in cls.GENERIC_CREATOR_ANGLES]
+        return any(p and text.startswith(p) for p in prefixes)
+
+    @classmethod
     def _follow_up_angles(cls, brief, family):
         """Return a small, varied Creator mini-series for one source package.
 
@@ -106,6 +113,10 @@ class ContentExpansionPlanner:
         limited to one episode just because it lacks a hand-written family.
         """
         topic = str(brief.get("topic") or "this question").strip()
+        # A topic that is already one of our own generic follow-up questions must not be wrapped again
+        # ("Where could someone notice ...: Where could someone notice ..."): the parent's series already covers
+        # these three lenses, so a generated follow-up gets only its hand-written family angles.
+        is_generated = cls._is_generated_question(topic)
         angles = []
         for index, (question, visual) in enumerate(cls.FAMILY_ANGLES.get(family, ())):
             angles.append({
@@ -116,7 +127,7 @@ class ContentExpansionPlanner:
                 "status": "needs-independent-evidence",
             })
 
-        for angle_type, question_template, visual in cls.GENERIC_CREATOR_ANGLES:
+        for angle_type, question_template, visual in ([] if is_generated else cls.GENERIC_CREATOR_ANGLES):
             question = question_template.format(topic=topic)
             if question.lower() in {item["question"].lower() for item in angles}:
                 continue

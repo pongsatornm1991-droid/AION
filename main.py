@@ -2735,6 +2735,45 @@ def run_apply_code_proposal(args):
     print("Applied to: " + ", ".join(written))
 
 
+def run_sleep_review(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.sleep_review import SleepReview
+
+    report = SleepReview(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION SLEEP REVIEW")
+    print({k: v for k, v in report.items() if k != "conflicts"})
+    for conflict in report.get("conflicts", []):
+        print(f"- {conflict['a']} <> {conflict['b']}: {conflict['why']}")
+    if report["stage"] in {"draft-failed", "safety-gate"}:
+        print(f"::warning title=sleep-review::{report['stage']} {report.get('error') or ''}"[:300])
+
+
+def run_projects(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.projects import Projects
+
+    report = Projects(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION PROJECTS")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+    if report["stage"] in {"draft-failed", "safety-gate"}:
+        print(f"::warning title=projects::{report['stage']} {report.get('error') or ''}"[:300])
+
+
+def run_ablation(args):
+    load_dotenv()
+    from brain.ablation import Ablation
+
+    ablation = Ablation(Thinker().memory, build_provider())
+    report = ablation.run_once()
+    print("\nAION ABLATION")
+    print(f"Stage: {report['stage']}")
+    for line in ablation.summary():
+        print(line)
+
+
 def run_self_tests(args):
     load_dotenv()
     from brain.self_tests import SelfTests
@@ -2754,7 +2793,11 @@ def run_workspace(args):
     load_dotenv()
     from brain.workspace import Workspace
 
-    report = Workspace(Thinker().memory).run_once()
+    try:
+        provider = build_provider()
+    except Exception:
+        provider = None
+    report = Workspace(Thinker().memory, provider=provider).run_once()
     print("\nAION WORKSPACE")
     print(f"Stage: {report['stage']}")
     spotlight = report.get("spotlight")
@@ -4193,6 +4236,18 @@ def build_parser():
     )
     apply_code.add_argument("--file", required=True)
     subparsers.add_parser(
+        "run-sleep-review",
+        help="Weekly: find beliefs that cannot all be true (read-only, never revises a belief).",
+    )
+    subparsers.add_parser(
+        "run-projects",
+        help="Weekly: write the next chapter of Nimit's current multi-week project (never publishes).",
+    )
+    subparsers.add_parser(
+        "run-ablation",
+        help="Measure whether the day's workspace spotlight really reaches Nimit's writing (never publishes).",
+    )
+    subparsers.add_parser(
         "run-self-tests",
         help="Score Nimit's forecast calibration and a confidence quiz against World Bank values (never publishes).",
     )
@@ -4561,6 +4616,18 @@ def main():
 
     if args.command == "apply-code-proposal":
         run_apply_code_proposal(args)
+        return
+
+    if args.command == "run-sleep-review":
+        run_sleep_review(args)
+        return
+
+    if args.command == "run-projects":
+        run_projects(args)
+        return
+
+    if args.command == "run-ablation":
+        run_ablation(args)
         return
 
     if args.command == "run-self-tests":

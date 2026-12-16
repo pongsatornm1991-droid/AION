@@ -26,6 +26,15 @@ from datetime import date, datetime, timedelta, timezone
 CATEGORY = "signals"
 CITIES = (("กรุงเทพฯ", 13.75, 100.5), ("เชียงใหม่", 18.79, 98.98), ("โตเกียว", 35.68, 139.69), ("ลอนดอน", 51.51, -0.13),
           ("ซิดนีย์", -33.87, 151.21), ("ไนโรบี", -1.29, 36.82))
+THAI_CITIES = (("กรุงเทพฯ", 13.75, 100.5), ("เชียงใหม่", 18.79, 98.98), ("ขอนแก่น", 16.44, 102.83), ("หาดใหญ่", 7.01, 100.47), ("ระยอง", 12.68, 101.28))
+AIR_QUALITY = ("https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}"
+               "&hourly=pm2_5&past_days=14&forecast_days=1&timezone=Asia%2FBangkok")
+OPEN_METEO_RAIN = ("https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lon}"
+                   "&start_date={start}&end_date={end}&daily=precipitation_sum&timezone=Asia%2FBangkok")
+PM25_THAI_24H = 37.5   # Thai national 24-hour PM2.5 standard since 2023 (ug/m3)
+PM25_WHO_24H = 15.0    # WHO 2021 guideline
+RAIN_WINDOW = 30
+ARCHIVE_LAG_DAYS = 6
 MAN_UTD = "360"
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams/{team}/schedule"
 ESPN_TABLE = "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings"
@@ -108,6 +117,80 @@ class WorldSignals:
         self.magnitude["weather"] = min(1.0, abs(top[3]) / 5)
         self.surprise["weather"] = min(1.0, abs(top[3]) / max(0.5, top[7]) / 3)
         return (f"weather-{today.isoformat()}", text)
+
+    # -- Thai air quality and rain ---------------------------------------------------------
+    def air(self):
+        today = self.today()
+        rows = []
+        for name, lat, lon in THAI_CITIES:
+            try:
+                hourly = self.fetch(AIR_QUALITY.format(lat=lat, lon=lon))["hourly"]
+            except Exception:
+                continue
+            by_day = {}
+            for stamp, value in zip(hourly["time"], hourly["pm2_5"]):
+                if isinstance(value, (int, float)) and stamp[:10] < today.isoformat():
+                    by_day.setdefault(stamp[:10], []).append(value)
+            means = [(d, sum(v) / len(v)) for d, v in sorted(by_day.items()) if len(v) >= 18]
+            if len(means) < 10:
+                continue
+            last7, prev = [m for _, m in means[-7:]], [m for _, m in means[:-7]]
+            rows.append({"name": name, "mean": sum(last7) / len(last7), "worst": max(last7), "over_thai": sum(1 for v in last7 if v > PM25_THAI_24H),
+                         "over_who": sum(1 for v in last7 if v > PM25_WHO_24H), "prev": sum(prev) / len(prev), "spread": statistics.pstdev(prev),
+                         "from": means[-7][0], "to": means[-1][0]})
+        if not rows:
+            return None
+        rows.sort(key=lambda r: -r["mean"])
+        worst = rows[0]
+        lines = "; ".join(f"{r['name']} เฉลี่ย {r['mean']:.0f} µg/m³ (เกินเกณฑ์ไทย {r['over_thai']}/7 วัน, เกินเกณฑ์ WHO {r['over_who']}/7 วัน)" for r in rows)
+        trend = worst["mean"] - worst["prev"]
+        text = (f"คุณภาพอากาศ (PM2.5 เฉลี่ยรายวัน {worst['from']} ถึง {worst['to']}, แบบจำลอง Open-Meteo/CAMS ไม่ใช่เครื่องวัดภาคพื้นดิน): {lines}. "
+                f"เกณฑ์ไทย {PM25_THAI_24H:g} และ WHO {PM25_WHO_24H:g} µg/m³ ต่อ 24 ชั่วโมง. แย่ที่สุดคือ{worst['name']} "
+                f"ต่างจากช่วงก่อนหน้า {trend:+.0f} µg/m³ ตัวเลขคำนวณโดยโค้ด")
+        self.magnitude["air"] = min(1.0, worst["mean"] / 75)
+        self.surprise["air"] = min(1.0, abs(trend) / max(8.0, worst["spread"]) / 2)
+        return (f"air-{today.isoformat()}", text)
+
+    def rain(self):
+        today = self.today()
+        end = today - timedelta(days=ARCHIVE_LAG_DAYS)
+        start = end - timedelta(days=RAIN_WINDOW - 1)
+        rows = []
+        for name, lat, lon in THAI_CITIES:
+            try:
+                daily = self.fetch(OPEN_METEO_RAIN.format(lat=lat, lon=lon, start=f"{today.year - YEARS_BACK}-01-01", end=end.isoformat()))["daily"]
+            except Exception:
+                continue
+            by_day = dict(zip(daily["time"], daily["precipitation_sum"]))
+            window = [(start + timedelta(days=i)) for i in range(RAIN_WINDOW)]
+            here = [by_day.get(d.isoformat()) for d in window]
+            if sum(v is not None for v in here) < RAIN_WINDOW - 2:
+                continue
+            totals = []
+            for back in range(1, YEARS_BACK + 1):
+                same = []
+                for d in window:
+                    try:
+                        same.append(by_day.get(d.replace(year=d.year - back).isoformat()))
+                    except ValueError:      # 29 February
+                        same.append(None)
+                if sum(v is not None for v in same) >= RAIN_WINDOW - 2:
+                    totals.append(sum(v for v in same if v is not None))
+            if len(totals) < 5:
+                continue
+            total, usual = sum(v for v in here if v is not None), sum(totals) / len(totals)
+            rows.append({"name": name, "total": total, "usual": usual, "spread": statistics.pstdev(totals), "years": len(totals)})
+        if not rows:
+            return None
+        rows.sort(key=lambda r: -abs(r["total"] - r["usual"]) / max(20.0, r["usual"]))
+        top = rows[0]
+        lines = "; ".join(f"{r['name']} {r['total']:.0f} มม. (ปกติช่วงเดียวกัน {r['usual']:.0f} มม.)" for r in rows)
+        text = (f"ฝนสะสม {RAIN_WINDOW} วัน ({start.isoformat()} ถึง {end.isoformat()}) เทียบกับช่วงเดียวกันของ {top['years']} ปีก่อนหน้า (Open-Meteo): {lines}. "
+                f"ผิดปกติที่สุดคือ{top['name']} ตัวเลขคำนวณโดยโค้ด ฝนหนึ่งเดือนไม่ใช่หลักฐานของแนวโน้มระยะยาว")
+        deviation = abs(top["total"] - top["usual"])
+        self.magnitude["rain"] = min(1.0, deviation / max(20.0, top["usual"]))
+        self.surprise["rain"] = min(1.0, deviation / max(15.0, top["spread"]) / 3)
+        return (f"rain-{today.isoformat()}", text)
 
     # -- football --------------------------------------------------------------------
     def football(self):
@@ -263,7 +346,7 @@ class WorldSignals:
     def refresh(self):
         have = {r.get("id") for r in self._records()}
         stored, failed = 0, []
-        for name in ("weather", "football", "money", "space", "history"):
+        for name in ("weather", "air", "rain", "football", "money", "space", "history"):
             try:
                 found = getattr(self, name)()
             except Exception as exc:

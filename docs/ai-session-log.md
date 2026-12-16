@@ -13,6 +13,29 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-16 — Claude Code — self-forecast, workspace ablation, sleep review, multi-week projects, Thai air/rain, nested-question fix
+
+Owner: "do all of it, do not touch money". Money is kept out of everything new (workspace skips the `money` signal, projects never
+pick it); the existing baht-moves signal and its tests are untouched, flagged to the owner to decide.
+- `brain/content_expansion.py`: a topic that is already one of the planner's own generic follow-up questions is no longer wrapped
+  again ("Where could someone notice ...: Where could someone notice ...") -- generated follow-ups get only hand-written family angles.
+- `brain/self_forecast.py`: each broadcast, Nimit guesses which KIND of signal wins tomorrow (+confidence); scored next day against
+  chance and "same as yesterday"; reported after 5 scored days (`stats()`, `summary()`).
+- `brain/ablation.py` (`run-ablation`, in world-signals.yml): uptake (does each day's brief echo that day's spotlight more than
+  yesterday's? needs the brief text, now stored in the `thought_briefs` memory record) and a with/without-spotlight ablation. First
+  live: 47% of the spotlight's distinctive words appear with it, 0% without. Limit: trivially expected from prompting; it guards
+  against the broadcast silently not reaching generation.
+- `brain/workspace.py`: source fatigue (0.06 per recent win of the same kind, cap 0.3) after live data showed analyses winning daily.
+- `brain/sleep_review.py` (`run-sleep-review`, weekly): finds exact duplicate beliefs in code, asks for contradicting pairs, code
+  validates, claim-safety gated. READ-ONLY: never revises or retracts a belief.
+- `brain/projects.py` (`run-projects`, weekly): follows one subject (air/rain/weather/space/football; never money) for 6 weekly
+  chapters then closes it; code chooses subject/timing, model only words the chapter; claim-safety gated.
+- `brain/world_signals.py`: Thai `air` (PM2.5 vs Thai 37.5 and WHO 15 ug/m3, Open-Meteo/CAMS model, 5 cities) and `rain`
+  (30-day total vs same days of 8 prior years) signals.
+- `brain/self_tests.py introspection(memory)` joins all measured self-knowledge for the portrait and dashboard.
+NOT done: idea 7 (A/B on own posts) needs Facebook insights read access -- a token-scope decision for the owner.
+Commits: see `git log`.
+
 ## 2026-12-16 — Claude Code — surprise as a general signal; self-test battery (does Nimit know what it knows?)
 
 Steps 2 and 3 of the measurable-features plan. Surprise: weather = anomaly as a z-score against 8 years' spread, football =

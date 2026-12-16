@@ -62,7 +62,7 @@ def collect(memory, prs=None, now=None):
     return {
         "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
-        "self_tests": _safe(lambda: __import__("brain.self_tests", fromlist=["SelfTests"]).SelfTests(memory, None).summary(), []),
+        "self_tests": _safe(lambda: __import__("brain.self_tests", fromlist=["x"]).introspection(memory), []),
         "spotlight": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).current(), None),
         "attention": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).attention_counts(), {}),
         "beliefs": [{"text": b.get("statement"), "confidence": b.get("confidence")}
