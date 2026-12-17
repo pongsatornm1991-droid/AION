@@ -233,36 +233,88 @@ async def _stream(text, voice, path):
     return words
 
 
-def synth_beat(text, voice, path, attempts=5):
-    """Write the mp3 and return word timings [{text,start,end}] ([] if unavailable).
-
-    edge-tts' websocket is flaky, so retry patiently like tools/voice.py does; if the
-    streaming call keeps failing fall back to tools.voice.synthesize_thai_voice.
-    """
+def _edge_beat(text, voice, path, attempts):
+    """edge-tts with word timings. Raises the last error when every attempt fails (e.g. Microsoft refusing a datacenter IP)."""
     last = None
     for attempt in range(attempts):
         try:
             words = asyncio.run(_stream(text, voice, path))
             if Path(path).stat().st_size > 0:
                 return words
+            last = RuntimeError("edge-tts wrote an empty file")
         except Exception as exc:  # noqa: BLE001 - network flakiness, retried
             last = exc
+        if attempt < attempts - 1:
             time.sleep(3 * (attempt + 1))
-    print(f"edge-tts streaming failed ({type(last).__name__}: {last}); trying tools.voice", file=sys.stderr)
+    raise last
+
+
+def _gtts_beat(text, path):
+    """Google Translate's Thai voice: no account, works from datacenter IPs, no word timings ([] -> proportional timings)."""
+    from gtts import gTTS
+
+    gTTS(str(text), lang="th").save(str(path))
+    if Path(path).stat().st_size == 0:
+        raise RuntimeError("gTTS wrote an empty file")
+    return []
+
+
+GTTS_TARGET_SECONDS = 72.0   # gTTS speaks ~1.5x slower than edge-tts; a clip must stay under 90 s including the 0.6 s tails
+GTTS_MAX_TEMPO = 1.6
+
+
+def _speed_up(path, factor):
+    """Re-encode `path` faster by `factor` (pitch is kept) with the bundled ffmpeg."""
+    tmp = Path(str(path) + ".fast.mp3")
+    result = subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(path), "-filter:a", f"atempo={factor:.3f}", str(tmp)],
+                            capture_output=True, text=True, timeout=120)
+    if result.returncode != 0 or not tmp.exists() or tmp.stat().st_size == 0:
+        raise RuntimeError(f"could not speed up {path}: {result.stderr[-200:]}")
+    tmp.replace(path)
+
+
+def synth_beat(text, voice, path, attempts=3, engine=None):
+    """Write the mp3 and return word timings [{text,start,end}] ([] if unavailable).
+
+    edge-tts first (best Thai voice, with word timings). The GitHub-hosted runner's IP is refused by
+    Microsoft's service often enough that the first scheduled renders all crashed here (2026-12-16), so when
+    edge-tts keeps failing the beat falls back to gTTS. `synth_beat.last_engine` says which voice made it;
+    pass engine="gtts" to force the fallback voice (prepare_audio does, so one clip never mixes two voices).
+    """
+    last = None
+    if engine != "gtts":
+        try:
+            words = _edge_beat(text, voice, path, attempts)
+            synth_beat.last_engine = "edge"
+            return words
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+            print(f"edge-tts failed ({type(exc).__name__}: {str(exc)[:200]}); falling back to gTTS", file=sys.stderr)
+    try:
+        words = _gtts_beat(text, path)
+        synth_beat.last_engine = "gtts"
+        return words
+    except Exception as exc:  # noqa: BLE001
+        print(f"gTTS failed too ({type(exc).__name__}: {str(exc)[:200]}); trying tools.voice", file=sys.stderr)
+        last = last or exc
     sys.path.insert(0, str(ROOT))
     from tools import voice as voice_tools
 
     previous = os.environ.get("THAI_VOICE")
     os.environ["THAI_VOICE"] = voice
     try:
-        if not voice_tools.synthesize_thai_voice(text, str(path)):
-            raise RuntimeError("narration synthesis failed")
+        if not voice_tools.synthesize_thai_voice(text, str(path), attempts=2):
+            raise RuntimeError(f"narration synthesis failed (edge-tts: {type(last).__name__}: {str(last)[:160]})")
     finally:
         if previous is None:
             os.environ.pop("THAI_VOICE", None)
         else:
             os.environ["THAI_VOICE"] = previous
+    synth_beat.last_engine = "edge"
     return []
+
+
+synth_beat.last_engine = None
 
 
 def prepare_audio(brief, work_dir, fresh=False, synth=synth_beat, measure=audio_seconds):
@@ -270,7 +322,7 @@ def prepare_audio(brief, work_dir, fresh=False, synth=synth_beat, measure=audio_
     work_dir = Path(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
     voice = brief.get("voice") or DEFAULT_VOICE
-    infos = []
+    infos, engines = [], []
     for index, beat in enumerate(brief["beats"]):
         mp3 = work_dir / f"beat{index}.mp3"
         meta = work_dir / f"beat{index}.words.json"
@@ -282,11 +334,30 @@ def prepare_audio(brief, work_dir, fresh=False, synth=synth_beat, measure=audio_
                 words = cached["words"]
         if words is None:
             words = synth(beat["narration"], voice, mp3)
+            engines.append(getattr(synth, "last_engine", None))
             meta.write_text(json.dumps({"key": key, "words": words}, ensure_ascii=False), encoding="utf-8")
         seconds = measure(mp3)
         if not words:
             words = proportional_words(beat["narration"], seconds)
         infos.append({"seconds": seconds, "words": words, "path": mp3})
+    if synth is synth_beat and "gtts" in engines and "edge" in engines:
+        # one clip must not switch voice halfway: redo every beat in the fallback voice
+        for index, beat in enumerate(brief["beats"]):
+            mp3 = work_dir / f"beat{index}.mp3"
+            words = synth_beat(beat["narration"], voice, mp3, engine="gtts")
+            (work_dir / f"beat{index}.words.json").write_text(json.dumps({"key": {"voice": voice, "text": beat["narration"]}, "words": words}, ensure_ascii=False), encoding="utf-8")
+            seconds = measure(mp3)
+            infos[index] = {"seconds": seconds, "words": words or proportional_words(beat["narration"], seconds), "path": mp3}
+    if synth is synth_beat and engines and set(engines) <= {"gtts"}:
+        total = sum(i["seconds"] for i in infos)
+        if total > GTTS_TARGET_SECONDS:
+            factor = min(GTTS_MAX_TEMPO, total / GTTS_TARGET_SECONDS)
+            for index, info in enumerate(infos):
+                _speed_up(info["path"], factor)
+                seconds = measure(info["path"])
+                (work_dir / f"beat{index}.words.json").write_text(
+                    json.dumps({"key": {"voice": voice, "text": brief["beats"][index]["narration"]}, "words": []}, ensure_ascii=False), encoding="utf-8")
+                infos[index] = {"seconds": seconds, "words": proportional_words(brief["beats"][index]["narration"], seconds), "path": info["path"]}
     return infos
 
 

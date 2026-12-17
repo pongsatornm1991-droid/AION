@@ -13,6 +13,21 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-17 — Claude Code — daily clip never rendered on GitHub: edge-tts refused on the runner; gTTS fallback
+
+Found while checking Actions: every scheduled workflow now runs, but `render-claude-clip` crashed twice on the first real brief (attempts
+file: `crashes: 2`; a 3rd crash would have rejected the brief for good) and `claude-clip-daily` therefore had nothing to post -- no clip has
+reached Instagram/Facebook yet. Cause (from the annotation, the full log needs a login): `prepare_audio` -> `synth_beat` raised after edge-tts
+failed every attempt; edge-tts works from this PC, so the GitHub runner's IP is being refused (my inference -- the exact error text was
+truncated at the START of the traceback, which is also fixed: crash reasons now keep the last 280 chars).
+Fix (`tools/render_ink_clip.py`): edge-tts (3 attempts) -> gTTS (Google Translate Thai voice, free, `gTTS==2.5.4` in requirements) ->
+`tools.voice`. A clip never mixes voices (if any beat falls back, all beats are redone in the fallback voice). gTTS speaks ~1.5x slower, which
+broke the 90 s limit (98 s for the 12-16 brief), so the narration is sped up adaptively (ffmpeg atempo, target 72 s, max 1.6x): verified on
+the real brief -> 72 s audio, ~76 s clip. Word-by-word subtitle timing is proportional for gTTS (no timings from that service).
+Crash counter of the pending 12-15 brief reset to 0. NOT verified: the full render on the runner (Chrome/fonts/Remotion are untested there
+beyond this audio step) -- check the next "AION - render daily clip" run and whether `content/claude_clips/ready/` gets an mp4.
+Commits: see `git log`.
+
 ## 2026-12-16 — Claude Code — Nimit is a die-hard Manchester United fan
 
 Owner: "make it a die-hard Manchester United fan".

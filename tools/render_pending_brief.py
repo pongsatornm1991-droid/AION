@@ -84,7 +84,7 @@ def main(root=None, renderer=render, notify=_notify):
                 shutil.copy2(Path(tmp) / f"{clip_id}{suffix}", ready / f"{clip_id}{suffix}")
             reasons = ClaudeClipPublisher(root).problems(clip_id)
         except Exception as exc:
-            reasons = [f"render failed: {str(exc)[:300]}"]
+            reasons = [f"render failed: ...{str(exc)[-280:]}"]   # the END of the error is the cause; the start is only the traceback
             attempts = root / CLIPS / "attempts"
             attempts.mkdir(parents=True, exist_ok=True)
             counter = attempts / f"{clip_id}.json"

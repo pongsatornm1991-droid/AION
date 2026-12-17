@@ -158,6 +158,83 @@ class PrepareAudioTests(unittest.TestCase):
             infos = r.prepare_audio(_brief(), tmp, synth=synth, measure=lambda p: 4.0)
             self.assertTrue(infos[0]["words"])
 
+    def test_when_edge_tts_is_refused_the_beat_falls_back_to_gtts(self):
+        from unittest import mock
+
+        def gtts_ok(text, path):
+            Path(path).write_bytes(b"mp3")
+            return []
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(r, "_edge_beat", side_effect=RuntimeError("403 refused")) as edge, \
+                mock.patch.object(r, "_gtts_beat", side_effect=gtts_ok) as gtts, mock.patch.object(r.time, "sleep"):
+            words = r.synth_beat("สวัสดี", "th-TH-NiwatNeural", Path(tmp) / "a.mp3")
+        self.assertEqual([], words)
+        self.assertEqual("gtts", r.synth_beat.last_engine)
+        self.assertEqual(1, edge.call_count)
+        self.assertEqual(1, gtts.call_count)
+
+    def test_edge_tts_stays_first_choice_when_it_works(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(r, "_edge_beat", return_value=[{"text": "ก", "start": 0.0, "end": 0.2}]), \
+                mock.patch.object(r, "_gtts_beat") as gtts:
+            words = r.synth_beat("สวัสดี", "th-TH-NiwatNeural", Path(tmp) / "a.mp3")
+        self.assertTrue(words)
+        self.assertEqual("edge", r.synth_beat.last_engine)
+        gtts.assert_not_called()
+
+    def test_a_clip_never_mixes_two_voices(self):
+        from unittest import mock
+
+        results = iter([("edge", [{"text": "ก", "start": 0.0, "end": 0.3}]), ("gtts", [])])
+        forced = []
+
+        def fake(text, voice, path, engine=None):
+            Path(path).write_bytes(b"mp3")
+            if engine == "gtts":
+                forced.append(text)
+                r.synth_beat.last_engine = "gtts"
+                return []
+            kind, words = next(results)
+            r.synth_beat.last_engine = kind
+            return words
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(r, "synth_beat", fake):
+            r.synth_beat.last_engine = None
+            infos = r.prepare_audio(_brief(), tmp, synth=r.synth_beat, measure=lambda p: 3.0)
+        self.assertEqual(2, len(forced))                       # beat 1 was edge, beat 2 fell back -> both redone in the fallback voice
+        self.assertTrue(all(i["words"] for i in infos))        # proportional timings fill in for the missing ones
+
+    def test_slow_fallback_narration_is_sped_up_to_fit_the_clip_limit(self):
+        from unittest import mock
+
+        def fake(text, voice, path, engine=None):
+            Path(path).write_bytes(b"mp3")
+            r.synth_beat.last_engine = "gtts"
+            return []
+
+        sped = []
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(r, "synth_beat", fake), \
+                mock.patch.object(r, "_speed_up", side_effect=lambda path, factor: sped.append(round(factor, 2))):
+            r.synth_beat.last_engine = None
+            r.prepare_audio(_brief(), tmp, synth=r.synth_beat, measure=lambda p: 54.0)   # 2 beats x 54 s = 108 s > 72 s target
+        self.assertEqual([1.5, 1.5], sped)                                               # 108 / 72
+
+    def test_fast_enough_narration_is_left_alone(self):
+        from unittest import mock
+
+        def fake(text, voice, path, engine=None):
+            Path(path).write_bytes(b"mp3")
+            r.synth_beat.last_engine = "gtts"
+            return []
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(r, "synth_beat", fake), mock.patch.object(r, "_speed_up") as fast:
+            r.synth_beat.last_engine = None
+            r.prepare_audio(_brief(), tmp, synth=r.synth_beat, measure=lambda p: 20.0)
+        fast.assert_not_called()
+
     def test_default_out_is_never_the_ready_folder(self):
         self.assertNotIn("ready", r.default_out_dir().parts)
 
