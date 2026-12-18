@@ -49,6 +49,7 @@ jobs:
         run: |
           python main.py run-world-signals
           python main.py run-data-analyst
+          python main.py run-interests
           python main.py run-workspace
           python main.py run-ablation
 

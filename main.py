@@ -2787,6 +2787,22 @@ def run_projects(args):
         print(f"::warning title=projects::{report['stage']} {report.get('error') or ''}"[:300])
 
 
+def run_interests(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.interests import Interests
+
+    interests = Interests(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
+    report = interests.run_once()
+    print("\nAION INTERESTS")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+    for line in interests.summary():
+        print(line)
+    if report["stage"] in {"draft-failed", "safety-gate", "search-failed"}:
+        print(f"::warning title=interests::{report['stage']} {report.get('error') or ''}"[:300])
+
+
 def run_ablation(args):
     load_dotenv()
     from brain.ablation import Ablation
@@ -4274,6 +4290,10 @@ def build_parser():
         help="Weekly: write the next chapter of Nimit's current multi-week project (never publishes).",
     )
     subparsers.add_parser(
+        "run-interests",
+        help="Daily: Nimit picks a subject it wants to follow, reads about it (Wikipedia) and keeps what it learned.",
+    )
+    subparsers.add_parser(
         "run-ablation",
         help="Measure whether the day's workspace spotlight really reaches Nimit's writing (never publishes).",
     )
@@ -4660,6 +4680,10 @@ def main():
 
     if args.command == "run-projects":
         run_projects(args)
+        return
+
+    if args.command == "run-interests":
+        run_interests(args)
         return
 
     if args.command == "run-ablation":

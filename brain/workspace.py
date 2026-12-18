@@ -33,9 +33,10 @@ SOURCE_LABEL = {
     "scorecard": "ผลทำนายของตัวเอง", "analysis": "การวิเคราะห์ข้อมูล", "news": "ข่าวที่หลายสำนักรายงานพร้อมกัน",
     "weather": "สภาพอากาศ", "air": "คุณภาพอากาศ (PM2.5)", "rain": "ฝน", "football": "ฟุตบอล", "money": "ค่าเงิน", "space": "อวกาศ", "history": "วันนี้ในอดีต",
     "dream": "ความฝัน", "sleep-review": "การทบทวนความเชื่อ", "project": "โปรเจกต์หลายสัปดาห์", "self-test": "ผลทดสอบตัวเอง", "self-portrait": "ภาพตัวเอง", "frame": "การเทียบพาดหัวข้ามภาษา",
+    "interest": "เรื่องที่นิมิตเลือกตามอ่านเอง",
 }
 BRIEF_KIND = {"scorecard": "self-improvement", "analysis": "learned", "news": "world", "weather": "world", "football": "world",
-              "money": "world", "space": "world", "history": "world", "dream": "belief", "sleep-review": "belief", "project": "world", "self-test": "self-improvement", "self-portrait": "belief", "frame": "world"}
+              "money": "world", "space": "world", "history": "world", "dream": "belief", "sleep-review": "belief", "project": "world", "self-test": "self-improvement", "self-portrait": "belief", "frame": "world", "interest": "learned"}
 
 
 def _clamp(value):
@@ -129,6 +130,12 @@ class Workspace:
             latest = SelfTests(self.memory, None).latest()
             if lines and latest:
                 bid(f"self-tests-{latest['date']}", "self-test", "ผลทดสอบตัวเองของนิมิต: " + " ".join(lines), salience=0.45)
+        except Exception:
+            pass
+        try:
+            from brain.interests import Interests
+            for ident, text, links in Interests(self.memory, None).untold(limit=1):
+                bid(ident, "interest", text, links, salience=0.5)
         except Exception:
             pass
         try:

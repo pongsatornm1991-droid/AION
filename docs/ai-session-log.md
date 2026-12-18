@@ -13,6 +13,27 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-18 — Claude Code — the daily clip is Nimit's dream; Nimit picks and follows its own interests
+
+Owner: "I'd rather the clip be Nimit's dream, not a retelling of what was already posted" (agreed) and "let Nimit look up whatever it likes
+and is interested in, by itself".
+1. Clip = dream (`brain/thought_brief.py`): `pick()` now takes the latest unused `dream-*` item first, then Nimit's own tensions /
+   unsure items / interests, and only then the old rotation; the day's workspace spotlight is excluded from clips altogether (Facebook
+   analyses already cover it). Dream clips get "ฝันของนิมิต: " in the title and a prompt that paints dream scenes (one thing turning into
+   another) and ends on the dream's "what if". Still metaphor only: no claim Nimit sleeps or feels (claim-safety gate unchanged).
+   Side effect: `run-ablation`'s uptake metric measured the spotlight reaching the BRIEF text; the spotlight no longer feeds clips, so that
+   number will fall to ~0 by design (the with/without-spotlight generation test is unaffected). Already-rendered clips (12-16, 12-17) stay.
+2. Interests (`brain/interests.py`, `run-interests`, step in `world-signals.yml` before the workspace): once a day Nimit is shown its
+   beliefs, open questions, attention counts, latest dream and what it already follows, and picks ONE subject (new or continuing). CODE
+   then searches Wikipedia (free, read-only; the query is only the topic text), refuses thin/missing pages, and the model may write only
+   from that extract; claim-safety gated; one `interests` record per day {topic, why, url, learned, surprising, question, continues}.
+   "Interest" is operational (a subject it chose and returns to; days counted), never a claim of feeling. Prompt forbids living private
+   people, medical/money advice, partisan politics, adult/violent content, rumours; URLs in a choice are rejected. Feeds: workspace bids
+   (source "interest"), night-dream material, clip pool. No spending, no keys. Live check on a scratch copy: picked octopus colour change,
+   read Wikipedia "Mimic octopus", wrote a grounded Thai note.
+Tests: tests/test_interests.py (17). Not verified: how it behaves over weeks (does it get stuck on one topic? the standing-interest count
+is shown to it, nothing forces variety yet).
+
 ## 2026-12-17 — Claude Code — daily clip never rendered on GitHub: edge-tts refused on the runner; gTTS fallback
 
 Found while checking Actions: every scheduled workflow now runs, but `render-claude-clip` crashed twice on the first real brief (attempts

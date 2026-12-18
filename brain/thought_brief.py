@@ -285,6 +285,12 @@ class ThoughtBrief:
                 add(kind, ident, text, links, limit=1400)
         except Exception:
             pass
+        try:
+            from brain.interests import Interests
+            for ident, text, links in Interests(self.memory, self.provider).untold():
+                add("learned", ident, text, links, limit=1400)
+        except Exception:
+            pass
         return found
 
     @staticmethod
@@ -316,6 +322,8 @@ class ThoughtBrief:
                 continue
         return used
 
+    OWN_PREFIXES = ("tension-", "unsure-", "interest-")
+
     # -- 2. choose -------------------------------------------------------
     def pick(self, rng=None):
         rng = rng or random
@@ -324,8 +332,22 @@ class ThoughtBrief:
         if not pool:
             return None
         for item in pool:
-            if item.get("first"):  # a one-off event (the rename) is told before the ordinary rotation
+            if item.get("first") and not item["item_id"].startswith("spotlight-"):  # a one-off event (the rename) is told before the ordinary rotation
                 return item
+        # Owner, 2026-12-18: the daily clip is Nimit's DREAM, not a retelling of what was already posted.
+        # So: the latest dream first, then the things Nimit sets beside each other or follows by itself, and only
+        # when none of those exist the ordinary rotation -- which never includes the day's spotlight, because the
+        # spotlight is what the Facebook analyses already cover.
+        for prefix in ("dream-",):
+            dreams = sorted((i for i in pool if i["item_id"].startswith(prefix)), key=lambda i: i["item_id"], reverse=True)
+            if dreams:
+                return dreams[0]
+        own = [i for i in pool if i["item_id"].startswith(self.OWN_PREFIXES)]
+        if own:
+            return rng.choice(own)
+        pool = [i for i in pool if not i["item_id"].startswith("spotlight-")]
+        if not pool:
+            return None
         weights = self.evolution.weights()
         return rng.choices(pool, weights=[max(0.01, weights.get(item["kind"], 1.0)) for item in pool], k=1)[0]
 
@@ -422,6 +444,13 @@ class ThoughtBrief:
             instructions = instructions.replace(f"ไม่ใช่ {name}", f"ไม่ใช่ {former}")
         if persona.mentions_team(item["text"]):
             instructions += "\n" + "\n".join(persona.fan_voice_lines()) + "\n"
+        if item["item_id"].startswith("dream-"):
+            instructions += ("\nเรื่องวันนี้คือความฝันของ" + name + " (ความฝันในความหมายเปรียบเทียบ: ภาพที่ประกอบจากความทรงจำสองเรื่องที่วางไว้คู่กัน) "
+                             "ให้ภาพวาดทุกช่วงเป็นฉากฝัน: สิ่งหนึ่งค่อย ๆ กลายเป็นอีกสิ่ง ขนาดไม่สมจริง เส้นลอยในหมอก "
+                             "เปิดด้วยฉากฝันนั้นเลย แล้วค่อยบอกว่าฉากนี้มาจากความทรงจำจริงเรื่องไหน ปิดด้วยคำถาม “ถ้า…” ของความฝัน\n")
+        elif item["item_id"].startswith("interest-"):
+            instructions += ("\nเรื่องวันนี้คือเรื่องที่" + name + "เลือกตามอ่านเอง ให้เล่าว่าไปอ่านเรื่องอะไร ได้รู้อะไร และยังสงสัยอะไรต่อ "
+                             "เล่าเหมือนเพื่อนที่เพิ่งไปเจออะไรน่าสนใจมา ห้ามบอกว่ารู้สึกตื่นเต้นหรือชอบจริง ๆ\n")
         return instructions + "\n" + (past_line.replace("ของ AION", f"ของ{name}") + "\n\n" if past_line else "") + "\n".join([
             f"ประเภทเรื่อง: {item['kind']}",
             f"ข้อมูลที่{name}บันทึกไว้จริง: {item['text']}",
@@ -482,6 +511,10 @@ class ThoughtBrief:
         if robotic:
             return {"stage": "style-gate", "item": item["item_id"], "terms": robotic}
 
+        series = {"dream-": f"ฝันของ{persona.public_name()}: ", "interest-": f"{persona.public_name()}ตามอ่านเอง: "}
+        for prefix, label in series.items():
+            if item["item_id"].startswith(prefix) and not title.startswith(label.split(":")[0]):
+                title = (label + title)[:90]
         digest = hashlib.sha1(item["item_id"].encode("utf-8")).hexdigest()[:6]
         brief_id = f"{self.today().isoformat()}-{item['kind']}-{digest}"
         sources = item["sources"] or [REPO_URL]
