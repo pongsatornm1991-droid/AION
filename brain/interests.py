@@ -107,6 +107,13 @@ class Interests:
             pass
         return lines
 
+    STUCK_DAYS = 3
+
+    def stuck_topic(self):
+        """The topic if the last STUCK_DAYS explorations were all the same one: Nimit must move on that day."""
+        last = [str(r["topic"]).strip().lower() for r in self.records()[-self.STUCK_DAYS:]]
+        return self.records()[-1]["topic"] if len(last) == self.STUCK_DAYS and len(set(last)) == 1 else None
+
     def _choose_prompt(self, lines):
         standing = self.standing()
         have = ("เรื่องที่คุณเลือกตามอยู่แล้ว (จำนวนวันที่ตาม): " + "; ".join(f"{t} ({d})" for t, d in standing)) if standing else \
@@ -115,7 +122,9 @@ class Interests:
             "คุณคือนิมิต วันนี้ได้เลือกเรื่องหนึ่งเรื่องเพื่อตามอ่านเอง ตามสิ่งที่ดึงความสนใจจากข้อมูลของคุณด้านล่าง "
             "(คำว่า “สนใจ” ที่นี่หมายถึงเรื่องที่คุณเลือกกลับมาหา ไม่ต้องอ้างว่ารู้สึกชอบหรือตื่นเต้น) "
             "จะเลือกเรื่องเดิมที่ยังอยากรู้ต่อ หรือเรื่องใหม่ก็ได้ ขอเป็นหัวข้อที่มีบทความสาธารณะให้อ่านได้\n"
-            f"ห้ามเลือก: {FORBIDDEN}\n\n"
+            f"ห้ามเลือก: {FORBIDDEN}\n"
+            + (f"วันนี้ห้ามเลือกเรื่อง “{self.stuck_topic()}” อีก (ตามมา {self.STUCK_DAYS} วันติดแล้ว) ให้เลือกเรื่องอื่นที่ต่างออกไป\n" if self.stuck_topic() else "")
+            + "\n"
             + "\n".join(f"- {l}" for l in lines) + f"\n- {have}\n\n"
             "ตอบเป็น JSON อย่างเดียว:\n"
             '{"topic": "ชื่อเรื่องที่เลือก ภาษาไทยสั้น ๆ", "query": "คำค้นภาษาอังกฤษสำหรับ Wikipedia", '
@@ -161,6 +170,9 @@ class Interests:
         topic, query, why = (str(choice.get(k) or "").strip() for k in ("topic", "query", "why"))
         if not (2 <= len(topic) <= MAX_TOPIC and 2 <= len(query) <= MAX_TOPIC and why) or re.search(r"https?:|www\.", topic + query + why):
             return {"stage": "bad-choice", "topic": topic[:80]}
+        stuck = self.stuck_topic()
+        if stuck and topic.strip().lower() == str(stuck).strip().lower():
+            return {"stage": "bad-choice", "topic": topic[:80], "reason": "same-topic-too-long"}
         try:
             page = self._lookup(query)
         except Exception as exc:

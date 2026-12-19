@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write   # appends the sealed-forecast hashes to content/seals/ (public, hash and dates only)
 
 jobs:
   predictions:
@@ -59,4 +59,16 @@ jobs:
           else
             git commit -m "AION predictions ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
             { git push || { git pull --rebase --autostash origin main && git push; } || { sleep 10; git pull --rebase --autostash origin main && git push; } || { sleep 20; git pull --rebase --autostash origin main && git push; }; }
+          fi
+
+      - name: Publish the forecast seals (hashes only) to the public repo
+        run: |
+          git config user.name "aion-bot"
+          git config user.email "aion-bot@users.noreply.github.com"
+          git add content/seals
+          if git diff --cached --quiet; then
+            echo "No new seals."
+          else
+            git commit -m "AION: forecast seals ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+            for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep $((i * 5)); done
           fi

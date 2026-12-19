@@ -6,7 +6,7 @@ name: AION - Nimit dashboard
 # repository can be downloaded by any signed-in GitHub user. Nothing is written to this repository.
 on:
   schedule:
-    - cron: "30 2 * * *"
+    - cron: "30 2,8,14,20 * * *"   # four times a day so the inbox is fresh
   workflow_dispatch: {}
 
 concurrency:
@@ -16,6 +16,7 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 jobs:
   dashboard:
@@ -44,14 +45,16 @@ jobs:
       - name: Find Nimit's open code proposals
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr list --state open --search "head:nimit/proposal-" --json number,url,headRefName > prs.json || echo "[]" > prs.json
+        run: |
+          gh pr list --state open --search "head:nimit/proposal-" --json number,url,headRefName,title > prs.json || echo "[]" > prs.json
+          gh run list --limit 100 --json workflowName,conclusion,createdAt,url,status > runs.json || echo "[]" > runs.json
 
       - name: Build the dashboard (into the private memory repo only)
         env:
           AION_MEMORY_ROOT: memory_data
         run: |
           mkdir -p memory_data/private_views
-          python main.py build-dashboard --out memory_data/private_views/nimit-dashboard.html --prs prs.json
+          python main.py build-dashboard --out memory_data/private_views/nimit-dashboard.html --prs prs.json --runs runs.json --clips content/claude_clips --repo "$GITHUB_REPOSITORY"
 
       - name: Persist the dashboard to the private repo
         working-directory: memory_data

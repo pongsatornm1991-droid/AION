@@ -13,6 +13,31 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-19 — Claude Code — Thai-only posts; owner inbox + approve/decline in the dashboard; sealed forecasts; auto-calibration; interest variety guard
+
+Owner: "make posts Thai; do it all; tell me through the brain dashboard and let me approve there if Nimit asks".
+- Thai only: `SocialContentGenerator._next_language()` now always returns "th" (was 7 English : 3 Thai). English drafting still works if
+  `draft_post(language="en")` is asked for explicitly.
+- Dashboard inbox (`brain/inbox.py`, first card of `brain/dashboard.py`): DECIDE (open `nimit/proposal-*` PRs, with approve/decline buttons),
+  WARN (workflow failures in the last 24 h from `gh run list`; no clip published for >=3 days; no clip ever), NOTE (latest interest, spotlight, last
+  clip date) and an owner to-do list (AI_PROVIDER variable, "Allow Actions to create PRs"). The dashboard workflow now runs 4x/day and
+  collects `runs.json`. Limit printed on the page: many jobs catch their own errors and stay green, so the clip alarm matters more than red runs;
+  Facebook text posts are invisible to this system.
+- Approvals (`brain/approvals.py`, `.github/workflows/nimit-approvals.yml`, `main.py decide-pr`): the button opens a pre-filled GitHub new-issue
+  titled `approve pr N` / `decline pr N`; the owner presses Submit. The workflow acts only on issues opened by the repository owner, never reads the
+  body, takes the title through an env var (no shell interpolation), requires an open same-repo `nimit/proposal-*` PR whose every file passes
+  `code_proposals.path_allowed` (ALLOWED_MODULES / new brain module / tests; never gates, publishers, workflows, core, main.py), re-runs the whole
+  suite on `refs/pull/N/merge` with no token in that step, then `gh pr merge --squash`. Decline closes the PR and deletes the branch. Found and
+  closed while writing it: my first scope check accepted any brain/*.py name -> now only `path_allowed`; added approvals/inbox/seals/calibration/
+  dashboard/interests to PROTECTED. NOT tested live: no proposal PR has ever existed, so the merge path has never run on GitHub (all offline-tested).
+- Sealed forecasts (`brain/seals.py`, predictions workflow): each forecast gets SHA-256 of "id|claim|probability|made|due"; the hash + dates are
+  appended to public `content/seals/<YYYY-MM>.jsonl` and committed (claim stays private); when judged, a reveal line with the plain text is appended so
+  anyone can verify. Told results mention the first 12 hex chars. Append-only.
+- Auto-calibration (`brain/calibration.py`): after >=20 judged forecasts k = observed edge / stated edge (clamped 0.5-1.5) stretches or shrinks new
+  probabilities around 50%; raw model probability kept as `raw_probability`, k computed from raw values so it never compounds. Until 20 judged, k=1.
+- Interests: 3 days in a row on one topic -> the prompt forbids it and code rejects a repeat.
+Tests: tests/test_owner_channel.py (22). Not done: reading Facebook insights (needs the owner's token-scope decision), better TTS voice.
+
 ## 2026-12-18 — Claude Code — the daily clip is Nimit's dream; Nimit picks and follows its own interests
 
 Owner: "I'd rather the clip be Nimit's dream, not a retelling of what was already posted" (agreed) and "let Nimit look up whatever it likes

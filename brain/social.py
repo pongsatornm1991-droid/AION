@@ -465,12 +465,10 @@ class SocialContentGenerator:
         return "\n".join(lines)
 
     def _next_language(self):
-        """Use seven English posts then three Thai posts, repeating."""
-        try:
-            published = self.memory.all("social_language_log")
-        except Exception:
-            published = []
-        return "en" if len(published) % 10 < 7 else "th"
+        """Thai only. Owner, 2026-12-19: the page, the clips, the analyses and the name are all Thai, so the old
+        seven-English-in-ten rhythm just made the page switch language under its Thai followers. (English drafting
+        is still available via draft_post(language="en") if it is ever wanted again.)"""
+        return "th"
 
     def record_published_language(self, language, platform, action_id=None):
         self.memory.remember(

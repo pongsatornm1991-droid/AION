@@ -1,0 +1,83 @@
+name: AION - Nimit approvals
+
+# The owner approves or declines one of Nimit's code proposals from the brain dashboard (brain/approvals.py).
+# The dashboard's buttons open a pre-filled "new issue" with the title `approve pr N` / `decline pr N`. This workflow acts
+# ONLY on issues opened by the repository owner, never reads the issue body, and refuses anything that is not an
+# open `nimit/proposal-*` PR from this repository touching only files Nimit may edit. Before merging it re-runs the whole
+# deterministic test suite on the merge result (with no token in the environment). The issue title is passed through an
+# environment variable, never interpolated into a shell command.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: nimit-approvals
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    if: github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout AION code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check the request (and close the PR if it is a decline)
+        id: decide
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          GH_TOKEN: ${{ github.token }}
+        run: python main.py decide-pr
+
+      - name: Run the whole suite on the merge result (no token available to the code under test)
+        id: tests
+        if: steps.decide.outputs.action == 'approve' && steps.decide.outputs.ok == 'true'
+        env:
+          PR_NUMBER: ${{ steps.decide.outputs.number }}
+        run: |
+          git fetch origin "refs/pull/${PR_NUMBER}/merge"
+          git checkout --detach FETCH_HEAD
+          python run_tests.py
+
+      - name: Merge
+        id: merge
+        if: steps.tests.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.decide.outputs.number }}
+        run: gh pr merge "$PR_NUMBER" --squash --delete-branch --repo "$GITHUB_REPOSITORY"
+
+      - name: Answer on the issue and close it
+        if: always() && steps.decide.outputs.action != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          OK: ${{ steps.decide.outputs.ok }}
+          REASON: ${{ steps.decide.outputs.message }}
+          TESTS: ${{ steps.tests.outcome }}
+          MERGE: ${{ steps.merge.outcome }}
+        run: |
+          if [ "$ACTION" = "approve" ] && [ "$MERGE" = "success" ]; then MSG="อนุมัติแล้ว: ชุดทดสอบผ่านบนผลการรวมโค้ด และรวมเข้าระบบเรียบร้อย";
+          elif [ "$ACTION" = "approve" ] && [ "$OK" != "true" ]; then MSG="ไม่ได้ดำเนินการ: $REASON";
+          elif [ "$ACTION" = "approve" ] && [ "$TESTS" != "success" ]; then MSG="ไม่ได้รวมโค้ด: ชุดทดสอบไม่ผ่านบนผลการรวมโค้ด ข้อเสนอยังเปิดอยู่ให้ตรวจเอง";
+          elif [ "$ACTION" = "approve" ]; then MSG="ไม่ได้รวมโค้ด: ขั้นตอนรวมโค้ดล้มเหลว ดูที่หน้า PR";
+          else MSG="$REASON"; fi
+          gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --comment "$MSG"

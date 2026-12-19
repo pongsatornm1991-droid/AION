@@ -2736,14 +2736,54 @@ def run_build_dashboard(args):
     from pathlib import Path
     from brain.dashboard import collect, render
 
-    prs = {}
-    if args.prs and Path(args.prs).exists():
-        try:
-            prs = {p["headRefName"]: p for p in json.loads(Path(args.prs).read_text(encoding="utf-8"))}
-        except (ValueError, KeyError, TypeError):
-            prs = {}
-    Path(args.out).write_text(render(collect(Thinker().memory, prs=prs)), encoding="utf-8")
+    def load(path):
+        if path and Path(path).exists():
+            try:
+                value = json.loads(Path(path).read_text(encoding="utf-8"))
+                return value if isinstance(value, list) else []
+            except ValueError:
+                pass
+        return []
+
+    open_prs = load(args.prs)
+    prs = {p["headRefName"]: p for p in open_prs if isinstance(p, dict) and p.get("headRefName")}
+    clips = None
+    if args.clips:
+        from datetime import datetime, timezone
+        from brain.inbox import clip_state
+        clips = clip_state(args.clips, datetime.now(timezone.utc))
+    Path(args.out).write_text(render(collect(Thinker().memory, prs=prs, runs=load(args.runs), clips=clips, repo=args.repo or "", open_prs=open_prs)), encoding="utf-8")
     print(f"Dashboard written to {args.out}")
+
+
+def run_decide_pr(args):
+    """Act on an owner-opened `approve pr N` / `decline pr N` issue (see brain/approvals.py). Writes step outputs only."""
+    import os
+    import subprocess
+    from brain import approvals
+
+    def output(**values):
+        line = "".join(f"{k}={str(v).replace(chr(10), ' ')}\n" for k, v in values.items())
+        target = os.environ.get("GITHUB_OUTPUT")
+        if target:
+            with open(target, "a", encoding="utf-8") as handle:
+                handle.write(line)
+        print(line, end="")
+
+    parsed = approvals.parse(os.environ.get("TITLE", ""))
+    if not parsed:
+        output(action="none", number="0", ok="false", message="not an approval request")
+        return
+    action, number = parsed
+    try:
+        ok, reason = approvals.check(approvals.fetch_pr(number), ".")
+    except Exception as exc:  # noqa: BLE001
+        ok, reason = False, f"อ่านข้อมูล PR ไม่ได้: {str(exc)[:120]}"
+    if ok and action == "decline":
+        done = subprocess.run(["gh", "pr", "close", str(number), "--delete-branch", "--comment", "เจ้าของไม่อนุมัติข้อเสนอนี้ ปิดแล้ว ไม่มีอะไรถูกนำไปใช้"],
+                              capture_output=True, text=True, timeout=60)
+        ok, reason = done.returncode == 0, ("ปิดข้อเสนอแล้ว ไม่มีอะไรถูกนำไปใช้" if done.returncode == 0 else f"ปิด PR ไม่สำเร็จ: {done.stderr[-120:]}")
+    output(action=action, number=number, ok=str(ok).lower(), message=reason)
 
 
 def run_apply_code_proposal(args):
@@ -2913,6 +2953,9 @@ def run_predictions(args):
     resolved = predictions.resolve_due()
     made = predictions.propose()
     stats = predictions.stats()
+    from brain.seals import Seals
+    sealed, revealed = Seals(".").sync(*predictions.ledger())
+    print(f"Seals: {sealed} new, {revealed} revealed (content/seals/)")
     print("\nAION PREDICTIONS")
     print(f"Resolved this run: {len(resolved)}")
     print(f"New forecasts: {len(made['made'])} ({made['stage']})")
@@ -4275,7 +4318,10 @@ def build_parser():
         help="Build a plain-Thai HTML dashboard of Nimit's mind from memory (read-only).",
     )
     dashboard.add_argument("--out", required=True)
-    dashboard.add_argument("--prs", help="optional JSON from `gh pr list --json number,url,headRefName`")
+    dashboard.add_argument("--prs", help="optional JSON from `gh pr list --json number,url,headRefName,title`")
+    dashboard.add_argument("--runs", help="optional JSON from `gh run list --json workflowName,conclusion,createdAt,url,status`")
+    dashboard.add_argument("--clips", help="optional path of content/claude_clips (for the 'no clip published' alarm)")
+    dashboard.add_argument("--repo", help="owner/name of this repository (for the approve/decline buttons)")
     apply_code = subparsers.add_parser(
         "apply-code-proposal",
         help="Apply a validated proposal JSON to this working tree (used by the verify job, which then runs the tests).",
@@ -4288,6 +4334,10 @@ def build_parser():
     subparsers.add_parser(
         "run-projects",
         help="Weekly: write the next chapter of Nimit's current multi-week project (never publishes).",
+    )
+    subparsers.add_parser(
+        "decide-pr",
+        help="Owner approval of a Nimit code proposal from an `approve pr N` issue (reads TITLE; checks scope; never merges itself).",
     )
     subparsers.add_parser(
         "run-interests",
@@ -4684,6 +4734,10 @@ def main():
 
     if args.command == "run-interests":
         run_interests(args)
+        return
+
+    if args.command == "decide-pr":
+        run_decide_pr(args)
         return
 
     if args.command == "run-ablation":

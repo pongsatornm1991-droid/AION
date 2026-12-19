@@ -27,6 +27,7 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 
+from brain import calibration, seals
 from brain.world_news import _NOT_FOR_COMMENTARY, WorldNews, keywords
 
 CATEGORY = "predictions"
@@ -82,6 +83,12 @@ class Predictions:
             tags=["prediction", record["type"]],
         )
 
+    def scored_pairs(self):
+        """[(raw probability, happened 0/1)] for every judged forecast: the model's own number, before any correction."""
+        made, resolved = self.ledger()
+        return [(made[pid].get("raw_probability", made[pid]["probability"]), 1.0 if r["outcome"] == "yes" else 0.0)
+                for pid, r in resolved.items() if r["outcome"] in {"yes", "no"} and pid in made]
+
     def open_predictions(self):
         made, resolved = self.ledger()
         return [p for pid, p in made.items() if pid not in resolved]
@@ -127,6 +134,7 @@ class Predictions:
         except Exception as exc:
             return {"stage": "draft-failed", "made": [], "error": str(exc)[:200]}
         made, open_links = [], {p.get("link") for p in open_now}
+        self._k = calibration.factor(self.scored_pairs())
         for draft in drafts[:room]:
             record = self._accept(draft, items, open_links)
             if record:
@@ -152,12 +160,18 @@ class Predictions:
         days = int(_clamp(draft.get("deadline_days"), MIN_DAYS, MAX_DAYS, 7))
         made_on = self.today()
         pid = re.sub(r"\W+", "", f"{made_on:%Y%m%d}{int(hashlib.sha1(item['link'].encode('utf-8')).hexdigest(), 16) % 10 ** 6:06d}")
-        return {
-            "type": "made", "id": pid, "claim": claim, "probability": round(_clamp(draft.get("probability"), 0.05, 0.95, 0.5), 2),
+        raw = round(_clamp(draft.get("probability"), 0.05, 0.95, 0.5), 2)
+        k = getattr(self, "_k", 1.0)
+        record = {
+            "type": "made", "id": pid, "claim": claim, "probability": calibration.adjust(raw, k) if k != 1.0 else raw,
             "why": str(draft.get("why") or "").strip()[:300], "made_on": made_on.isoformat(),
             "due_on": (made_on + timedelta(days=days)).isoformat(), "link": item["link"], "source": item["source"],
             "headline": item["title"],
         }
+        if k != 1.0:
+            record["raw_probability"], record["calibration_k"] = raw, k
+        record["seal"] = seals.digest(record)
+        return record
 
     # -- 2. check ----------------------------------------------------------------
     def evidence_for(self, prediction, hours=24 * 40):
@@ -240,7 +254,8 @@ class Predictions:
                           f"คะแนน Brier {stats['brier']} (0 คือแม่นสุด 0.25 คือเท่ากับตอบ 50% ทุกครั้ง)")
             text = (f"นิมิตเคยทำนายไว้เมื่อ {p['made_on']} ว่า “{p['claim']}” โดยให้ความน่าจะเป็น {round(p['probability'] * 100)}% "
                     f"เพราะ {p['why'] or 'ไม่ได้ระบุเหตุผล'} ผลคือ {verdict} หลักฐาน: {result['evidence']}.{record} "
-                    "(ผู้ตัดสินคือนิมิตเองจากหัวข้อข่าว จึงอาจมีความเอนเอียง)")
+                    "(ผู้ตัดสินคือนิมิตเองจากหัวข้อข่าว จึงอาจมีความเอนเอียง)"
+                    + (f" คำทำนายนี้ถูกประทับรหัส {p['seal'][:12]} ไว้ก่อนรู้ผล ตรวจย้อนได้ว่าไม่มีการแก้" if p.get("seal") else ""))
             out.append((f"prediction-result-{pid}", text, [p["link"]] + ([result["evidence_link"]] if result.get("evidence_link") else [])))
         for pid, p in sorted(made.items(), key=lambda kv: kv[1]["made_on"], reverse=True)[:2]:
             if pid not in resolved:

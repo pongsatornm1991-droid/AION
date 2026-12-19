@@ -40,7 +40,7 @@ def _safe(call, default):
         return default
 
 
-def collect(memory, prs=None, now=None):
+def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs=None):
     """Everything the page shows, as plain data. Each section is independent: one broken source never blanks the page."""
     from brain.beliefs import BeliefSystem
     from brain.curiosity import CuriosityEngine
@@ -62,6 +62,10 @@ def collect(memory, prs=None, now=None):
         items_by_lang[lang] = items_by_lang.get(lang, 0) + 1
     return {
         "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
+        "inbox": _safe(lambda: __import__("brain.inbox", fromlist=["build"]).build(memory, runs=runs, prs=open_prs, clips=clips, repo=repo, now=now),
+                       {"decide": [], "warn": [], "note": [], "todo": []}),
+        "calibration": _safe(lambda: __import__("brain.calibration", fromlist=["report"]).report(predictions.scored_pairs()), {}),
+        "interests": _safe(lambda: __import__("brain.interests", fromlist=["Interests"]).Interests(memory, None).summary(), []),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
         "self_tests": _safe(lambda: __import__("brain.self_tests", fromlist=["x"]).introspection(memory), []),
         "spotlight": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).current(), None),
@@ -107,6 +111,28 @@ def render(data):
     pred = data["predictions"]["stats"] or {}
     cards = []
 
+    inbox = data.get("inbox") or {}
+    parts = []
+    for d in inbox.get("decide", []):
+        buttons = ""
+        if d.get("approve"):
+            buttons = (f'<a class="btn" href="{_e(d["approve"])}">อนุมัติ (รวมโค้ดเข้าระบบ)</a> '
+                       f'<a class="btn no" href="{_e(d["decline"])}">ไม่อนุมัติ (ปิดข้อเสนอ)</a>')
+        parts.append(f'<div class="decide"><h3>นิมิตขออนุมัติ: {_e(d.get("title"))}</h3>'
+                     f'<p><a href="{_e(d.get("url"))}">เปิดดูโค้ดบน GitHub</a></p>{buttons}'
+                     '<p class="hint">กดแล้ว GitHub จะเปิดหน้าสร้าง issue ที่กรอกไว้ให้ กด Submit อีกครั้งเพื่อยืนยัน ระบบจะตรวจขอบเขตไฟล์ รันชุดทดสอบทั้งหมดซ้ำ แล้วค่อยรวมโค้ด '
+                     'รับคำสั่งเฉพาะ issue ที่เปิดโดยเจ้าของรีโปเท่านั้น</p></div>')
+    if inbox.get("warn"):
+        parts.append("<h3>ควรดู</h3>" + _list([_e(w) for w in inbox["warn"]]))
+    if inbox.get("note"):
+        parts.append("<h3>นิมิตทำอะไรไปบ้าง</h3>" + _list([_e(n) for n in inbox["note"]]))
+    if inbox.get("todo"):
+        parts.append("<h3>สิ่งที่ต้องให้คุณตั้งค่าเอง (นิมิตทำแทนไม่ได้)</h3>" + _list([f"{_e(a)}<br><span class=\"hint\">{_e(b)}</span>" for a, b in inbox["todo"]]))
+    if not (inbox.get("decide") or inbox.get("warn")):
+        parts.insert(0, '<p class="empty">ตอนนี้ไม่มีอะไรรอคุณตัดสินใจ และไม่พบความผิดปกติ</p>')
+    parts.append('<p class="hint">ข้อจำกัด: หลายงานจับข้อผิดพลาดเองและยังขึ้นสีเขียว จึงดูจาก “คลิปที่ขึ้นเพจจริง” ควบคู่กับสถานะรัน โพสต์ข้อความบน Facebook ระบบนี้มองไม่เห็น</p>')
+    cards.append(_card("กล่องข้อความถึงคุณ", "สิ่งที่นิมิตอยากให้คุณรู้หรือตัดสินใจ รวมไว้ที่เดียว", "".join(parts)))
+
     code = data["code"]["pending"]
     if code:
         boxes = []
@@ -149,12 +175,17 @@ def render(data):
                        + "<h3>เทียบพาดหัวข้ามภาษาล่าสุด</h3>"
                        + _list([f'<b>{_e(f.get("event"))}</b><br>{_e(f.get("differences"))}' for f in data["frames"]])))
     scored = pred.get("scored") or 0
+    cal = data.get("calibration") or {}
+    cal_line = ("" if not cal else
+                (f'<p class="hint">ปรับความมั่นใจอัตโนมัติ: ใช้ตัวคูณ {cal.get("k")} (จากผลที่ตัดสินแล้ว {cal.get("scored")} เรื่อง) เก็บตัวเลขดิบของโมเดลไว้คู่กันทุกเรื่อง</p>'
+                 if cal.get("active") else
+                 f'<p class="hint">ปรับความมั่นใจอัตโนมัติ: ยังไม่เริ่ม (ต้องมีผลที่ตัดสินแล้วอย่างน้อย 20 เรื่อง ตอนนี้ {cal.get("scored", 0)})</p>'))
     cards.append(_card("การทำนายและคะแนนของนิมิต", "นิมิตบอกความน่าจะเป็นล่วงหน้า แล้วตรวจคะแนนตัวเองเมื่อถึงกำหนด (ยิ่ง Brier ต่ำยิ่งแม่น 0.25 = เดาครึ่งต่อครึ่ง)",
                        f'<p>ทำนายแล้ว {pred.get("made", 0)} เรื่อง · ตัดสินผลได้ {scored} เรื่อง'
                        + (f' · ทายถูกทาง {pred.get("hits")} เรื่อง · คะแนน Brier {pred.get("brier")}' if scored else " · ยังไม่มีคะแนน (ต้องรอถึงกำหนด)")
                        + "</p><h3>ที่ยังรอผล</h3>"
                        + _list([f'{_e(p.get("claim"))} <span class="hint">({round(float(p.get("probability") or 0) * 100)}% · ครบ {_e(p.get("due_on"))})</span>'
-                                for p in data["predictions"]["open"]])))
+                                for p in data["predictions"]["open"]]) + cal_line))
     dream_items = []
     for d in data["dreams"]:
         if d.get("dream"):
@@ -162,6 +193,8 @@ def render(data):
         for t in (d.get("tensions") or [])[:1]:
             dream_items.append(f'<b>{_e(d.get("date"))}</b> เรื่องที่ขัดกัน: {_e(t.get("why"))}')
     cards.append(_card("ความฝันของนิมิต", "ตอนกลางคืนนิมิตวางความทรงจำสองเรื่องไว้ข้างกัน (เปรียบเทียบเท่านั้น ไม่ได้หลับหรือฝันจริง)", _list(dream_items)))
+    cards.append(_card("เรื่องที่นิมิตเลือกตามเอง", "ทุกวันนิมิตเลือกหนึ่งเรื่องไปอ่านเอง (Wikipedia) ตัวเลขคือจำนวนวันที่ตามเรื่องนั้น ถ้าตามเรื่องเดียวครบ 3 วันติดจะถูกบังคับให้เปลี่ยน",
+                       _list([_e(l) for l in data.get("interests") or []], empty="ยังไม่เคยเลือก")))
     cards.append(_card("การพูดบนเพจ", "นิมิตเลือกเองว่าจะพูดเมื่อไร",
                        f'<p>เลือกเงียบ {data["voice"]["silences"]} ครั้ง · โพสต์วิเคราะห์ข่าวโลก {data["voice"]["world_notes_posted"]} ครั้ง</p>'))
 
@@ -174,6 +207,7 @@ def render(data):
             "h2{margin:0 0 2px;font-size:19px}h3{margin:14px 0 4px;font-size:15px;color:#444}.hint{color:#777;font-size:13px}"
             ".empty{color:#888}ul{padding-left:20px;margin:6px 0}li{margin:8px 0}code{background:#eee;padding:1px 5px;border-radius:4px}"
             ".decide{border:2px solid #c9a227;border-radius:10px;padding:10px 14px;margin:10px 0;background:#fffbea}"
+            ".btn.no{background:#8a8a8a}"
             ".btn{display:inline-block;background:#1f6feb;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;margin:4px 0}"
             f"</style></head><body><header><h1>สมองของนิมิต</h1><p class=\"sub\">อัปเดตล่าสุด {_e(data['built_at'])} · อ่านอย่างเดียว ไม่มีปุ่มแก้ความจำ</p></header>"
             "<main>" + "".join(cards) + "</main></body></html>")
