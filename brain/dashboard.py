@@ -73,6 +73,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "continuity": _safe(lambda: __import__("brain.continuity", fromlist=["Continuity"]).Continuity(memory, None).records()[-1:], []),
         "calibration": _safe(lambda: __import__("brain.calibration", fromlist=["report"]).report(predictions.scored_pairs()), {}),
         "interests": _safe(lambda: __import__("brain.interests", fromlist=["Interests"]).Interests(memory, None).summary(), []),
+        "ai_study": _safe(lambda: __import__("brain.ai_study", fromlist=["AIStudy"]).AIStudy(memory, None).records()[-5:][::-1], []),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
         "self_tests": _safe(lambda: __import__("brain.self_tests", fromlist=["x"]).introspection(memory), []),
         "spotlight": _safe(lambda: __import__("brain.workspace", fromlist=["Workspace"]).Workspace(memory).current(), None),
@@ -244,6 +245,10 @@ def render(data):
     cards.append(_card("นิมิตเปลี่ยนใจไหม", "ทุกสัปดาห์นิมิตเทียบความเห็นเก่ากับความเห็นล่าสุดของตัวเอง ว่าอะไรเปลี่ยน อะไรเหมือนเดิม เพราะอะไร (หมายถึงความเห็นที่บันทึกไว้ ไม่ใช่ความรู้สึก)", cont_body))
     cards.append(_card("เรื่องที่นิมิตเลือกตามเอง", "ทุกวันนิมิตเลือกหนึ่งเรื่องไปอ่านเอง (Wikipedia) ตัวเลขคือจำนวนวันที่ตามเรื่องนั้น ถ้าตามเรื่องเดียวครบ 3 วันติดจะถูกบังคับให้เปลี่ยน",
                        _list([_e(l) for l in data.get("interests") or []], empty="ยังไม่เคยเลือก")))
+    papers = data.get("ai_study") or []
+    ai_body = _list([f'<b>{_e(p["title"])}</b> <span class="hint">({_e(p["date"])}, เผยแพร่ {_e(p["published"])})</span><br>ผู้เขียนอ้างว่า: {_e(p["claim"])}'
+                     f'<br><span class="hint">ที่บทคัดย่อไม่ได้บอก: {_e(p["limits"])} · คำถามต่อไป: {_e(p["question"])}</span>' for p in papers], empty="ยังไม่เคยศึกษา")
+    cards.append(_card("นิมิตศึกษา AI", "ทุกวันนิมิตเลือกงานวิจัยด้าน AI ใหม่หนึ่งเรื่องจาก arXiv มาอ่านบทคัดย่อ ทั้งหมดเป็นพรีปรินต์ที่ยังไม่ผ่านการทบทวนโดยผู้เชี่ยวชาญ จึงเป็นข้อกล่าวอ้างของผู้เขียน ไม่ใช่ข้อเท็จจริงที่ยืนยันแล้ว", ai_body))
     cards.append(_card("การพูดบนเพจ", "นิมิตเลือกเองว่าจะพูดเมื่อไร",
                        f'<p>เลือกเงียบ {data["voice"]["silences"]} ครั้ง · โพสต์วิเคราะห์ข่าวโลก {data["voice"]["world_notes_posted"]} ครั้ง</p>'))
 

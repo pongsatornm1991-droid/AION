@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-20 — Claude Code — Nimit studies AI research daily (arXiv)
+
+Owner: "have Nimit dig into AI too, so it learns about this world". `brain/ai_study.py`: once a day (step `run-ai-study` in world-signals.yml, after
+run-interests) code fetches the 25 newest cs.AI/cs.CL/cs.CY papers from the free keyless arXiv API (one request), drops papers already studied and
+abstracts < 200 chars, shows Nimit 12 titles+abstracts; Nimit picks ONE (index validated by code) and says why; a second call writes claim / why it
+matters / what the abstract leaves out / next question from THAT ABSTRACT ONLY. Stored in `ai_notes`. Honesty is enforced in code not trusted to the
+model: the preprint caveat ("not peer reviewed, authors' claim, not established fact") is appended to every retelling and is in the reading prompt;
+a note without a limits+question+claim is discarded; claim-safety gate (>=5) on everything kept. Feeds: thought-brief pool (kind "learned",
+`ai-` prefix is in OWN_PREFIXES so it is picked ahead of ordinary rotation, title prefix "นิมิตศึกษา AI: ", prompt tells the model to say preprint /
+unproven), night-dream material, workspace bid, memory graph (type "learned"), dashboard card "นิมิตศึกษา AI". `ai_study` added to the PROTECTED
+list in code_proposals. Live check (real Gemini + arXiv, scratch memory): picked "Executable annotations of SAE features", Thai note with claim,
+caveat-style limits and a question. Known weakness: the model's "limits" sentence can speculate about what the paper did not test; it is labelled as
+"what the abstract does not say" but is not verified against the full paper. Tests: tests/test_ai_study.py (11).
+
 ## 2026-12-19 (3) — Claude Code — 30-day report card in the owner dashboard
 
 Owner: "do it" to the monthly-report idea. `brain/monthly_report.py`: pure arithmetic over stored records (no model writes any of it) for the last 30 days vs

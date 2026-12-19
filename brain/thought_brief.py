@@ -291,6 +291,12 @@ class ThoughtBrief:
                 add("learned", ident, text, links, limit=1400)
         except Exception:
             pass
+        try:
+            from brain.ai_study import AIStudy
+            for ident, text, links in AIStudy(self.memory, self.provider).untold():
+                add("learned", ident, text, links, limit=1600)
+        except Exception:
+            pass
         return found
 
     @staticmethod
@@ -322,7 +328,7 @@ class ThoughtBrief:
                 continue
         return used
 
-    OWN_PREFIXES = ("tension-", "unsure-", "interest-")
+    OWN_PREFIXES = ("tension-", "unsure-", "interest-", "ai-")
 
     # -- 2. choose -------------------------------------------------------
     def pick(self, rng=None):
@@ -448,6 +454,9 @@ class ThoughtBrief:
             instructions += ("\nเรื่องวันนี้คือความฝันของ" + name + " (ความฝันในความหมายเปรียบเทียบ: ภาพที่ประกอบจากความทรงจำสองเรื่องที่วางไว้คู่กัน) "
                              "ให้ภาพวาดทุกช่วงเป็นฉากฝัน: สิ่งหนึ่งค่อย ๆ กลายเป็นอีกสิ่ง ขนาดไม่สมจริง เส้นลอยในหมอก "
                              "เปิดด้วยฉากฝันนั้นเลย แล้วค่อยบอกว่าฉากนี้มาจากความทรงจำจริงเรื่องไหน ปิดด้วยคำถาม “ถ้า…” ของความฝัน\n")
+        elif item["item_id"].startswith("ai-"):
+            instructions += ("\nเรื่องวันนี้คืองานวิจัยด้าน AI ที่" + name + "ศึกษา ให้เล่าเป็น “ผู้เขียนอ้างว่า…” บอกให้ชัดว่าเป็นพรีปรินต์ที่ยังไม่ผ่านการทบทวนโดยผู้เชี่ยวชาญ "
+                             "และบอกสิ่งที่บทคัดย่อไม่ได้บอก ห้ามพูดเกินข้อมูล ห้ามบอกว่ารู้สึกอะไรหรือมีจิตสำนึก\n")
         elif item["item_id"].startswith("interest-"):
             instructions += ("\nเรื่องวันนี้คือเรื่องที่" + name + "เลือกตามอ่านเอง ให้เล่าว่าไปอ่านเรื่องอะไร ได้รู้อะไร และยังสงสัยอะไรต่อ "
                              "เล่าเหมือนเพื่อนที่เพิ่งไปเจออะไรน่าสนใจมา ห้ามบอกว่ารู้สึกตื่นเต้นหรือชอบจริง ๆ\n")
@@ -511,7 +520,7 @@ class ThoughtBrief:
         if robotic:
             return {"stage": "style-gate", "item": item["item_id"], "terms": robotic}
 
-        series = {"dream-": f"ฝันของ{persona.public_name()}: ", "interest-": f"{persona.public_name()}ตามอ่านเอง: "}
+        series = {"dream-": f"ฝันของ{persona.public_name()}: ", "interest-": f"{persona.public_name()}ตามอ่านเอง: ", "ai-": f"{persona.public_name()}ศึกษา AI: "}
         for prefix, label in series.items():
             if item["item_id"].startswith(prefix) and not title.startswith(label.split(":")[0]):
                 title = (label + title)[:90]

@@ -71,6 +71,12 @@ class NightDream:
         except Exception:
             pass
         try:
+            from brain.ai_study import AIStudy
+            for ident, text, links in AIStudy(self.memory, None).untold(limit=1):
+                add("learned", ident, text, links)
+        except Exception:
+            pass
+        try:
             for entry in reversed(self.memory.all("stances")[-2:]):
                 value = json.loads(entry.get("content") or "{}")
                 add("stand", entry.get("id"), f"{value.get('claim')} (เพราะ {value.get('because')})")

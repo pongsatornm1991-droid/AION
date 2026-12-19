@@ -2859,6 +2859,22 @@ def run_interests(args):
         print(f"::warning title=interests::{report['stage']} {report.get('error') or ''}"[:300])
 
 
+def run_ai_study(args):
+    load_dotenv()
+    from brain.ai_study import AIStudy
+    from brain.evaluator import OutputEvaluator
+
+    study = AIStudy(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
+    report = study.run_once()
+    print("\nAION AI STUDY")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+    for line in study.summary():
+        print(line)
+    if report["stage"] in {"draft-failed", "safety-gate", "fetch-failed"}:
+        print(f"::warning title=ai-study::{report['stage']} {report.get('error') or ''}"[:300])
+
+
 def run_ablation(args):
     load_dotenv()
     from brain.ablation import Ablation
@@ -4367,6 +4383,10 @@ def build_parser():
         help="Daily: Nimit picks a subject it wants to follow, reads about it (Wikipedia) and keeps what it learned.",
     )
     subparsers.add_parser(
+        "run-ai-study",
+        help="Daily: Nimit picks one new AI research paper (arXiv abstract), reads it and keeps what the authors claim and what is unproven (never publishes).",
+    )
+    subparsers.add_parser(
         "run-ablation",
         help="Measure whether the day's workspace spotlight really reaches Nimit's writing (never publishes).",
     )
@@ -4757,6 +4777,10 @@ def main():
 
     if args.command == "run-interests":
         run_interests(args)
+        return
+
+    if args.command == "run-ai-study":
+        run_ai_study(args)
         return
 
     if args.command == "run-continuity":

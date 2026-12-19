@@ -139,6 +139,12 @@ class Workspace:
         except Exception:
             pass
         try:
+            from brain.ai_study import AIStudy
+            for ident, text, links in AIStudy(self.memory, None).untold(limit=1):
+                bid(ident, "interest", text, links, salience=0.5)
+        except Exception:
+            pass
+        try:
             from brain.continuity import Continuity
             for ident, text, links in Continuity(self.memory, None).untold():
                 bid(ident, "continuity", text, links, salience=0.55)

@@ -113,6 +113,15 @@ def build(memory):
             last_by_topic[str(r["topic"]).strip().lower()] = nid
     except Exception:
         pass
+    try:
+        from brain.ai_study import AIStudy
+        study = AIStudy(memory, None)
+        untold_ai = {ident: text for ident, text, _ in study.untold(limit=CAP["learned"])}
+        for r in study.records()[-CAP["learned"]:]:
+            g.node(f"ai-{r['date']}", "learned", f"AI: {r['title']}", f"{r['title']} — ผู้เขียนอ้างว่า: {r['claim']} ที่บทคัดย่อไม่บอก: {r['limits']}", r["date"],
+                   _urls(r.get("url")), match=untold_ai.get(f"ai-{r['date']}", ""))
+    except Exception:
+        pass
     # news events and forecasts
     link_to_event = {}
     try:
