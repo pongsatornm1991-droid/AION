@@ -2752,7 +2752,13 @@ def run_build_dashboard(args):
         from datetime import datetime, timezone
         from brain.inbox import clip_state
         clips = clip_state(args.clips, datetime.now(timezone.utc))
-    Path(args.out).write_text(render(collect(Thinker().memory, prs=prs, runs=load(args.runs), clips=clips, repo=args.repo or "", open_prs=open_prs)), encoding="utf-8")
+    memory = Thinker().memory
+    try:
+        from brain.ask_channel import ensure_keys
+        ensure_keys(memory.root)   # the page encrypts questions with this public key; the private half stays in the private repo
+    except Exception as exc:
+        print(f"::warning title=ask-keys::{type(exc).__name__}")
+    Path(args.out).write_text(render(collect(memory, prs=prs, runs=load(args.runs), clips=clips, repo=args.repo or "", open_prs=open_prs)), encoding="utf-8")
     print(f"Dashboard written to {args.out}")
 
 
@@ -2873,6 +2879,51 @@ def run_ai_study(args):
         print(line)
     if report["stage"] in {"draft-failed", "safety-gate", "fetch-failed"}:
         print(f"::warning title=ai-study::{report['stage']} {report.get('error') or ''}"[:300])
+
+
+def run_ask_nimit(args):
+    """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
+    import os
+    load_dotenv()
+    from brain.ask_channel import Ask, decrypt, parse_title
+    from brain.evaluator import OutputEvaluator
+
+    memory = Thinker().memory
+    qid = parse_title(os.environ.get("TITLE"))
+    output = os.environ.get("GITHUB_OUTPUT")
+
+    def say(stage):
+        print(f"ask-nimit: {stage}")
+        if output:
+            with open(output, "a", encoding="utf-8") as handle:
+                handle.write(f"stage={stage}\n")
+
+    if not qid:
+        return say("not-an-ask")
+    try:
+        question = decrypt(memory.root if hasattr(memory, "root") else ".", os.environ.get("BODY", ""))
+    except ValueError:
+        return say("undecryptable")
+    ask = Ask(memory, build_provider(), evaluator=OutputEvaluator())
+    report = ask.answer(qid, question)
+    ask.export(memory.root if hasattr(memory, "root") else ".")
+    say(report["stage"])
+
+
+def run_evolution(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.evolution_loop import Habits
+
+    habits = Habits(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
+    report = habits.run_once()
+    print("\nAION HABIT TRIALS")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+    for line in habits.summary():
+        print(line)
+    if report["stage"] in {"propose-failed", "answer-failed", "safety-gate"}:
+        print(f"::warning title=habit-trials::{report['stage']} {report.get('error') or ''}"[:300])
 
 
 def run_ablation(args):
@@ -4387,6 +4438,14 @@ def build_parser():
         help="Daily: Nimit picks one new AI research paper (arXiv abstract), reads it and keeps what the authors claim and what is unproven (never publishes).",
     )
     subparsers.add_parser(
+        "ask-nimit",
+        help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
+    )
+    subparsers.add_parser(
+        "run-evolution",
+        help="Daily: Nimit tests a new estimation habit against its current one on identical quiz questions and keeps it only if it measurably wins.",
+    )
+    subparsers.add_parser(
         "run-ablation",
         help="Measure whether the day's workspace spotlight really reaches Nimit's writing (never publishes).",
     )
@@ -4781,6 +4840,14 @@ def main():
 
     if args.command == "run-ai-study":
         run_ai_study(args)
+        return
+
+    if args.command == "ask-nimit":
+        run_ask_nimit(args)
+        return
+
+    if args.command == "run-evolution":
+        run_evolution(args)
         return
 
     if args.command == "run-continuity":

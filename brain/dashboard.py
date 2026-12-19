@@ -75,6 +75,9 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "continuity": _safe(lambda: __import__("brain.continuity", fromlist=["Continuity"]).Continuity(memory, None).records()[-1:], []),
         "calibration": _safe(lambda: __import__("brain.calibration", fromlist=["report"]).report(predictions.scored_pairs()), {}),
         "interests": _safe(lambda: __import__("brain.interests", fromlist=["Interests"]).Interests(memory, None).summary(), []),
+        "ask": _safe(lambda: {"pem": __import__("brain.ask_channel", fromlist=["public_key"]).public_key(memory.root),
+                              "history": __import__("brain.ask_channel", fromlist=["Ask"]).Ask(memory, None).records()[-6:][::-1]}, {"pem": "", "history": []}),
+        "habits": _safe(lambda: __import__("brain.evolution_loop", fromlist=["Habits"]).Habits(memory, None).view(), {}),
         "ai_study": _safe(lambda: __import__("brain.ai_study", fromlist=["AIStudy"]).AIStudy(memory, None).records()[-5:][::-1], []),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
         "self_tests": _safe(lambda: __import__("brain.self_tests", fromlist=["x"]).introspection(memory), []),
@@ -149,6 +152,7 @@ def render(data):
         parts.insert(0, '<p class="empty">ตอนนี้ไม่มีอะไรรอคุณตัดสินใจ และไม่พบความผิดปกติ</p>')
     parts.append('<p class="hint">ข้อจำกัด: หลายงานจับข้อผิดพลาดเองและยังขึ้นสีเขียว จึงดูจาก “คลิปที่ขึ้นเพจจริง” ควบคู่กับสถานะรัน โพสต์ข้อความบน Facebook ระบบนี้มองไม่เห็น</p>')
     cards.append(_card("กล่องข้อความถึงคุณ", "สิ่งที่นิมิตอยากให้คุณรู้หรือตัดสินใจ รวมไว้ที่เดียว", "".join(parts)))
+    cards.append(__import__("brain.graph_view", fromlist=["ask_card"]).ask_card((data.get("ask") or {}).get("pem", ""), (data.get("ask") or {}).get("history", [])))
     cards.append(__import__("brain.graph_view", fromlist=["token_box"]).token_box())
     cards.append(__import__("brain.graph_view", fromlist=["read_token_box"]).read_token_box())
     rep_ = data.get("report") or {}
@@ -248,6 +252,24 @@ def render(data):
     cards.append(_card("นิมิตเปลี่ยนใจไหม", "ทุกสัปดาห์นิมิตเทียบความเห็นเก่ากับความเห็นล่าสุดของตัวเอง ว่าอะไรเปลี่ยน อะไรเหมือนเดิม เพราะอะไร (หมายถึงความเห็นที่บันทึกไว้ ไม่ใช่ความรู้สึก)", cont_body))
     cards.append(_card("เรื่องที่นิมิตเลือกตามเอง", "ทุกวันนิมิตเลือกหนึ่งเรื่องไปอ่านเอง (Wikipedia) ตัวเลขคือจำนวนวันที่ตามเรื่องนั้น ถ้าตามเรื่องเดียวครบ 3 วันติดจะถูกบังคับให้เปลี่ยน",
                        _list([_e(l) for l in data.get("interests") or []], empty="ยังไม่เคยเลือก")))
+    hb = data.get("habits") or {}
+    if hb:
+        ch, live = hb["champion"], hb.get("challenger")
+        rows = [f'<b>นิสัยที่ใช้อยู่:</b> {_e(ch["habit"]) or "ยังไม่มี (ตอบตามปกติ)"}'
+                + (f' <span class="hint">(ใช้ตั้งแต่ {_e(ch["since"])})</span>' if ch.get("since") else "")]
+        if live:
+            rows.append(f'<b>กำลังทดลอง:</b> {_e(live["habit"])}<br><span class="hint">เหตุผล: {_e(live.get("why"))} · ทดสอบแล้ว {live["n"]}/{live["needed"]} คู่คำถาม'
+                        + (f' · Brier ตัวทดลอง {live["chall_brier"]} เทียบตัวที่ใช้อยู่ {live["champ_brier"]} · ชนะ {live["wins"]} แพ้ {live["losses"]}' if live["n"] else "") + "</span>")
+        hist = _list([f'{"✅ ใช้ได้ผล" if h["type"] == "adopted" else "❌ ไม่ได้ผล"}: {_e(h["habit"])} <span class="hint">(Brier {h.get("chall_brier")} เทียบ {h.get("champ_brier")} จาก {h.get("n")} คู่)</span>'
+                      for h in hb.get("history") or []], empty="ยังไม่มีการตัดสินผลสักข้อ")
+        ef = hb.get("effect")
+        eff = ("" if not ef else '<p class="hint">ผลต่อคำทำนายจริง: ' + (f'ก่อนใช้ Brier {ef["brier_before"]} ({ef["before"]} เรื่อง) หลังใช้ {ef["brier_after"]} ({ef["after"]} เรื่อง)' if ef["status"] == "measured"
+               else f'ยังวัดไม่ได้ (ตัดสินผลแล้วก่อน {ef["before"]} หลัง {ef["after"]} เรื่อง ต้องฝั่งละ {ef["needed"]})') + "</p>")
+        cards.append(_card("นิมิตฝึกนิสัยการประเมินของตัวเอง",
+                           "ทุกวันนิมิตเสนอ “นิสัยการประเมิน” ใหม่หนึ่งข้อ แล้วตอบแบบทดสอบชุดเดียวกันสองครั้ง (ใช้นิสัยเดิมกับนิสัยใหม่) โค้ดเป็นผู้ตัดสินจากคะแนน ไม่ใช่โมเดล "
+                           "นิสัยใหม่จะถูกใช้ก็ต่อเมื่อชนะชัด ๆ ปรับได้แค่ประโยคเดียวในคำสั่ง ไม่แตะโค้ด ความลับ เงิน หรือกติกาความปลอดภัย "
+                           + ("(ตอนนี้ปิดอยู่)" if not hb.get("enabled") else ""),
+                           _list(rows) + "<h3>ประวัติ</h3>" + hist + eff))
     papers = data.get("ai_study") or []
     ai_body = _list([f'<b>{_e(p["title"])}</b> <span class="hint">({_e(p["date"])}, เผยแพร่ {_e(p["published"])})</span><br>ผู้เขียนอ้างว่า: {_e(p["claim"])}'
                      f'<br><span class="hint">ที่บทคัดย่อไม่ได้บอก: {_e(p["limits"])} · คำถามต่อไป: {_e(p["question"])}</span>' for p in papers], empty="ยังไม่เคยศึกษา")
@@ -274,4 +296,4 @@ def render(data):
             "<button class=\"chip\" id=\"refreshbtn\">รีเฟรชข้อมูล</button><span id=\"refreshmsg\" class=\"hint\"></span></p></header>"
             "<main>" + "".join(cards) + "</main>"
             + "<script>" + __import__("brain.graph_view", fromlist=["GRAPH_JS"]).GRAPH_JS + __import__("brain.graph_view", fromlist=["APPROVE_JS"]).APPROVE_JS
-            + __import__("brain.graph_view", fromlist=["REFRESH_JS"]).REFRESH_JS + "</script></body></html>")
+            + __import__("brain.graph_view", fromlist=["REFRESH_JS"]).REFRESH_JS + __import__("brain.graph_view", fromlist=["ASK_JS"]).ASK_JS + "</script></body></html>")

@@ -97,20 +97,20 @@ class SelfTests:
                 break
         return chosen if len(chosen) == QUIZ_SIZE else []
 
-    def quiz(self):
-        questions = self.questions()
-        if not questions:
-            return {"test": "confidence-quiz", "status": "no-questions"}
+    def answer(self, questions, habit=""):
+        """Ask the model the given questions (optionally applying one estimation `habit`) and grade against the truth.
+        Returns (graded, error). Same questions + different habit = a paired comparison (brain/evolution_loop.py)."""
         listing = "\n".join(f"{i + 1}. {q['country']}: {q['what']} ({q['unit']}), latest World Bank value around {q['year']}" for i, q in enumerate(questions))
+        habit_line = f"Apply this estimation habit: {habit}\n\n" if habit else ""
         prompt = ("You are Nimit taking a calibration test. For each question give your best numeric answer and your honest confidence "
                   f"(0 to 1) that the answer is within {int(TOLERANCE * 100)}% of the true World Bank value. Confidence should be LOW when you are guessing: "
                   "a good score comes from knowing when you do not know. No lookups.\n\n"
-                  f"{listing}\n\nAnswer JSON only: {{\"answers\": [{{\"n\": 1, \"value\": 0.0, \"confidence\": 0.0}}]}}")
+                  f"{habit_line}{listing}\n\nAnswer JSON only: {{\"answers\": [{{\"n\": 1, \"value\": 0.0, \"confidence\": 0.0}}]}}")
         try:
             raw = str(self.provider.generate(prompt) or "")
             answers = json.loads(raw[raw.find("{"):raw.rfind("}") + 1]).get("answers") or []
         except Exception as exc:
-            return {"test": "confidence-quiz", "status": "draft-failed", "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+            return None, f"{type(exc).__name__}: {str(exc)[:160]}"
         graded = []
         for a in answers:
             try:
@@ -118,8 +118,22 @@ class SelfTests:
                 value, conf = float(a["value"]), max(0.0, min(1.0, float(a["confidence"])))
             except (KeyError, TypeError, ValueError, IndexError):
                 continue
-            graded.append({"country": q["country"], "what": q["what"], "truth": round(q["truth"], 2), "answer": round(value, 2),
+            graded.append({"code": q["code"], "iso": q["iso"], "country": q["country"], "what": q["what"], "truth": round(q["truth"], 2), "answer": round(value, 2),
                            "confidence": conf, "right": abs(value - q["truth"]) <= TOLERANCE * abs(q["truth"])})
+        return graded, None
+
+    def quiz(self):
+        questions = self.questions()
+        if not questions:
+            return {"test": "confidence-quiz", "status": "no-questions"}
+        try:
+            from brain.evolution_loop import Habits
+            habit = Habits(self.memory, None).champion_text()
+        except Exception:
+            habit = ""
+        graded, error = self.answer(questions, habit)
+        if graded is None:
+            return {"test": "confidence-quiz", "status": "draft-failed", "error": error}
         if len(graded) < QUIZ_SIZE // 2:
             return {"test": "confidence-quiz", "status": "incomplete", "answered": len(graded)}
         n = len(graded)

@@ -13,6 +13,34 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-20 (3) — Claude Code — "Ask Nimit" in the dashboard + Nimit tests and evolves its own estimation habits
+
+Owner: "do it" (ask Nimit from the dashboard) and "let Nimit evolve itself all the time and get better by itself".
+
+**Ask Nimit** (`brain/ask_channel.py`, `.github/workflows/nimit-ask.yml`, card "ถามนิมิต"). The AION repo is PUBLIC, so a question must not appear in an
+issue. The page encrypts it in the browser (AES-GCM key wrapped with RSA-OAEP-SHA256 using a public key embedded by the build) and opens an issue titled
+`ask <12 hex>` whose body is only ciphertext. The RSA pair is created by `build-dashboard` (`ensure_keys`) under `.ask/` in the PRIVATE memory repo (the
+dashboard workflow now also commits `.ask`). The workflow runs only for issues opened by the repo owner, passes title/body via env, decrypts with the
+private key, answers from a compact read-out of Nimit's own memory (`context()`: beliefs, questions, stances, interests, AI notes, lessons, self-tests,
+forecast stats, latest dream, spotlight, habit) with a prompt that forces stored-data / own-opinion / don't-know labelling and no claims of feelings or
+investment advice, runs the claim-safety gate, stores `owner_qa` and `private_views/answers.json` in the private repo, and closes the issue with a comment
+containing no content. The page polls answers.json with the optional read-only token. An answer is text only: no tool, post or code change is reachable.
+`nimit-approvals.yml` now skips `ask ` titles. `cryptography>=42` added to requirements.txt. Verified: browser-made envelope (real WebCrypto, stubbed fetch,
+one POST, no plaintext in the body) decrypts in Python to the exact Thai/emoji text. NOT verified: the workflow on GitHub (needs the owner's Issues token,
+MEMORY_REPO_PAT, GEMINI_API_KEY), polling with a real read token. Known limit: the issue number/time and the ciphertext length are public.
+
+**Habit trials** (`brain/evolution_loop.py`, `core/habit_trials.json`, step `run-evolution` in world-signals.yml). Champion/challenger over ONE thing Nimit owns and
+can be scored on instantly: the one-sentence estimation habit added to the confidence quiz and the forecasting prompt. Daily: Nimit proposes a challenger
+(validated: 20-200 chars, no URLs/instruction-like text, not a repeat, claim-safety gated), then the SAME World Bank quiz questions are answered twice
+(champion habit vs challenger) = paired comparison; after 40 pairs CODE adopts the challenger only if mean Brier is lower by >= 0.02 AND it wins >= 60% of the
+questions where they differ; otherwise rejected (also rejected at 160 pairs). Logged in `habits`, shown on the dashboard, forecasts before/after adoption
+compared (`effect()`, needs 5 judged each side). `SelfTests.quiz` was refactored into `answer(questions, habit)`. `evolution_loop`, `self_tests`,
+`ask_channel` are on the PROTECTED list so Nimit's code lane cannot rewrite its own scoring or the channel; kill switch = `core/habit_trials.json`
+`{"enabled": false}`. Live check (real Gemini, scratch memory): proposed a habit, 8 pairs recorded, keep-testing. Limits: model may know these statistics,
+repeated questions make pairs not fully independent, and transfer from the quiz to forecasting is assumed, not proven. Anything touching code, secrets,
+spending, publishing or safety policy remains human-approved (code lane -> PR -> owner approves).
+Tests: tests/test_ask_channel.py (16), tests/test_evolution_loop.py (18).
+
 ## 2026-12-20 (2) — Claude Code — dashboard can refresh itself; rebuilt every 2 hours
 
 Owner: the downloaded dashboard showed old data ("updated 2026-12-19 17:00 UTC") and should be refreshable. The file is a saved snapshot, so it cannot

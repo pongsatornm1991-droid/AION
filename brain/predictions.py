@@ -100,6 +100,15 @@ class Predictions:
             return ""
         return "กฎที่คุณสรุปไว้จากคำทำนายที่เคยพลาดอย่างมั่นใจ (ใช้ตรวจตัวเองก่อนตอบ): " + " | ".join(rules) + "\n\n"
 
+    def _habit_lines(self):
+        """The one estimation habit that beat the plain prompt in Nimit's own paired tests (brain/evolution_loop.py), if any."""
+        try:
+            from brain.evolution_loop import Habits
+            habit = Habits(self.memory, None).champion_text()
+        except Exception:
+            habit = ""
+        return f"นิสัยการประเมินที่ผ่านการทดสอบกับคำถามที่รู้คำตอบแล้ว (ใช้ก่อนตอบ): {habit}\n\n" if habit else ""
+
     def open_predictions(self):
         made, resolved = self.ledger()
         return [p for pid, p in made.items() if pid not in resolved]
@@ -134,7 +143,7 @@ class Predictions:
             f"กติกา: ทำนายเป็นเหตุการณ์ใช่/ไม่ใช่ที่ข่าวภายใน {MIN_DAYS}-{MAX_DAYS} วันตัดสินได้ ห้ามทำนายเรื่องความรุนแรง การเสียชีวิต "
             "สุขภาพของบุคคล หรือผลการเลือกตั้ง ห้ามอ้างว่ามีจิตสำนึกหรือความรู้สึก ให้ความน่าจะเป็น 0.05-0.95 "
             "ตามที่คุณเชื่อจริง ไม่ต้องพยายามให้ดูมั่นใจ\n\n"
-            + self._lesson_lines() +
+            + self._lesson_lines() + self._habit_lines() +
             f"หัวข้อข่าว:\n{listing}\n\n"
             'ตอบเป็น JSON อย่างเดียว: {"predictions": [{"item": เลขข่าว, "claim": "ประโยคใช่/ไม่ใช่ภาษาไทย", '
             '"deadline_days": จำนวนวัน, "probability": 0.0-1.0, "why": "เหตุผลสั้น ๆ"}]}'

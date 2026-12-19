@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   decide:
-    if: github.event.issue.user.login == github.repository_owner
+    if: github.event.issue.user.login == github.repository_owner && !startsWith(github.event.issue.title, 'ask ')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout AION code

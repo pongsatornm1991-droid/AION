@@ -143,6 +143,66 @@ def graph_card(memory):
             f'<script type="application/json" id="graph-colors">{safe_json(COLORS)}</script></section>')
 
 
+ASK_JS = r"""
+(function(){
+ // Encrypts the question IN THIS PAGE with the public key embedded by the build, so the public GitHub issue only holds ciphertext.
+ var KEY='nimit_gh_token', RKEY='nimit_read_token', repo=document.body.getAttribute('data-repo')||'', mem=document.body.getAttribute('data-memrepo')||'';
+ var box=document.getElementById('askbox'), btn=document.getElementById('asksend'), st=document.getElementById('askstate'), out=document.getElementById('askout'), keyEl=document.getElementById('askkey');
+ if(!btn||!box)return;
+ function say(t,ok){st.textContent=t;st.style.color=ok===false?'#b3261e':'#1a7f37';}
+ function b64(buf){var s='',b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s);}
+ function unb64(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a.buffer;}
+ async function encrypt(pem,text){
+  var pub=await crypto.subtle.importKey('spki',unb64(pem.replace(/-----[^-]+-----/g,'').replace(/\s+/g,'')),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  var aes=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  var c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},aes,new TextEncoder().encode(text));
+  var k=await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,await crypto.subtle.exportKey('raw',aes));
+  return btoa(JSON.stringify({v:1,k:b64(k),iv:b64(iv),c:b64(c)}));
+ }
+ function show(a){out.textContent='';var q=document.createElement('p');q.className='hint';q.textContent='ถาม: '+a.question;var t=document.createElement('p');t.textContent=a.answer||('ตอบไม่ได้ ('+a.status+')');out.appendChild(q);out.appendChild(t);}
+ function poll(id,n){
+  var tok=localStorage.getItem(RKEY);
+  if(!tok||!mem){say('ส่งแล้ว ✓ คำตอบจะอยู่ในหน้านี้หลังรีเฟรชใน 1-2 นาที (ตั้งค่าปุ่มรีเฟรชไว้เพื่อให้แสดงเอง)',true);return;}
+  if(n>24){say('ยังไม่ได้คำตอบ ลองกดรีเฟรชอีกครั้งในอีกสักครู่',false);btn.disabled=false;return;}
+  fetch('https://api.github.com/repos/'+mem+'/contents/private_views/answers.json',{headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github.raw+json'}})
+  .then(function(r){return r.ok?r.json():{answers:[]};}).then(function(j){
+   var a=(j.answers||[]).filter(function(x){return x.id===id;})[0];
+   if(a){show(a);say('ได้คำตอบแล้ว',true);btn.disabled=false;}else setTimeout(function(){poll(id,n+1);},8000);
+  }).catch(function(){setTimeout(function(){poll(id,n+1);},8000);});
+ }
+ btn.onclick=async function(){
+  var q=(box.value||'').trim();
+  if(!q){say('พิมพ์คำถามก่อน',false);return;}
+  var tok=localStorage.getItem(KEY), pem=keyEl?JSON.parse(keyEl.textContent).pem:'';
+  if(!pem){say('หน้านี้ยังไม่มีกุญแจเข้ารหัส รอรอบสร้างหน้าถัดไปแล้วดาวน์โหลดใหม่',false);return;}
+  if(!tok||!repo){var d=document.getElementById('tokenbox');if(d)d.open=true;say('ตั้งค่าโทเค็นปุ่มอนุมัติก่อน (ใช้ส่งคำถามด้วย) แล้วกดอีกครั้ง',false);return;}
+  if(!(window.crypto&&crypto.subtle)){say('เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส ไม่ส่งคำถาม',false);return;}
+  btn.disabled=true;say('กำลังเข้ารหัสและส่ง…',true);
+  try{
+   var idb=crypto.getRandomValues(new Uint8Array(6)),id='';for(var i=0;i<idb.length;i++)id+=('0'+idb[i].toString(16)).slice(-2);
+   var env=await encrypt(pem,q);
+   var r=await fetch('https://api.github.com/repos/'+repo+'/issues',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({title:'ask '+id,body:env})});
+   if(!r.ok){var j=await r.json();throw new Error('HTTP '+r.status+' '+(j.message||''));}
+   box.value='';say('ส่งแล้ว ✓ รอนิมิตตอบ…',true);poll(id,0);
+  }catch(e){btn.disabled=false;say('ส่งไม่สำเร็จ: '+e.message,false);}
+ };
+})();
+"""
+
+
+def ask_card(pem, history):
+    items = "".join(f'<li><span class="hint">{html.escape(str(h.get("asked_at", "")))}</span><br>ถาม: {html.escape(str(h.get("question", "")))}<br>'
+                    f'ตอบ: {html.escape(str(h.get("answer") or "(ตอบไม่ได้: " + str(h.get("status")) + ")"))}</li>' for h in history) or '<li class="empty">ยังไม่เคยถาม</li>'
+    return ('<section class="card"><h2>ถามนิมิต</h2><p class="hint">พิมพ์คำถามถึงนิมิตได้ นิมิตตอบจากความจำของตัวเองเท่านั้น และบอกว่าอะไรคือข้อมูลที่เก็บไว้ อะไรคือความเห็น อะไรคือไม่รู้ '
+            'คำถามถูกเข้ารหัสในหน้านี้ก่อนส่ง (รีโป AION เป็นสาธารณะ คนอื่นจึงอ่านคำถามไม่ได้) คำตอบเก็บในรีโปส่วนตัวเท่านั้น นิมิตตอบได้แต่ข้อความ ทำอะไรกับโลกภายนอกจากช่องทางนี้ไม่ได้ '
+            'ต้องตั้งค่าโทเค็นปุ่มอนุมัติไว้แล้ว</p>'
+            '<textarea id="askbox" class="search" rows="3" maxlength="600" placeholder="เช่น ทำไมนิมิตถึงเลือกเรื่องนี้ หรือ ตอนนี้นิมิตไม่แน่ใจเรื่องอะไรที่สุด"></textarea>'
+            '<button class="btn" id="asksend">ถามนิมิต</button> <span id="askstate" class="hint"></span><div id="askout"></div>'
+            f'<script type="application/json" id="askkey">{safe_json({"pem": pem})}</script>'
+            f'<h3>คำถามก่อนหน้า</h3><ul>{items}</ul></section>')
+
+
 def read_token_box():
     return ('<details id="readbox" class="card"><summary><b>ตั้งค่าปุ่มรีเฟรช (ไม่บังคับ ทำครั้งเดียว)</b> · <span id="readstate"></span></summary>'
             '<p>ไฟล์นี้เป็นภาพ ณ เวลาที่ดาวน์โหลด ถ้าอยากให้หน้านี้ดึงข้อมูลล่าสุดเองทุกครั้งที่เปิดและมีปุ่มรีเฟรช ให้สร้างโทเค็น <b>อ่านอย่างเดียว</b> อีกอัน (ไม่ต้องใช้โทเค็นเดียวกับปุ่มอนุมัติ):</p>'
