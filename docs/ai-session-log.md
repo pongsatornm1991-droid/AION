@@ -13,6 +13,29 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-19 (2) — Claude Code — one-click approvals, Obsidian-style memory graph, lessons from mistakes, weekly continuity check
+
+Owner, seeing the dashboard card "code Nimit wants to develop": make approving one click, show everything linked like Obsidian, "do it all", more ideas.
+- One-click approve/decline (`brain/graph_view.py` APPROVE_JS, buttons in `brain/dashboard.py`): the button POSTs an issue titled `approve pr N` /
+  `decline pr N` to the repo's API using a fine-grained token (Issues: read/write on AION only) that the OWNER pastes once into a box on the page; it lives
+  in that browser's localStorage and goes nowhere but api.github.com. Without a token the button says how to set it up, and the old two-click prefilled
+  link stays as a fallback. The page is no longer script-free: the only scripts are the two static ones in graph_view.py; memory text reaches them only as
+  escaped JSON (`<`,`>`,`&`,U+2028/9 escaped) and is drawn with canvas text/textContent, never innerHTML. tests/test_dashboard.py updated accordingly.
+  Verified in the in-app browser on a synthetic dashboard with fetch stubbed: no token -> setup message and no request; token -> exactly one POST to
+  `https://api.github.com/repos/<repo>/issues` with the right title. Never exercised against real GitHub, and no proposal PR exists yet.
+- Memory graph (`brain/memory_graph.py` + card "แผนที่ความทรงจำ"): canvas force layout, drag/zoom/search, click a node for its text and a backlinks list (as Obsidian).
+  Nodes = beliefs, open questions, stances, dreams, tensions, interests, forecasts, lessons, spotlights, learned facts, news events. Edges only where code can
+  justify: same cited URL, dream/tension built from that record (text match), forecast made from a headline in that news event, same interest on consecutive
+  days, lesson from a forecast, spotlight winner; plus faint hub edges per kind. Private memory goes in -> private dashboard only. Checked with a 26-node synthetic memory.
+- Lessons (`brain/lessons.py`, category `mistake_lessons`, run inside `run-predictions` before new forecasts): confident misses (|p-0.5|>=0.2, wrong side)
+  -> one rule each (claim-safety gated), newest 5 rules shown in the forecasting prompt, and `effect()` compares Brier before vs after the first rule (silent
+  until >=5 judged forecasts on each side; the page says it may be noise).
+- Continuity (`brain/continuity.py`, `run-continuity` in self-portrait.yml, weekly): old stances (>=7 days) vs this week's, numbered; model words what changed
+  (old->new, why) and what held; refs validated by code; gated; also a workspace bid and a dashboard card "นิมิตเปลี่ยนใจไหม".
+- PROTECTED list in code_proposals gained lessons/continuity/memory_graph/graph_view.
+Not done and why: early-warning lead-time detector (signal history is days old -> would only measure noise); memory pruning ("forgetting") because deleting memory is
+irreversible; a hosted live dashboard (cost). Tests: tests/test_lessons_continuity_graph.py (12).
+
 ## 2026-12-19 — Claude Code — Thai-only posts; owner inbox + approve/decline in the dashboard; sealed forecasts; auto-calibration; interest variety guard
 
 Owner: "make posts Thai; do it all; tell me through the brain dashboard and let me approve there if Nimit asks".

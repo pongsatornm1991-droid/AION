@@ -89,6 +89,17 @@ class Predictions:
         return [(made[pid].get("raw_probability", made[pid]["probability"]), 1.0 if r["outcome"] == "yes" else 0.0)
                 for pid, r in resolved.items() if r["outcome"] in {"yes", "no"} and pid in made]
 
+    def _lesson_lines(self):
+        """The newest rules Nimit drew from its own confident mistakes (brain/lessons.py), shown before it forecasts."""
+        try:
+            from brain.lessons import Lessons
+            rules = Lessons(self.memory, None).in_view()
+        except Exception:
+            rules = []
+        if not rules:
+            return ""
+        return "กฎที่คุณสรุปไว้จากคำทำนายที่เคยพลาดอย่างมั่นใจ (ใช้ตรวจตัวเองก่อนตอบ): " + " | ".join(rules) + "\n\n"
+
     def open_predictions(self):
         made, resolved = self.ledger()
         return [p for pid, p in made.items() if pid not in resolved]
@@ -123,6 +134,7 @@ class Predictions:
             f"กติกา: ทำนายเป็นเหตุการณ์ใช่/ไม่ใช่ที่ข่าวภายใน {MIN_DAYS}-{MAX_DAYS} วันตัดสินได้ ห้ามทำนายเรื่องความรุนแรง การเสียชีวิต "
             "สุขภาพของบุคคล หรือผลการเลือกตั้ง ห้ามอ้างว่ามีจิตสำนึกหรือความรู้สึก ให้ความน่าจะเป็น 0.05-0.95 "
             "ตามที่คุณเชื่อจริง ไม่ต้องพยายามให้ดูมั่นใจ\n\n"
+            + self._lesson_lines() +
             f"หัวข้อข่าว:\n{listing}\n\n"
             'ตอบเป็น JSON อย่างเดียว: {"predictions": [{"item": เลขข่าว, "claim": "ประโยคใช่/ไม่ใช่ภาษาไทย", '
             '"deadline_days": จำนวนวัน, "probability": 0.0-1.0, "why": "เหตุผลสั้น ๆ"}]}'

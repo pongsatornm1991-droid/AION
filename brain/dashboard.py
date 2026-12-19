@@ -6,11 +6,12 @@ decide whether to approve". So the page has two halves: what Nimit is thinking,
 and a decision box for code Nimit has proposed. Approving a proposal means
 merging its pull request on GitHub; this page only shows and explains.
 
-The page is one self-contained HTML file (no scripts, no outside requests) built
+The page is one self-contained HTML file built
 by `python main.py build-dashboard`. It is made from private memory, so the
 workflow saves it only in the private memory repo (private_views/) -- never in the public repo and never as a run
 artifact (artifacts of a public repository are downloadable by any signed-in GitHub user).
-Everything shown is read from memory; nothing is written back.
+Everything shown is read from memory; nothing is written back. Two small static scripts (brain/graph_view.py) draw the linked-memory
+graph and post an approve/decline issue; memory text reaches them only as escaped JSON and is drawn as text, never as HTML.
 """
 
 import html
@@ -64,6 +65,11 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
         "inbox": _safe(lambda: __import__("brain.inbox", fromlist=["build"]).build(memory, runs=runs, prs=open_prs, clips=clips, repo=repo, now=now),
                        {"decide": [], "warn": [], "note": [], "todo": []}),
+        "repo": repo,
+        "graph_html": _safe(lambda: __import__("brain.graph_view", fromlist=["graph_card"]).graph_card(memory), ""),
+        "lessons": _safe(lambda: {"rules": __import__("brain.lessons", fromlist=["Lessons"]).Lessons(memory, None).in_view(),
+                                  "effect": __import__("brain.lessons", fromlist=["Lessons"]).Lessons(memory, None).effect()}, {}),
+        "continuity": _safe(lambda: __import__("brain.continuity", fromlist=["Continuity"]).Continuity(memory, None).records()[-1:], []),
         "calibration": _safe(lambda: __import__("brain.calibration", fromlist=["report"]).report(predictions.scored_pairs()), {}),
         "interests": _safe(lambda: __import__("brain.interests", fromlist=["Interests"]).Interests(memory, None).summary(), []),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
@@ -101,6 +107,16 @@ def _card(title, hint, body):
     return f'<section class="card"><h2>{_e(title)}</h2><p class="hint">{_e(hint)}</p>{body}</section>'
 
 
+def _buttons(number, repo, approve_link=None, decline_link=None):
+    """One-click approve/decline (posts an issue via the owner's own token), with the two-click link as the fallback."""
+    if not number or not repo:
+        return ""
+    fallback = (f' <span class="hint">· ลิงก์สำรอง (กด 2 ครั้ง): <a href="{_e(approve_link)}">อนุมัติ</a> / <a href="{_e(decline_link)}">ไม่อนุมัติ</a></span>'
+                if approve_link and decline_link else "")
+    return (f'<button class="btn" data-act="approve" data-num="{_e(number)}">อนุมัติ (รวมโค้ดเข้าระบบ)</button> '
+            f'<button class="btn no" data-act="decline" data-num="{_e(number)}">ไม่อนุมัติ (ปิดข้อเสนอ)</button>{fallback}')
+
+
 def _list(items, empty="ยังไม่มีข้อมูล"):
     items = [i for i in items if i]
     return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>" if items else f'<p class="empty">{_e(empty)}</p>'
@@ -114,14 +130,11 @@ def render(data):
     inbox = data.get("inbox") or {}
     parts = []
     for d in inbox.get("decide", []):
-        buttons = ""
-        if d.get("approve"):
-            buttons = (f'<a class="btn" href="{_e(d["approve"])}">อนุมัติ (รวมโค้ดเข้าระบบ)</a> '
-                       f'<a class="btn no" href="{_e(d["decline"])}">ไม่อนุมัติ (ปิดข้อเสนอ)</a>')
+        buttons = _buttons(d.get("number"), data.get("repo"), d.get("approve"), d.get("decline"))
         parts.append(f'<div class="decide"><h3>นิมิตขออนุมัติ: {_e(d.get("title"))}</h3>'
                      f'<p><a href="{_e(d.get("url"))}">เปิดดูโค้ดบน GitHub</a></p>{buttons}'
-                     '<p class="hint">กดแล้ว GitHub จะเปิดหน้าสร้าง issue ที่กรอกไว้ให้ กด Submit อีกครั้งเพื่อยืนยัน ระบบจะตรวจขอบเขตไฟล์ รันชุดทดสอบทั้งหมดซ้ำ แล้วค่อยรวมโค้ด '
-                     'รับคำสั่งเฉพาะ issue ที่เปิดโดยเจ้าของรีโปเท่านั้น</p></div>')
+                     '<p class="hint">กดปุ่มเดียวจบ (หลังตั้งค่าโทเค็นครั้งแรกด้านล่าง) ระบบจะตรวจขอบเขตไฟล์ รันชุดทดสอบทั้งหมดซ้ำ แล้วค่อยรวมโค้ด '
+                     'รับคำสั่งเฉพาะ issue ที่เปิดโดยบัญชีเจ้าของรีโปเท่านั้น</p></div>')
     if inbox.get("warn"):
         parts.append("<h3>ควรดู</h3>" + _list([_e(w) for w in inbox["warn"]]))
     if inbox.get("note"):
@@ -132,18 +145,20 @@ def render(data):
         parts.insert(0, '<p class="empty">ตอนนี้ไม่มีอะไรรอคุณตัดสินใจ และไม่พบความผิดปกติ</p>')
     parts.append('<p class="hint">ข้อจำกัด: หลายงานจับข้อผิดพลาดเองและยังขึ้นสีเขียว จึงดูจาก “คลิปที่ขึ้นเพจจริง” ควบคู่กับสถานะรัน โพสต์ข้อความบน Facebook ระบบนี้มองไม่เห็น</p>')
     cards.append(_card("กล่องข้อความถึงคุณ", "สิ่งที่นิมิตอยากให้คุณรู้หรือตัดสินใจ รวมไว้ที่เดียว", "".join(parts)))
+    cards.append(__import__("brain.graph_view", fromlist=["token_box"]).token_box())
+    cards.append(data.get("graph_html") or "")
 
     code = data["code"]["pending"]
     if code:
         boxes = []
         for p in code:
             pr = p.get("pr") or {}
-            link = (f'<a class="btn" href="{_e(pr.get("url"))}">เปิดดูและตัดสินใจบน GitHub (PR #{_e(pr.get("number"))})</a>' if pr.get("url")
+            link = (f'<p><a href="{_e(pr.get("url"))}">เปิดดูโค้ดบน GitHub (PR #{_e(pr.get("number"))})</a></p>' + _buttons(pr.get("number"), data.get("repo")) if pr.get("url")
                     else f'<p class="empty">ยังไม่มี pull request (สาขา <code>{_e(p.get("branch"))}</code>) ถ้าชุดทดสอบไม่ผ่าน ข้อเสนอนี้จะไม่ถูกส่งขึ้นไป</p>')
             boxes.append(f'<div class="decide"><h3>{_e(p.get("note"))}</h3><p><b>เหตุผลของนิมิต:</b> {_e(p.get("why"))}</p>'
                          f'<p><b>แก้ไฟล์:</b> <code>{_e(p.get("module"))}</code></p>{link}'
-                         '<p class="hint">อนุมัติ = กด Merge บน GitHub · ไม่อนุมัติ = กด Close ไม่มีอะไรถูกใช้งานจนกว่าคุณจะอนุมัติ</p></div>')
-        cards.append(_card("โค้ดที่นิมิตอยากพัฒนา — รอคุณตัดสินใจ", "นิมิตเขียนเองและผ่านชุดทดสอบแล้ว แต่ไม่มีอะไรมีผลจนกว่าคุณจะกดอนุมัติ", "".join(boxes)))
+                         '<p class="hint">อนุมัติ = กดปุ่มอนุมัติ ระบบรวมโค้ดให้หลังรันชุดทดสอบซ้ำ · ไม่อนุมัติ = ปิดข้อเสนอ ไม่มีอะไรถูกใช้งานจนกว่าคุณจะอนุมัติ</p></div>')
+        cards.append(_card("โค้ดที่นิมิตอยากพัฒนา — รอคุณตัดสินใจ", "นิมิตเขียนเองและผ่านชุดทดสอบแล้ว แต่ไม่มีอะไรมีผลจนกว่าคุณจะกดอนุมัติ (รายการที่ไม่มีปุ่มคือข้อเสนอที่ยังไม่ได้ส่งเป็น pull request)", "".join(boxes)))
     else:
         cards.append(_card("โค้ดที่นิมิตอยากพัฒนา — รอคุณตัดสินใจ",
                            "นิมิตเสนอโค้ดได้สัปดาห์ละครั้ง (วันพุธ) และต้องผ่านชุดทดสอบก่อน ไม่มีอะไรมีผลจนกว่าคุณจะกด Merge",
@@ -193,6 +208,23 @@ def render(data):
         for t in (d.get("tensions") or [])[:1]:
             dream_items.append(f'<b>{_e(d.get("date"))}</b> เรื่องที่ขัดกัน: {_e(t.get("why"))}')
     cards.append(_card("ความฝันของนิมิต", "ตอนกลางคืนนิมิตวางความทรงจำสองเรื่องไว้ข้างกัน (เปรียบเทียบเท่านั้น ไม่ได้หลับหรือฝันจริง)", _list(dream_items)))
+    les = data.get("lessons") or {}
+    eff = les.get("effect") or {}
+    if eff.get("enough"):
+        eff_line = (f'ก่อนมีกฎ Brier {eff["before"]} ({eff["before_n"]} เรื่อง) · หลังมีกฎ {eff["after"]} ({eff["after_n"]} เรื่อง) · '
+                    + ("ดีขึ้น" if eff["better"] else "ยังไม่ดีขึ้น") + " (จำนวนน้อยมาก อาจเป็นแค่ความบังเอิญ)")
+    elif eff:
+        eff_line = f'ยังวัดผลไม่ได้: ต้องมีผลที่ตัดสินแล้วทั้งก่อนและหลังมีกฎอย่างน้อยฝั่งละ 5 เรื่อง (ตอนนี้ {eff.get("before_n", 0)} / {eff.get("after_n", 0)})'
+    else:
+        eff_line = "ยังไม่มีกฎ (ยังไม่มีคำทำนายที่พลาดอย่างมั่นใจ)"
+    cards.append(_card("เรียนรู้จากความผิดพลาด", "เมื่อทำนายพลาดทั้งที่มั่นใจ นิมิตสรุปเป็นกฎข้อเดียว แล้วอ่านกฎล่าสุดก่อนทำนายครั้งต่อไป ระบบวัดว่ากฎช่วยจริงไหม",
+                       _list([_e(r) for r in les.get("rules") or []], empty="ยังไม่มีกฎ") + f'<p class="hint">{_e(eff_line)}</p>'))
+    cont = (data.get("continuity") or [None])[0]
+    cont_body = ('<p class="empty">ยังเร็วเกินไป: ต้องมีจุดยืนที่เก่ากว่า 7 วันอย่างน้อย 2 ข้อ เทียบกับจุดยืนของสัปดาห์นี้</p>' if not cont else
+                 f'<p class="hint">{_e(cont["date"])} · เทียบความเห็นเก่า {cont["old_n"]} ข้อกับล่าสุด {cont["new_n"]} ข้อ</p><h3>ที่เปลี่ยน</h3>'
+                 + _list([f'{_e(c["what"])}<br><span class="hint">เพราะ: {_e(c["because"])}</span>' for c in cont["changed"]], empty="ไม่มีที่เปลี่ยน")
+                 + "<h3>ที่คงเดิม</h3>" + _list([_e(h["note"]) for h in cont["held"]], empty="ไม่มี"))
+    cards.append(_card("นิมิตเปลี่ยนใจไหม", "ทุกสัปดาห์นิมิตเทียบความเห็นเก่ากับความเห็นล่าสุดของตัวเอง ว่าอะไรเปลี่ยน อะไรเหมือนเดิม เพราะอะไร (หมายถึงความเห็นที่บันทึกไว้ ไม่ใช่ความรู้สึก)", cont_body))
     cards.append(_card("เรื่องที่นิมิตเลือกตามเอง", "ทุกวันนิมิตเลือกหนึ่งเรื่องไปอ่านเอง (Wikipedia) ตัวเลขคือจำนวนวันที่ตามเรื่องนั้น ถ้าตามเรื่องเดียวครบ 3 วันติดจะถูกบังคับให้เปลี่ยน",
                        _list([_e(l) for l in data.get("interests") or []], empty="ยังไม่เคยเลือก")))
     cards.append(_card("การพูดบนเพจ", "นิมิตเลือกเองว่าจะพูดเมื่อไร",
@@ -207,7 +239,11 @@ def render(data):
             "h2{margin:0 0 2px;font-size:19px}h3{margin:14px 0 4px;font-size:15px;color:#444}.hint{color:#777;font-size:13px}"
             ".empty{color:#888}ul{padding-left:20px;margin:6px 0}li{margin:8px 0}code{background:#eee;padding:1px 5px;border-radius:4px}"
             ".decide{border:2px solid #c9a227;border-radius:10px;padding:10px 14px;margin:10px 0;background:#fffbea}"
-            ".btn.no{background:#8a8a8a}"
+            ".btn.no{background:#8a8a8a}button.btn{border:0;cursor:pointer;font:inherit}.chip{border:1px solid #ccc;background:#fff;border-radius:14px;padding:2px 10px;margin:3px 4px 3px 0;cursor:pointer;font:inherit;font-size:13px}"
+            ".dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px}.legend{font-size:13px;color:#555;margin:4px 0}"
+            ".search{width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #ccc;border-radius:8px;margin:6px 0;font:inherit}"
+            ".gpanel{margin-top:10px;padding:10px 14px;background:#f6f3ec;border-radius:10px;min-height:48px;font-size:14px}summary{cursor:pointer}"
             ".btn{display:inline-block;background:#1f6feb;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;margin:4px 0}"
-            f"</style></head><body><header><h1>สมองของนิมิต</h1><p class=\"sub\">อัปเดตล่าสุด {_e(data['built_at'])} · อ่านอย่างเดียว ไม่มีปุ่มแก้ความจำ</p></header>"
-            "<main>" + "".join(cards) + "</main></body></html>")
+            f"</style></head><body data-repo=\"{_e(data.get('repo'))}\"><header><h1>สมองของนิมิต</h1><p class=\"sub\">อัปเดตล่าสุด {_e(data['built_at'])} · อ่านอย่างเดียว ไม่มีปุ่มแก้ความจำ</p></header>"
+            "<main>" + "".join(cards) + "</main>"
+            + "<script>" + __import__("brain.graph_view", fromlist=["GRAPH_JS"]).GRAPH_JS + __import__("brain.graph_view", fromlist=["APPROVE_JS"]).APPROVE_JS + "</script></body></html>")

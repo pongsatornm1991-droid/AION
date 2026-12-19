@@ -2827,6 +2827,22 @@ def run_projects(args):
         print(f"::warning title=projects::{report['stage']} {report.get('error') or ''}"[:300])
 
 
+def run_continuity(args):
+    load_dotenv()
+    from brain.continuity import Continuity
+    from brain.evaluator import OutputEvaluator
+
+    continuity = Continuity(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
+    report = continuity.run_once()
+    print("\nAION CONTINUITY")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+    for line in continuity.summary():
+        print(line)
+    if report["stage"] in {"draft-failed", "safety-gate"}:
+        print(f"::warning title=continuity::{report['stage']} {report.get('error') or ''}"[:300])
+
+
 def run_interests(args):
     load_dotenv()
     from brain.evaluator import OutputEvaluator
@@ -2951,6 +2967,9 @@ def run_predictions(args):
 
     predictions = Predictions(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
     resolved = predictions.resolve_due()
+    from brain.lessons import Lessons
+    lessons = Lessons(predictions.memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print(f"Lessons from mistakes: {lessons}")
     made = predictions.propose()
     stats = predictions.stats()
     from brain.seals import Seals
@@ -4340,6 +4359,10 @@ def build_parser():
         help="Owner approval of a Nimit code proposal from an `approve pr N` issue (reads TITLE; checks scope; never merges itself).",
     )
     subparsers.add_parser(
+        "run-continuity",
+        help="Weekly: compare Nimit's old stances with its recent ones and say what changed and why (never publishes).",
+    )
+    subparsers.add_parser(
         "run-interests",
         help="Daily: Nimit picks a subject it wants to follow, reads about it (Wikipedia) and keeps what it learned.",
     )
@@ -4734,6 +4757,10 @@ def main():
 
     if args.command == "run-interests":
         run_interests(args)
+        return
+
+    if args.command == "run-continuity":
+        run_continuity(args)
         return
 
     if args.command == "decide-pr":
