@@ -6,7 +6,7 @@ name: AION - Nimit dashboard
 # repository can be downloaded by any signed-in GitHub user. Nothing is written to this repository.
 on:
   schedule:
-    - cron: "30 2,8,14,20 * * *"   # four times a day so the inbox is fresh
+    - cron: "30 */2 * * *"   # every two hours so the page the owner refreshes from is never old
   workflow_dispatch: {}
 
 concurrency:

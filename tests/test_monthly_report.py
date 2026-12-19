@@ -86,3 +86,37 @@ class ReportTests(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RefreshTests(Base):
+    def page(self, repo="pongsatornm1991-droid/AION"):
+        return render(collect(self.memory, now=NOW, repo=repo, clips={"last_published": None, "days_since": None, "ready": 0, "dates": []}))
+
+    def test_page_has_a_refresh_button_age_note_and_marks_for_self_refresh(self):
+        page = self.page()
+        self.assertIn('id="refreshbtn"', page)
+        self.assertIn('id="agenote"', page)
+        self.assertIn('data-memrepo="pongsatornm1991-droid/aion-memory-data"', page)
+        self.assertIn('data-built="2026-12-30T06:00:00Z"', page)
+
+    def test_refresh_reads_only_the_private_dashboard_file_through_the_github_api(self):
+        from brain.graph_view import REFRESH_JS
+        self.assertIn("/contents/private_views/nimit-dashboard.html", REFRESH_JS)
+        self.assertEqual(1, REFRESH_JS.count("fetch("))
+        self.assertIn("https://api.github.com/repos/", REFRESH_JS)
+        for banned in ("method:'POST'", "method:'PUT'", "method:'DELETE'", "XMLHttpRequest", "eval("):
+            self.assertNotIn(banned, REFRESH_JS)
+
+    def test_read_token_box_asks_for_read_only_contents_on_the_memory_repo_and_never_the_chat(self):
+        page = self.page()
+        self.assertIn("Contents: Read-only", page)
+        self.assertIn("aion-memory-data", page)
+        self.assertIn("ห้ามส่งให้ใครและห้ามวางในแชต", page)
+
+    def test_without_a_repo_the_refresh_target_is_empty_so_the_button_only_explains(self):
+        self.assertIn('data-memrepo=""', self.page(repo=""))
+
+    def test_the_dashboard_schedule_is_every_two_hours(self):
+        from pathlib import Path
+        text = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "nimit-dashboard.yml").read_text(encoding="utf-8")
+        self.assertIn('"30 */2 * * *"', text)

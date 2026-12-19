@@ -95,6 +95,40 @@ APPROVE_JS = r"""
 """
 
 
+REFRESH_JS = r"""
+(function(){
+ // The page is a saved snapshot; this pulls the newest copy of itself from the owner's private repo (needs the optional read-only token).
+ var RKEY='nimit_read_token', FLAG='nimit_refreshed_at', mem=document.body.getAttribute('data-memrepo')||'', built=document.body.getAttribute('data-built')||'';
+ var btn=document.getElementById('refreshbtn'), msg=document.getElementById('refreshmsg'), age=document.getElementById('agenote');
+ var rin=document.getElementById('readinput'), rsave=document.getElementById('readsave'), rclear=document.getElementById('readclear'), rst=document.getElementById('readstate');
+ function say(t,ok){if(msg){msg.textContent=t;msg.style.color=ok===false?'#b3261e':'#1a7f37';}}
+ function showAge(){if(!age||!built)return;var h=(Date.now()-Date.parse(built))/3600000;if(!(h>=0))return;
+  age.textContent=h<1?' · ข้อมูลอายุไม่ถึง 1 ชั่วโมง':' · ข้อมูลอายุประมาณ '+Math.round(h)+' ชั่วโมง';age.style.color=h>6?'#b3261e':'#777';}
+ function state(){if(rst)rst.textContent=localStorage.getItem(RKEY)?'บันทึกโทเค็นอ่านแล้ว':'ยังไม่ได้ตั้งค่า';}
+ if(rsave)rsave.onclick=function(){var v=(rin.value||'').trim();if(v){localStorage.setItem(RKEY,v);rin.value='';}state();};
+ if(rclear)rclear.onclick=function(){localStorage.removeItem(RKEY);state();};
+ function refresh(auto){
+  var tok=localStorage.getItem(RKEY);
+  if(!tok||!mem){if(!auto){var d=document.getElementById('readbox');if(d)d.open=true;say('ตั้งค่าโทเค็นอ่านอย่างเดียวในกล่องด้านล่างก่อน (ทำครั้งเดียว) แล้วกดอีกครั้ง',false);}return;}
+  if(btn)btn.disabled=true;say('กำลังดึงข้อมูลล่าสุด…',true);
+  fetch('https://api.github.com/repos/'+mem+'/contents/private_views/nimit-dashboard.html',{headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github.raw+json'}})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401||r.status===403||r.status===404?' (โทเค็นผิด หมดอายุ หรือไม่มีสิทธิ์อ่านรีโปความจำ)':''));return r.text();})
+  .then(function(t){
+   if(t.indexOf('data-memrepo')<0)throw new Error('ไฟล์ที่ได้ไม่ใช่หน้า dashboard รุ่นที่รองรับ');
+   if(auto&&t.indexOf('data-built="'+built+'"')>=0){if(btn)btn.disabled=false;say('',true);return;}
+   sessionStorage.setItem(FLAG,String(Date.now()));
+   document.open();document.write(t);document.close();
+  })
+  .catch(function(e){if(btn)btn.disabled=false;say('รีเฟรชไม่สำเร็จ: '+e.message,false);});
+ }
+ if(btn)btn.onclick=function(){refresh(false);};
+ state();showAge();
+ var last=Number(sessionStorage.getItem(FLAG)||0);
+ if(localStorage.getItem(RKEY)&&Date.now()-last>600000)refresh(true);
+})();
+"""
+
+
 def graph_card(memory):
     graph = memory_graph.build(memory)
     n, e = len(graph["nodes"]), sum(1 for x in graph["edges"] if x["kind"] != "hub")
@@ -107,6 +141,18 @@ def graph_card(memory):
             '<div id="gpanel" class="gpanel"></div>'
             f'<script type="application/json" id="graph-data">{safe_json(graph)}</script>'
             f'<script type="application/json" id="graph-colors">{safe_json(COLORS)}</script></section>')
+
+
+def read_token_box():
+    return ('<details id="readbox" class="card"><summary><b>ตั้งค่าปุ่มรีเฟรช (ไม่บังคับ ทำครั้งเดียว)</b> · <span id="readstate"></span></summary>'
+            '<p>ไฟล์นี้เป็นภาพ ณ เวลาที่ดาวน์โหลด ถ้าอยากให้หน้านี้ดึงข้อมูลล่าสุดเองทุกครั้งที่เปิดและมีปุ่มรีเฟรช ให้สร้างโทเค็น <b>อ่านอย่างเดียว</b> อีกอัน (ไม่ต้องใช้โทเค็นเดียวกับปุ่มอนุมัติ):</p>'
+            '<ol><li>เปิด <a href="https://github.com/settings/personal-access-tokens/new">github.com/settings/personal-access-tokens/new</a></li>'
+            '<li>Repository access = “Only select repositories” แล้วเลือกเฉพาะ <b>aion-memory-data</b></li>'
+            '<li>Permissions → Repository → <b>Contents: Read-only</b> (อย่างอื่นไม่ต้อง) ตั้งวันหมดอายุ แล้วกด Generate token</li>'
+            '<li>วางในช่องนี้ <b>ในหน้านี้เท่านั้น</b> ห้ามส่งให้ใครและห้ามวางในแชต</li></ol>'
+            '<input id="readinput" type="password" class="search" placeholder="วางโทเค็นอ่านอย่างเดียวที่นี่" autocomplete="off"> '
+            '<button class="chip" id="readsave">บันทึก</button> <button class="chip" id="readclear">ลบโทเค็น</button>'
+            '<p class="hint">โทเค็นนี้อ่านไฟล์ในรีโปความจำได้อย่างเดียว แก้ไขหรือลบอะไรไม่ได้ เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ผู้ที่ได้โทเค็นไปจะอ่านความจำของนิมิตได้ จึงควรตั้งวันหมดอายุสั้น เช่น 90 วัน</p></details>')
 
 
 def token_box():

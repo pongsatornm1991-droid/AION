@@ -13,6 +13,21 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-20 (2) — Claude Code — dashboard can refresh itself; rebuilt every 2 hours
+
+Owner: the downloaded dashboard showed old data ("updated 2026-12-19 17:00 UTC") and should be refreshable. The file is a saved snapshot, so it cannot
+update without a credential. Added: a "รีเฟรชข้อมูล" button and an age note (red when >6 h) in the header; body now carries `data-built` (ISO time) and
+`data-memrepo` (<owner>/aion-memory-data). `REFRESH_JS` (brain/graph_view.py) does ONE GET of
+`/repos/<owner>/aion-memory-data/contents/private_views/nimit-dashboard.html` (Accept raw) with an OPTIONAL separate read-only token stored in
+localStorage `nimit_read_token`, then replaces the page with the fetched HTML (document.write). On open it auto-refreshes at most once per 10 minutes
+(sessionStorage flag) and only replaces the page when the fetched build differs. New card "ตั้งค่าปุ่มรีเฟรช" explains creating a fine-grained token:
+only aion-memory-data, Contents: Read-only, short expiry, paste only into the page. Kept separate from the approvals token (Issues write on AION) so
+neither is wider than it needs to be. `nimit-dashboard.yml` cron is now `30 */2 * * *` (was 4x/day) so the copy the page pulls is at most ~2 h old
+(data itself is only as fresh as the workflows that write memory). Verified in the in-app browser with a fake token and stubbed fetch (no GitHub call):
+one GET to the right URL with the right headers, page replaced with the newer build, graph still draws, 401 and no-token messages correct, no console
+errors, no refresh loop. NOT verified: a real read-only token against GitHub (CORS from a file:// origin should be allowed by api.github.com but was
+not exercised). Tests added to tests/test_monthly_report.py (RefreshTests, 5).
+
 ## 2026-12-20 — Claude Code — Nimit studies AI research daily (arXiv)
 
 Owner: "have Nimit dig into AI too, so it learns about this world". `brain/ai_study.py`: once a day (step `run-ai-study` in world-signals.yml, after

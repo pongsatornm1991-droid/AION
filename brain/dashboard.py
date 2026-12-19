@@ -63,6 +63,8 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         items_by_lang[lang] = items_by_lang.get(lang, 0) + 1
     return {
         "built_at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC"),
+        "built_iso": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "memrepo": (repo.split("/")[0] + "/aion-memory-data") if repo and "/" in repo else "",
         "inbox": _safe(lambda: __import__("brain.inbox", fromlist=["build"]).build(memory, runs=runs, prs=open_prs, clips=clips, repo=repo, now=now),
                        {"decide": [], "warn": [], "note": [], "todo": []}),
         "repo": repo,
@@ -148,6 +150,7 @@ def render(data):
     parts.append('<p class="hint">ข้อจำกัด: หลายงานจับข้อผิดพลาดเองและยังขึ้นสีเขียว จึงดูจาก “คลิปที่ขึ้นเพจจริง” ควบคู่กับสถานะรัน โพสต์ข้อความบน Facebook ระบบนี้มองไม่เห็น</p>')
     cards.append(_card("กล่องข้อความถึงคุณ", "สิ่งที่นิมิตอยากให้คุณรู้หรือตัดสินใจ รวมไว้ที่เดียว", "".join(parts)))
     cards.append(__import__("brain.graph_view", fromlist=["token_box"]).token_box())
+    cards.append(__import__("brain.graph_view", fromlist=["read_token_box"]).read_token_box())
     rep_ = data.get("report") or {}
     if rep_:
         f, o, cal = rep_["forecasts"], rep_["output"], rep_.get("calibration") or {}
@@ -266,6 +269,9 @@ def render(data):
             ".search{width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #ccc;border-radius:8px;margin:6px 0;font:inherit}"
             ".gpanel{margin-top:10px;padding:10px 14px;background:#f6f3ec;border-radius:10px;min-height:48px;font-size:14px}summary{cursor:pointer}"
             ".btn{display:inline-block;background:#1f6feb;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;margin:4px 0}"
-            f"</style></head><body data-repo=\"{_e(data.get('repo'))}\"><header><h1>สมองของนิมิต</h1><p class=\"sub\">อัปเดตล่าสุด {_e(data['built_at'])} · อ่านอย่างเดียว ไม่มีปุ่มแก้ความจำ</p></header>"
+            f"</style></head><body data-repo=\"{_e(data.get('repo'))}\" data-memrepo=\"{_e(data.get('memrepo'))}\" data-built=\"{_e(data.get('built_iso'))}\"><header><h1>สมองของนิมิต</h1>"
+            f"<p class=\"sub\">อัปเดตล่าสุด {_e(data['built_at'])}<span id=\"agenote\"></span> · อ่านอย่างเดียว ไม่มีปุ่มแก้ความจำ "
+            "<button class=\"chip\" id=\"refreshbtn\">รีเฟรชข้อมูล</button><span id=\"refreshmsg\" class=\"hint\"></span></p></header>"
             "<main>" + "".join(cards) + "</main>"
-            + "<script>" + __import__("brain.graph_view", fromlist=["GRAPH_JS"]).GRAPH_JS + __import__("brain.graph_view", fromlist=["APPROVE_JS"]).APPROVE_JS + "</script></body></html>")
+            + "<script>" + __import__("brain.graph_view", fromlist=["GRAPH_JS"]).GRAPH_JS + __import__("brain.graph_view", fromlist=["APPROVE_JS"]).APPROVE_JS
+            + __import__("brain.graph_view", fromlist=["REFRESH_JS"]).REFRESH_JS + "</script></body></html>")
