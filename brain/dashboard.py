@@ -66,6 +66,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "inbox": _safe(lambda: __import__("brain.inbox", fromlist=["build"]).build(memory, runs=runs, prs=open_prs, clips=clips, repo=repo, now=now),
                        {"decide": [], "warn": [], "note": [], "todo": []}),
         "repo": repo,
+        "report": _safe(lambda: __import__("brain.monthly_report", fromlist=["build"]).build(memory, now=now, published_dates=(clips or {}).get("dates", [])), {}),
         "graph_html": _safe(lambda: __import__("brain.graph_view", fromlist=["graph_card"]).graph_card(memory), ""),
         "lessons": _safe(lambda: {"rules": __import__("brain.lessons", fromlist=["Lessons"]).Lessons(memory, None).in_view(),
                                   "effect": __import__("brain.lessons", fromlist=["Lessons"]).Lessons(memory, None).effect()}, {}),
@@ -146,6 +147,22 @@ def render(data):
     parts.append('<p class="hint">ข้อจำกัด: หลายงานจับข้อผิดพลาดเองและยังขึ้นสีเขียว จึงดูจาก “คลิปที่ขึ้นเพจจริง” ควบคู่กับสถานะรัน โพสต์ข้อความบน Facebook ระบบนี้มองไม่เห็น</p>')
     cards.append(_card("กล่องข้อความถึงคุณ", "สิ่งที่นิมิตอยากให้คุณรู้หรือตัดสินใจ รวมไว้ที่เดียว", "".join(parts)))
     cards.append(__import__("brain.graph_view", fromlist=["token_box"]).token_box())
+    rep_ = data.get("report") or {}
+    if rep_:
+        f, o, cal = rep_["forecasts"], rep_["output"], rep_.get("calibration") or {}
+        trend = ("" if f.get("brier_before") is None or f.get("brier") is None else
+                 f' (30 วันก่อนหน้า {f["brier_before"]} จาก {f["judged_before"]} เรื่อง)')
+        rows = [
+            f'โพสต์ข้อความบน Facebook {o["facebook_posts"]} โพสต์ (ก่อนหน้า {o["facebook_posts_before"]}) · คลิปขึ้นเพจ {o["clips"]} คลิป (ก่อนหน้า {o["clips_before"]}) · เหตุฉุกเฉินที่บันทึก {o["emergency_ledger_entries"]}',
+            f'คำทำนาย: ทำใหม่ {f["made"]} เรื่อง · ตัดสินผลได้ {f["judged"]} เรื่อง ทายถูกทาง {f["hits"]} · Brier {f["brier"] if f["brier"] is not None else "ยังไม่มี"}{trend}',
+            f'ความสนใจ: ' + (", ".join(f"{k} {v} วัน" for k, v in list(rep_["attention"]["by_source"].items())[:4]) or "ยังไม่มีข้อมูล"),
+            f'เรื่องที่ตามอ่านเอง: ' + (", ".join(f"{k} {v} วัน" for k, v in list(rep_["interests"]["topics"].items())[:4]) or "ยังไม่มีข้อมูล"),
+            f'ความฝัน {rep_["dreams"]["nights"]} คืน · เทียบความเห็นตัวเอง {rep_["continuity"]["weeks"]} สัปดาห์ (เปลี่ยน {rep_["continuity"]["changed"]} คงเดิม {rep_["continuity"]["held"]}) · กฎใหม่จากความผิดพลาด {(rep_.get("lessons") or {}).get("new", 0)}',
+        ]
+        sugg = "".join(f'<div class="decide"><b>{_e(s["title"])}</b><br><span class="hint">{_e(s["why"])}</span></div>' for s in rep_["suggestions"])
+        cards.append(_card(f'รายงาน {rep_["days"]} วัน ({_e(rep_["window"][0])} ถึง {_e(rep_["window"][1])})',
+                           "ตัวเลขทั้งหมดคำนวณจากบันทึกจริง ไม่มีโมเดลเขียน ข้อเสนอแนะเป็นกติกาตายตัวที่แสดงตัวเลขกำกับ",
+                           _list([_e(r) for r in rows]) + "<h3>ข้อเสนอแนะ</h3>" + sugg))
     cards.append(data.get("graph_html") or "")
 
     code = data["code"]["pending"]

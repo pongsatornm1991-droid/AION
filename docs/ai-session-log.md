@@ -13,6 +13,17 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-19 (3) — Claude Code — 30-day report card in the owner dashboard
+
+Owner: "do it" to the monthly-report idea. `brain/monthly_report.py`: pure arithmetic over stored records (no model writes any of it) for the last 30 days vs
+the 30 before: Facebook posts (social_language_log, platform=facebook), clips published (content/claude_clips/published via `inbox.clip_state()["dates"]`),
+emergency ledger entries, forecasts (made/judged/hits/Brier, before-window Brier, calibration factor, lessons + their effect), latest confidence quiz,
+continuity weeks, attention by source, interests by days, dream nights, plus how many days of records exist (a system younger than 30 days is labelled
+"not a trend"). Suggestions are fixed rules each printed with the numbers that fired them (too little data / Brier >= 0.25 with >=10 judged / quiz over- or
+under-confidence >= 0.2 / one interest >= 60% of days / one attention source >= 50% / clips < half the days / zero Facebook posts logged). Rendered as the card
+"รายงาน 30 วัน" in `brain/dashboard.py` (refreshed 4x/day with the dashboard). Limits: Facebook posts are counted from our own log, not from the page; the
+page itself is invisible to this system. Tests: tests/test_monthly_report.py (7). Not stored as snapshots (computed live), so history older than 2 windows is not kept.
+
 ## 2026-12-19 (2) — Claude Code — one-click approvals, Obsidian-style memory graph, lessons from mistakes, weekly continuity check
 
 Owner, seeing the dashboard card "code Nimit wants to develop": make approving one click, show everything linked like Obsidian, "do it all", more ideas.

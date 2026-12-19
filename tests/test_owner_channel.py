@@ -182,7 +182,7 @@ class InboxTests(Tmp):
         (base / "ready").mkdir()
         (base / "published" / "a.json").write_text(json.dumps({"published_on": "2026-12-18"}), encoding="utf-8")
         (base / "ready" / "b.mp4").write_bytes(b"x")
-        self.assertEqual({"last_published": "2026-12-18", "days_since": 1, "ready": 1}, inbox.clip_state(base, NOW))
+        self.assertEqual({"last_published": "2026-12-18", "days_since": 1, "ready": 1, "dates": ["2026-12-18"]}, inbox.clip_state(base, NOW))
 
     def test_the_dashboard_shows_the_inbox_and_escapes_everything(self):
         prs = [{"number": 7, "url": "https://x/7", "headRefName": "nimit/proposal-a", "title": "<script>alert(1)</script>"}]

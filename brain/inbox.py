@@ -22,17 +22,19 @@ OWNER_TODO = (
 def clip_state(clips_dir, now):
     """{"last_published": "YYYY-MM-DD"|None, "days_since": int|None, "ready": n} from content/claude_clips."""
     base = Path(clips_dir)
-    last = None
+    last, dates = None, []
     for path in (base / "published").glob("*.json"):
         try:
             day = json.loads(path.read_text(encoding="utf-8")).get("published_on")
         except (OSError, ValueError):
             continue
+        if day:
+            dates.append(day)
         if day and (last is None or day > last):
             last = day
     ready = len(list((base / "ready").glob("*.mp4")))
     days = (now.date() - datetime.strptime(last, "%Y-%m-%d").date()).days if last else None
-    return {"last_published": last, "days_since": days, "ready": ready}
+    return {"last_published": last, "days_since": days, "ready": ready, "dates": sorted(dates)}
 
 
 def build(memory, runs=None, prs=None, clips=None, repo="", now=None):
