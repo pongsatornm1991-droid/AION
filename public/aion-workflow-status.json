@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-20T22:38:00.971086+00:00",
+  "generated_at": "2026-12-20T22:39:14.500289+00:00",
   "tiles": {
     "total": 54,
-    "ok": 44,
+    "ok": 47,
     "attn": 3,
-    "running": 5
+    "running": 2
   },
   "groups": [
     {
@@ -87,8 +87,8 @@
           "file": "learning-cycle.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689517697",
-          "created_at": "2026-12-20T22:36:50Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689650699",
+          "created_at": "2026-12-20T22:38:07Z"
         },
         {
           "name": "AION - self-narrative",
@@ -255,8 +255,8 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689551041",
           "created_at": "2026-12-20T22:37:08Z"
         },
@@ -295,8 +295,8 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689539245",
           "created_at": "2026-12-20T22:37:02Z"
         },
@@ -431,8 +431,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689551066",
           "created_at": "2026-12-20T22:37:08Z"
         },
