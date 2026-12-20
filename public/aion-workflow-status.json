@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-20T01:12:09.681877+00:00",
+  "generated_at": "2026-12-20T01:13:19.913977+00:00",
   "tiles": {
     "total": 54,
-    "ok": 44,
+    "ok": 47,
     "attn": 1,
-    "running": 4
+    "running": 1
   },
   "groups": [
     {
@@ -85,8 +85,8 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50563508364",
           "created_at": "2026-12-20T01:11:44Z"
         },
@@ -253,8 +253,8 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50563422142",
           "created_at": "2026-12-20T01:10:46Z"
         },
@@ -429,8 +429,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50563422172",
           "created_at": "2026-12-20T01:10:46Z"
         },
