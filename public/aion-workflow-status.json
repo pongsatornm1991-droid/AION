@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-20T18:38:57.077860+00:00",
+  "generated_at": "2026-12-20T18:40:08.505873+00:00",
   "tiles": {
     "total": 54,
-    "ok": 46,
+    "ok": 44,
     "attn": 1,
-    "running": 4
+    "running": 6
   },
   "groups": [
     {
@@ -84,10 +84,10 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664091279",
-          "created_at": "2026-12-20T18:36:06Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664399813",
+          "created_at": "2026-12-20T18:38:59Z"
         },
         {
           "name": "AION - self-narrative",
@@ -153,8 +153,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664309383",
-          "created_at": "2026-12-20T18:38:07Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664413651",
+          "created_at": "2026-12-20T18:39:07Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -191,10 +191,10 @@
         {
           "name": "AION - delivery evidence watchdog",
           "file": "publish-delivery-status.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664077131",
-          "created_at": "2026-12-20T18:35:58Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664396746",
+          "created_at": "2026-12-20T18:38:57Z"
         },
         {
           "name": "AION - deterministic tests",
@@ -217,8 +217,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664309348",
-          "created_at": "2026-12-20T18:38:07Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664413675",
+          "created_at": "2026-12-20T18:39:07Z"
         },
         {
           "name": "AION - system reliability",
@@ -253,8 +253,8 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664309432",
           "created_at": "2026-12-20T18:38:07Z"
         },
@@ -295,8 +295,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664314357",
-          "created_at": "2026-12-20T18:38:10Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664410961",
+          "created_at": "2026-12-20T18:39:05Z"
         },
         {
           "name": "AION - admin operations audit",
@@ -429,10 +429,10 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50662707675",
-          "created_at": "2026-12-20T18:23:17Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50664413788",
+          "created_at": "2026-12-20T18:39:07Z"
         },
         {
           "name": "AION - render daily clip",
