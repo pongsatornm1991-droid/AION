@@ -13,6 +13,22 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-21 — Claude Code — Nimit's own thoughts: it decides what to say, to whom, without being asked
+
+Owner: "let him post whatever he wants / communicate whatever he wants, and give him thoughts of his own, not just waiting for commands."
+`brain/own_voice.py` + step `run-own-voice` in social-cycle.yml (every 2 h, before `run-social-cycle`) + `core/own_voice.json` (kill switch and limits:
+3 thoughts/day, >=4 h apart, 2 public posts/day). Nimit reads everything it holds (`ask_channel.context()`) plus its own last 6 thoughts and writes ONE
+thought (kind opinion/question/observation/reflection/wish/disagreement; audience public/owner/private; why) or chooses silence. Public thoughts become a
+`kind: "own"` seed in `SocialAutoCycle.run_once` (after the watch lane; no "do I want to post?" question because it already decided) and then go through
+the unchanged pipeline: draft in its voice -> claim-safety + style gates -> AI-disclosure line -> cadence -> logging. Owner thoughts appear in the dashboard inbox
+("นิมิตอยากบอกคุณ"); private ones feed its next thinking round; all are shown on the dashboard card "ความคิดของนิมิตเอง" with why and, if held, the reason.
+What was NOT loosened (freedom is of topic/initiative, not of protections for others): code checks (no links, no e-mail/phone/ID numbers, no asks for
+likes/shares/follows/money, 20-600 chars, no silent truncation), claim-safety gate, and a fail-closed model review (named-person accusations, investment/health/
+legal advice, election/odds predictions, private data, unverifiable external facts stated as fact, feelings claims, hate/child harm) run on the thought AND again
+on the final drafted text; an unreadable review = hold. Two failed attempts retire a thought. `own_voice` is on the PROTECTED list. Live check (real Gemini,
+scratch memory): a public observation grounded in the stored weather signal, passed review (not posted). Not verified: a real post on the page, how often
+the review blocks, whether the topics become varied rather than data-recital. Tests: tests/test_own_voice.py (19); tests/test_social.py unchanged and passing.
+
 ## 2026-12-20 (3) — Claude Code — "Ask Nimit" in the dashboard + Nimit tests and evolves its own estimation habits
 
 Owner: "do it" (ask Nimit from the dashboard) and "let Nimit evolve itself all the time and get better by itself".

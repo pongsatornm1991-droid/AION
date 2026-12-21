@@ -2881,6 +2881,20 @@ def run_ai_study(args):
         print(f"::warning title=ai-study::{report['stage']} {report.get('error') or ''}"[:300])
 
 
+def run_own_voice(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.own_voice import OwnVoice
+
+    voice = OwnVoice(Thinker().memory, build_provider(), evaluator=OutputEvaluator())
+    report = voice.think()
+    print("\nAION OWN VOICE")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+    if report["stage"] == "think-failed":
+        print(f"::warning title=own-voice::{report.get('error') or ''}"[:300])
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4438,6 +4452,10 @@ def build_parser():
         help="Daily: Nimit picks one new AI research paper (arXiv abstract), reads it and keeps what the authors claim and what is unproven (never publishes).",
     )
     subparsers.add_parser(
+        "run-own-voice",
+        help="Nimit looks at everything it holds and writes ONE thought of its own (public, for the owner, or private) or chooses silence.",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -4840,6 +4858,10 @@ def main():
 
     if args.command == "run-ai-study":
         run_ai_study(args)
+        return
+
+    if args.command == "run-own-voice":
+        run_own_voice(args)
         return
 
     if args.command == "ask-nimit":

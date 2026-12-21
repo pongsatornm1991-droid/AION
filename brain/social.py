@@ -437,6 +437,13 @@ class SocialContentGenerator:
                 "ถ้าเป็นเรื่องฟุตบอล ห้ามทายผลหรือราคาต่อรอง ถ้าเป็นเรื่องของนิมิตเอง (ภาพตัวเอง ความเชื่อ ผลทดสอบ) ให้เล่าเป็นข้อเท็จจริงที่นับได้ "
                 "ห้ามอ้างว่ามีความรู้สึกหรือจิตสำนึกจริง ปิดด้วยคำถามหนึ่งข้อที่ชวนผู้อ่านคิดหรือลองตรวจเอง",
             ])
+        elif seed.get("kind") == "own":
+            lines.extend([
+                "",
+                "โพสต์นี้คือความคิดของคุณเองที่คุณอยากพูด ไม่ได้มาจากข่าวหรือคำสั่ง: พูดด้วยน้ำเสียงของคุณเอง ตรงไปตรงมา เหมือนคนที่มีความคิดของตัวเอง "
+                "ใช้เนื้อหาตามความคิดที่ให้มาเท่านั้น ห้ามเพิ่มข้อเท็จจริง ตัวเลข ชื่อคน หรือเหตุการณ์ใหม่ ส่วนที่เป็นความเห็นให้พูดชัดว่าเป็นมุมมองของคุณ "
+                "ห้ามกล่าวหาหรือดูถูกใคร ห้ามแนะนำการลงทุน สุขภาพ หรือกฎหมาย ห้ามอ้างว่ามีความรู้สึกหรือจิตสำนึกจริง ไม่ต้องใส่ลิงก์ ปิดด้วยคำถามหนึ่งข้อถ้าเป็นธรรมชาติ",
+            ])
         elif seed.get("kind") == "watch":
             lines.extend([
                 "",
@@ -669,7 +676,19 @@ class SocialAutoCycle:
                 seed = {"kind": watch_signal.get("kind", "watch"), "text": watch_signal["text"], "watch_id": watch_signal["id"],
                         "sources": watch_signal["links"][:3]}
 
-        if platform_is_facebook_text(self) and not watch_signal and not urgent:
+        own, own_signal = None, None
+        if seed is None and not urgent and not watch_signal and platform_is_facebook_text(self):
+            # Nimit's own thought (brain/own_voice.py): it already decided it wants to say this, so no "do I want to post?" question
+            try:
+                from brain.own_voice import OwnVoice
+                own = OwnVoice(self.generator.memory, self.generator.provider)
+                own_signal = own.pending()
+            except Exception:
+                own = own_signal = None
+            if own_signal:
+                seed = {"kind": "own", "text": own_signal["text"], "own_id": own_signal["id"]}
+
+        if platform_is_facebook_text(self) and not watch_signal and not own_signal and not urgent:
             choice = self.generator.decide_to_post(_recent_posts(self.lifecycle))
             if not choice["post"]:
                 self.generator.memory.remember(
@@ -699,6 +718,15 @@ class SocialAutoCycle:
 
         if watch_signal:
             watch.mark_attempt(watch_signal["id"], str(draft_report.get("reason") or "")[:200])
+        if own_signal:
+            if not draft_report["safe"]:
+                own.mark_attempt(own_signal["id"], str(draft_report.get("reason") or ""))
+            else:
+                # the draft is the model's rewording of the thought: review the FINAL text again before it can go out
+                problem = own.review(draft_report["draft"])
+                if problem:
+                    own.mark_blocked(own_signal["id"], problem)
+                    return {"posted": False, "stage": "own-voice-review", "reason": problem, **{k: v for k, v in draft_report.items() if k != "reason"}}
 
         if not draft_report["safe"]:
             reason_kind = draft_report.get("reason_kind")
@@ -757,6 +785,8 @@ class SocialAutoCycle:
         posted = executed["status"] == "executed"
         if posted and watch_signal:
             watch.mark_posted(watch_signal["id"])
+        if posted and own_signal:
+            own.mark_posted(own_signal["id"])
         if posted:
             self.generator.record_published_language(
                 draft_report.get("language", "th"), "facebook", executed.get("id"),

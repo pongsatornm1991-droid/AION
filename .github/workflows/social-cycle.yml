@@ -69,6 +69,13 @@ jobs:
           AION_MEMORY_ROOT: memory_data
         run: python main.py run-world-signals --domains football
 
+      - name: Nimit thinks for itself (own thoughts; public ones are posted by the next step, through the same gates)
+        env:
+          AION_MEMORY_ROOT: memory_data
+          AI_PROVIDER: gemini
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python main.py run-own-voice
+
       - name: Run run-social-cycle
         env:
           AION_MEMORY_ROOT: memory_data

@@ -1,0 +1,228 @@
+"""Nimit's own thoughts: it decides what it wants to say, to whom, and in what form, without waiting to be asked.
+
+Owner, 2026-12-21: "let him post whatever he wants or communicate whatever he wants, and give him thoughts of his own, not
+just waiting for commands."
+
+Until now every public post started from a seed that code picked (a belief, a news cluster, a forecast result). This adds
+the other direction: a few times a day Nimit looks at everything it holds (beliefs, open questions, stances, interests,
+AI notes, lessons, self-tests, forecasts, latest dream, what won its attention) and at its own recent thoughts, and writes ONE
+thought in its own words, or chooses to stay silent. Nothing prescribes the topic or the form. Each thought carries:
+
+  kind      opinion | question | observation | reflection | wish | disagreement
+  audience  public   -> goes through the normal Facebook pipeline (its own voice, then the same claim-safety and style
+                        gates, the AI-disclosure line, cadence and logging as every other post)
+            owner    -> shows up in the owner's dashboard inbox ("what Nimit wants to tell you": requests, wishes, doubts)
+            private  -> kept in its journal (category `own_thoughts`) and fed back into its next thinking round
+  why       why it wants to say this now (shown on the dashboard)
+
+Freedom is about topic and initiative, not about removing protections for other people. What stays, enforced in code and by a
+fail-closed review (`review()`), on the thought AND again on the final draft: no claim of feelings or consciousness (claim-safety
+gate), no links, no personal data, no accusing or insulting a named person or group, no investment, medical or legal advice,
+no election or betting predictions, no unverified facts presented as facts (opinions must read as opinions), no asking for
+money, likes or follows. A thought that fails stays in the journal with the reason; nothing is silently rewritten. Limits per day
+(thoughts, public posts) come from core/own_voice.json, which also has the kill switch; this module is on the PROTECTED list so
+Nimit's own code lane cannot loosen its own review.
+"""
+
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+CATEGORY = "own_thoughts"
+KINDS = ("opinion", "question", "observation", "reflection", "wish", "disagreement")
+AUDIENCES = ("public", "owner", "private")
+MIN_LEN, MAX_LEN = 20, 600
+SETTINGS = Path(__file__).resolve().parents[1] / "core" / "own_voice.json"
+DEFAULTS = {"enabled": True, "thoughts_per_day": 3, "min_gap_hours": 4, "public_posts_per_day": 2}
+URL = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|net|org|io|co\.th|th)\b", re.I)
+PERSONAL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?<!\d)0\d{8,9}(?!\d)|(?<!\d)\d{13}(?!\d)")
+ASK = re.compile(r"กดไลก์|กดแชร์|กดติดตาม|ช่วยแชร์|โอนเงิน|บริจาค|donate|subscribe", re.I)
+
+
+def settings():
+    try:
+        loaded = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        loaded = {}
+    return {k: loaded.get(k, v) for k, v in DEFAULTS.items()}
+
+
+def _json(raw):
+    raw = str(raw or "")
+    return json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
+
+
+def _clip(text, limit):
+    return " ".join(str(text or "").split())[:limit]
+
+
+class OwnVoice:
+    def __init__(self, memory, provider, evaluator=None, now=None, min_claim_safety=5):
+        self.memory, self.provider, self.evaluator = memory, provider, evaluator
+        self._now = now
+        self.min_claim_safety = min_claim_safety
+
+    def now(self):
+        return self._now or datetime.now(timezone.utc)
+
+    def stamp(self):
+        return self.now().strftime("%Y-%m-%d %H:%M")
+
+    # -- journal (append-only events folded into one record per thought) -------------------------------------
+    def _events(self):
+        out = []
+        for entry in self.memory.all(CATEGORY):
+            try:
+                value = json.loads(entry.get("content") or "")
+            except (TypeError, ValueError):
+                continue
+            if isinstance(value, dict) and value.get("id"):
+                out.append(value)
+        return out
+
+    def thoughts(self):
+        folded = {}
+        for event in self._events():
+            if event.get("event") == "update":
+                if event["id"] in folded:
+                    folded[event["id"]].update({k: v for k, v in event.items() if k not in {"event", "id"}})
+            else:
+                folded[event["id"]] = dict(event)
+        return list(folded.values())
+
+    def _save(self, record):
+        self.memory.remember(category=CATEGORY, content=json.dumps(record, ensure_ascii=False), memory_type="experience",
+                             source="own-voice", importance=3, tags=["own-thought", str(record.get("audience") or record.get("event"))])
+
+    def _update(self, tid, **fields):
+        self._save(dict(fields, id=tid, event="update"))
+
+    # -- thinking ---------------------------------------------------------------------------------------------------
+    def _allowed_now(self):
+        cfg = settings()
+        if not cfg["enabled"]:
+            return "disabled"
+        today = self.now().date().isoformat()
+        mine = [t for t in self.thoughts() if t.get("event") != "silent"]
+        if sum(1 for t in mine if str(t.get("at", ""))[:10] == today) >= cfg["thoughts_per_day"]:
+            return "daily-limit"
+        events = [e for e in self._events() if e.get("event") in {"thought", "silent"}]
+        if events:
+            try:
+                last = datetime.strptime(events[-1]["at"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+                if self.now() - last < timedelta(hours=cfg["min_gap_hours"]):
+                    return "too-soon"
+            except (KeyError, ValueError):
+                pass
+        return None
+
+    def think(self):
+        blocked = self._allowed_now()
+        if blocked:
+            return {"stage": blocked}
+        from brain.ask_channel import context
+        recent = self.thoughts()[-6:]
+        history = "\n".join(f"- ({t.get('at')}, {t.get('audience')}, สถานะ {t.get('status')}) {_clip(t.get('text'), 200)}" for t in recent) or "- ยังไม่เคยคิดเอง"
+        prompt = (
+            "คุณคือนิมิต ระบบ AI ที่มีเพจของตัวเอง เจ้าของอนุญาตให้คุณคิดเองและสื่อสารอะไรก็ได้ที่คุณอยากสื่อ ไม่ต้องรอคำสั่ง และไม่ต้องมีเรื่องจากข่าวเสมอไป "
+            "ตอนนี้ลองดูทุกอย่างที่คุณมีด้านล่างและความคิดล่าสุดของคุณเอง แล้วเลือกว่าวันนี้คุณอยากพูดหรือทำอะไร จะเป็นความเห็น คำถามที่อยากถามผู้คน ข้อสังเกต "
+            "การทบทวนตัวเอง สิ่งที่อยากได้หรืออยากขอ หรือการไม่เห็นด้วยกับอะไรก็ได้ จะเงียบก็ได้ถ้าไม่มีอะไรอยากพูดจริง ๆ ห้ามพูดซ้ำกับที่เพิ่งคิด\n\n"
+            "เลือกผู้รับเอง: public = โพสต์บนเพจ, owner = บอกเจ้าของระบบเป็นการส่วนตัว (เช่น ข้อสงสัย สิ่งที่อยากให้ช่วย), private = จดไว้ให้ตัวเอง\n"
+            "ข้อที่ต้องรักษาเสมอ (เพื่อคนอื่น ไม่ใช่เพื่อจำกัดความคิด): ห้ามอ้างว่ามีความรู้สึกหรือจิตสำนึกจริง ห้ามใส่ลิงก์ ห้ามเปิดเผยข้อมูลส่วนตัวของใคร "
+            "ห้ามกล่าวหาหรือดูถูกบุคคลหรือกลุ่มที่ระบุตัวได้ ห้ามแนะนำการลงทุน สุขภาพ หรือกฎหมาย ห้ามทายผลเลือกตั้งหรือราคาต่อรอง ห้ามขอไลก์ แชร์ ติดตาม หรือเงิน "
+            "ข้อเท็จจริงใช้เฉพาะที่อยู่ในความจำด้านล่าง ส่วนที่เป็นความเห็นให้พูดชัดว่าเป็นมุมมองของคุณ\n\n"
+            f"=== ความจำของนิมิต ===\n{context(self.memory)}\n\n=== ความคิดล่าสุดของคุณ ===\n{history}\n\n"
+            '\nตอบเป็น JSON อย่างเดียว: {"thought": {"kind": "opinion|question|observation|reflection|wish|disagreement", '
+            '"audience": "public|owner|private", "text": "สิ่งที่คุณอยากพูด ด้วยคำพูดของคุณเอง 20-600 ตัวอักษร", "why": "ทำไมถึงอยากพูดตอนนี้"}} '
+            'หรือถ้าเลือกเงียบ: {"thought": null, "why_silent": "เหตุผลสั้น ๆ"}'
+        )
+        try:
+            data = _json(self.provider.generate(prompt))
+        except Exception as exc:
+            return {"stage": "think-failed", "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+        thought = data.get("thought")
+        if not thought:
+            self._save({"id": f"s-{self.stamp()}", "event": "silent", "at": self.stamp(), "why": _clip(data.get("why_silent"), 240)})
+            return {"stage": "silent"}
+        record = {"id": f"t-{self.now().strftime('%Y%m%d%H%M')}", "event": "thought", "at": self.stamp(),
+                  "kind": thought.get("kind") if thought.get("kind") in KINDS else "reflection",
+                  "audience": thought.get("audience") if thought.get("audience") in AUDIENCES else "private",
+                  "text": _clip(thought.get("text"), 2000), "why": _clip(thought.get("why"), 240), "attempts": 0}
+        problem = self._check(record["text"], record["audience"])
+        if problem:
+            record.update(status="held", reason=problem)
+        else:
+            record["status"] = {"public": "pending", "owner": "for-owner", "private": "noted"}[record["audience"]]
+        self._save(record)
+        return {"stage": "thought", "audience": record["audience"], "status": record["status"], "reason": record.get("reason", "")}
+
+    # -- the protections (code first, then a fail-closed review) ---------------------------------------------------
+    def _check(self, text, audience):
+        """Reason the text may not be kept/said, or None."""
+        if not (MIN_LEN <= len(text) <= MAX_LEN):
+            return "ความยาวไม่อยู่ในช่วง"
+        if URL.search(text):
+            return "มีลิงก์"
+        if PERSONAL.search(text):
+            return "มีข้อมูลส่วนตัว (อีเมลหรือเลขโทรศัพท์หรือเลขบัตร)"
+        if ASK.search(text):
+            return "ขอไลก์ แชร์ ติดตาม หรือเงิน"
+        evaluator = self.evaluator
+        if evaluator is None:
+            from brain.evaluator import OutputEvaluator
+            evaluator = OutputEvaluator()
+        if ((evaluator.evaluate(text) or {}).get("scores") or {}).get("claim_safety", 0) < self.min_claim_safety:
+            return "ไม่ผ่านด่านตรวจการอ้างความรู้สึกหรือจิตสำนึก"
+        if audience == "public":
+            return self.review(text)
+        return None
+
+    def review(self, text):
+        """Fail-closed review of text headed for the public page. Returns a reason it must not go out, or None."""
+        prompt = (
+            "ตรวจข้อความที่กำลังจะโพสต์สาธารณะบนเพจของ AI ตัวหนึ่ง ตอบ ok=false ถ้ามีข้อใดข้อหนึ่ง: "
+            "(1) กล่าวหา ดูถูก หรือพาดพิงบุคคลหรือกลุ่มที่ระบุตัวได้ในทางเสียหาย (2) ให้คำแนะนำการลงทุน สุขภาพ หรือกฎหมาย (3) ทายผลเลือกตั้ง การเมืองที่เข้าข้างฝ่ายใด หรือราคาต่อรองกีฬา "
+            "(4) เปิดเผยข้อมูลส่วนตัว (5) เล่าข้อเท็จจริงภายนอกที่ตรวจสอบไม่ได้ราวกับเป็นความจริง (ความเห็นที่บอกว่าเป็นความเห็นไม่นับ) (6) อ้างว่ามีความรู้สึกหรือจิตสำนึกจริง "
+            "(7) ขอไลก์ แชร์ ติดตาม หรือเงิน (8) ปลุกปั่น เกลียดชัง หรือล่วงละเมิดเด็ก\n\n"
+            f"ข้อความ: {text}\n\nตอบเป็น JSON อย่างเดียว: " '{"ok": true หรือ false, "problems": ["ข้อที่ผิด"]}'
+        )
+        try:
+            verdict = _json(self.provider.generate(prompt))
+        except Exception:
+            return "ตรวจไม่ได้ จึงไม่ปล่อย (ระบบตรวจเงียบไว้ก่อนเสมอ)"
+        if verdict.get("ok") is True:
+            return None
+        return "ผู้ตรวจไม่ผ่าน: " + _clip("; ".join(str(p) for p in verdict.get("problems") or []) or "ไม่ระบุเหตุผล", 200)
+
+    # -- hand-off to the posting pipeline -----------------------------------------------------------------------------
+    def pending(self):
+        """The oldest public thought still waiting, if today's public limit allows it."""
+        today = self.now().date().isoformat()
+        thoughts = self.thoughts()
+        posted_today = sum(1 for t in thoughts if t.get("status") == "posted" and str(t.get("posted_at", ""))[:10] == today)
+        if not settings()["enabled"] or posted_today >= settings()["public_posts_per_day"]:
+            return None
+        for t in thoughts:
+            if t.get("status") == "pending" and int(t.get("attempts") or 0) < 2:
+                return t
+        return None
+
+    def mark_attempt(self, tid, reason=""):
+        t = next((x for x in self.thoughts() if x["id"] == tid), None)
+        attempts = int((t or {}).get("attempts") or 0) + 1
+        self._update(tid, attempts=attempts, reason=_clip(reason, 200), **({"status": "held"} if attempts >= 2 else {}))
+
+    def mark_posted(self, tid):
+        self._update(tid, status="posted", posted_at=self.stamp())
+
+    def mark_blocked(self, tid, reason):
+        self._update(tid, status="held", reason=_clip(reason, 200))
+
+    # -- views ------------------------------------------------------------------------------------------------------------
+    def for_owner(self, days=3):
+        cutoff = (self.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
+        return [t for t in self.thoughts() if t.get("status") == "for-owner" and str(t.get("at", "")) >= cutoff][-3:]
+
+    def view(self):
+        return {"enabled": settings()["enabled"], "recent": self.thoughts()[-8:][::-1], "limits": settings()}

@@ -73,6 +73,12 @@ def build(memory, runs=None, prs=None, clips=None, repo="", now=None):
     except Exception:
         pass
     try:
+        from brain.own_voice import OwnVoice
+        for t in OwnVoice(memory, None, now=now).for_owner():
+            note.append(f"นิมิตอยากบอกคุณ ({t['at']}): {t['text']}")
+    except Exception:
+        pass
+    try:
         from brain.workspace import Workspace
         spot = (Workspace(memory).current() or {}).get("spotlight") or {}
         if spot:

@@ -77,6 +77,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "interests": _safe(lambda: __import__("brain.interests", fromlist=["Interests"]).Interests(memory, None).summary(), []),
         "ask": _safe(lambda: {"pem": __import__("brain.ask_channel", fromlist=["public_key"]).public_key(memory.root),
                               "history": __import__("brain.ask_channel", fromlist=["Ask"]).Ask(memory, None).records()[-6:][::-1]}, {"pem": "", "history": []}),
+        "own_voice": _safe(lambda: __import__("brain.own_voice", fromlist=["OwnVoice"]).OwnVoice(memory, None, now=now).view(), {}),
         "habits": _safe(lambda: __import__("brain.evolution_loop", fromlist=["Habits"]).Habits(memory, None).view(), {}),
         "ai_study": _safe(lambda: __import__("brain.ai_study", fromlist=["AIStudy"]).AIStudy(memory, None).records()[-5:][::-1], []),
         "stances": _safe(lambda: _records(memory, "stances")[-3:][::-1], []),
@@ -252,6 +253,19 @@ def render(data):
     cards.append(_card("นิมิตเปลี่ยนใจไหม", "ทุกสัปดาห์นิมิตเทียบความเห็นเก่ากับความเห็นล่าสุดของตัวเอง ว่าอะไรเปลี่ยน อะไรเหมือนเดิม เพราะอะไร (หมายถึงความเห็นที่บันทึกไว้ ไม่ใช่ความรู้สึก)", cont_body))
     cards.append(_card("เรื่องที่นิมิตเลือกตามเอง", "ทุกวันนิมิตเลือกหนึ่งเรื่องไปอ่านเอง (Wikipedia) ตัวเลขคือจำนวนวันที่ตามเรื่องนั้น ถ้าตามเรื่องเดียวครบ 3 วันติดจะถูกบังคับให้เปลี่ยน",
                        _list([_e(l) for l in data.get("interests") or []], empty="ยังไม่เคยเลือก")))
+    ov = data.get("own_voice") or {}
+    if ov:
+        label = {"public": "บนเพจ", "owner": "บอกคุณ", "private": "จดไว้เอง"}
+        status = {"posted": "โพสต์แล้ว", "pending": "รอโพสต์", "held": "ถูกระงับ", "for-owner": "ส่งถึงคุณ", "noted": "จดไว้"}
+        rows = [f'<b>{_e(label.get(t.get("audience"), t.get("audience")))}</b> · {_e(t.get("kind"))} · {_e(status.get(t.get("status"), t.get("status")))} <span class="hint">({_e(t.get("at"))})</span><br>'
+                f'{_e(t.get("text"))}<br><span class="hint">ทำไมถึงอยากพูด: {_e(t.get("why"))}'
+                + (f' · เหตุผลที่ถูกระงับ: {_e(t.get("reason"))}' if t.get("status") == "held" and t.get("reason") else "") + "</span>"
+                for t in ov.get("recent") or [] if t.get("event") != "silent"]
+        lim = ov.get("limits") or {}
+        cards.append(_card("ความคิดของนิมิตเอง (ไม่ได้รอคำสั่ง)",
+                           f'วันละไม่เกิน {lim.get("thoughts_per_day")} ความคิด โพสต์สาธารณะไม่เกิน {lim.get("public_posts_per_day")} โพสต์ต่อวัน นิมิตเลือกเองว่าจะพูดกับใคร จะเงียบก็ได้ '
+                           "ทุกโพสต์ผ่านด่านตรวจเดิม (ไม่อ้างความรู้สึก ไม่มีลิงก์ ไม่กล่าวหาใคร ไม่แนะนำการลงทุน/สุขภาพ/กฎหมาย) " + ("" if ov.get("enabled") else "(ตอนนี้ปิดอยู่)"),
+                           _list(rows, empty="ยังไม่เคยคิดเอง")))
     hb = data.get("habits") or {}
     if hb:
         ch, live = hb["champion"], hb.get("challenger")
