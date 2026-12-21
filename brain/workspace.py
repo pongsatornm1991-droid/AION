@@ -104,7 +104,7 @@ class Workspace:
             pass
         try:
             from brain.world_signals import WorldSignals
-            for record in WorldSignals(self.memory).rich():
+            for record in WorldSignals(self.memory, today=self.today()).rich():
                 bid(record["id"], record.get("domain", "news"), record["text"], [], salience=record.get("magnitude", 0.3),
                     surprise=record.get("surprise", 0.0))
         except Exception:

@@ -13,6 +13,13 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-21 (2) — Claude Code — fix: workspace tests depended on the wall clock
+
+Two `tests/test_workspace.py` tests failed once the real date reached 2026-12-21 because `Workspace.bids()` built `WorldSignals(self.memory)` without its own
+date, so signals older than 3 real days were dropped regardless of the `now` the workspace was given. `Workspace.bids()` now passes `today=self.today()`
+(identical behaviour in production, where both are the real clock). Process note: the previous push (9343bec6, own voice) went out while this unrelated
+date-dependent failure was red, because my push chain gated on `tail`, not on the suite's result; the push chain now greps `OVERALL: PASS` first.
+
 ## 2026-12-21 — Claude Code — Nimit's own thoughts: it decides what to say, to whom, without being asked
 
 Owner: "let him post whatever he wants / communicate whatever he wants, and give him thoughts of his own, not just waiting for commands."
