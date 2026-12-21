@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-21T02:23:08.845625+00:00",
+  "generated_at": "2026-12-21T02:24:00.606976+00:00",
   "tiles": {
     "total": 55,
-    "ok": 47,
-    "attn": 1,
-    "running": 4
+    "ok": 44,
+    "attn": 2,
+    "running": 6
   },
   "groups": [
     {
@@ -24,8 +24,8 @@
           "file": "assemble-creator-episode.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689551132",
-          "created_at": "2026-12-20T22:37:08Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713892781",
+          "created_at": "2026-12-21T02:23:08Z"
         },
         {
           "name": "AION - social post cycle",
@@ -38,10 +38,11 @@
         {
           "name": "AION - subject-first scene production",
           "file": "creator-scene-production.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "failure",
+          "status_label": "ล้มเหลว",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713736464",
-          "created_at": "2026-12-21T02:21:47Z"
+          "created_at": "2026-12-21T02:21:47Z",
+          "detail": "ขั้นที่ล้มเหลว: Verify actual narration timing before creating scene images"
         }
       ]
     },
@@ -106,10 +107,10 @@
         {
           "name": "AION - check comments",
           "file": "check-comments.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50694095674",
-          "created_at": "2026-12-20T23:21:22Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713878918",
+          "created_at": "2026-12-21T02:23:02Z"
         },
         {
           "name": "AION - propose profile change",
@@ -153,8 +154,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713854736",
-          "created_at": "2026-12-21T02:22:49Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713902556",
+          "created_at": "2026-12-21T02:23:13Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -217,8 +218,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713854658",
-          "created_at": "2026-12-21T02:22:49Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713892700",
+          "created_at": "2026-12-21T02:23:08Z"
         },
         {
           "name": "AION - system reliability",
@@ -253,10 +254,10 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713736416",
-          "created_at": "2026-12-21T02:21:47Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713892707",
+          "created_at": "2026-12-21T02:23:08Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -293,10 +294,10 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713771770",
-          "created_at": "2026-12-21T02:22:05Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713903998",
+          "created_at": "2026-12-21T02:23:14Z"
         },
         {
           "name": "AION - admin operations audit",
@@ -319,8 +320,8 @@
           "file": "creator-motion-production.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50689551096",
-          "created_at": "2026-12-20T22:37:08Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713892698",
+          "created_at": "2026-12-21T02:23:08Z"
         },
         {
           "name": "AION - autonomous internal improvement cycle",
@@ -431,8 +432,8 @@
           "file": "production-control.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713852520",
-          "created_at": "2026-12-21T02:22:48Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/50713892695",
+          "created_at": "2026-12-21T02:23:08Z"
         },
         {
           "name": "AION - render daily clip",
