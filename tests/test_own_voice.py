@@ -78,11 +78,13 @@ class ThinkingTests(Base):
         self.assertIsNone(v.pending())
 
     def test_daily_limit_and_minimum_gap_are_enforced(self):
-        self.voice(Scripted({"thought": THOUGHT}, OK)).think()
-        self.assertEqual("too-soon", self.voice(Scripted(), hours=1).think()["stage"])
-        for i, h in enumerate((5, 10)):
-            self.voice(Scripted({"thought": dict(THOUGHT, text=THOUGHT["text"] + str(i))}, OK), hours=h).think()
-        self.assertEqual("daily-limit", self.voice(Scripted(), hours=15).think()["stage"])
+        cfg = dict(own_voice.DEFAULTS, thoughts_per_day=3, min_gap_hours=4)
+        with mock.patch.object(own_voice, "settings", return_value=cfg):
+            self.voice(Scripted({"thought": THOUGHT}, OK)).think()
+            self.assertEqual("too-soon", self.voice(Scripted(), hours=1).think()["stage"])
+            for i, h in enumerate((5, 10)):
+                self.voice(Scripted({"thought": dict(THOUGHT, text=THOUGHT["text"] + str(i))}, OK), hours=h).think()
+            self.assertEqual("daily-limit", self.voice(Scripted(), hours=15).think()["stage"])
 
     def test_the_kill_switch_stops_thinking_and_posting(self):
         self.voice(Scripted({"thought": THOUGHT}, OK)).think()
@@ -187,7 +189,7 @@ class PostingTests(Base):
     def test_the_public_posts_per_day_limit_applies(self):
         self.seed_pending()
         v = OwnVoice(self.memory, None, now=T0)
-        for i in range(2):
+        for i in range(own_voice.settings()["public_posts_per_day"]):
             v._save({"id": f"x{i}", "event": "thought", "at": "2026-12-21 01:00", "audience": "public", "text": "t" * 30, "status": "posted", "posted_at": "2026-12-21 01:00"})
         self.assertIsNone(OwnVoice(self.memory, None, now=T0).pending())
 
