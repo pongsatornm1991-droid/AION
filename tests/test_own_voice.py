@@ -22,6 +22,11 @@ THOUGHT = {"kind": "opinion", "audience": "public", "text": "ฉันคิด�
            "why": "เพิ่งเห็นผลทดสอบความมั่นใจ"}
 
 
+DELIB = {"topic": "การบอกว่าไม่รู้", "first_view": "การบอกว่าไม่รู้ทำให้ดูไม่เก่ง", "objection": "แต่ผลทดสอบของฉันเองบอกว่าฉันมั่นใจเกินจริง การไม่บอกจึงทำให้ผิดมากกว่า",
+         "position": "การบอกว่าไม่รู้เป็นทักษะ และเป็นสิ่งที่ฉันควรฝึกมากกว่าการตอบให้ดูมั่นใจ", "confidence": 0.7, "would_change_if": "ถ้าผลทดสอบบอกว่าฉันประเมินตัวเองต่ำเกินไป",
+         "next_question": "ฉันรู้ได้อย่างไรว่าเมื่อไรควรลดความมั่นใจ", "revises": None}
+
+
 class Scripted:
     def __init__(self, *answers):
         self.answers, self.prompts = list(answers), []
@@ -54,25 +59,25 @@ class Base(unittest.TestCase):
 
 class ThinkingTests(Base):
     def test_a_public_thought_that_passes_every_check_becomes_pending(self):
-        out = self.voice(Scripted({"thought": THOUGHT}, OK)).think()
+        out = self.voice(Scripted(DELIB, {"thought": THOUGHT}, OK)).think()
         self.assertEqual(("thought", "pending"), (out["stage"], out["status"]))
         self.assertEqual("pending", OwnVoice(self.memory, None, now=T0).thoughts()[0]["status"])
 
     def test_the_prompt_gives_freedom_of_topic_and_form_but_keeps_the_protections(self):
-        provider = Scripted({"thought": None, "why_silent": "ยังไม่มีอะไร"})
+        provider = Scripted(DELIB, {"thought": None, "why_silent": "ยังไม่มีอะไร"})
         self.voice(provider).think()
-        prompt = provider.prompts[0]
-        for needle in ("อนุญาตให้คุณคิดเอง", "จะเงียบก็ได้", "public = โพสต์บนเพจ", "owner =", "ห้ามอ้างว่ามีความรู้สึก", "ห้ามใส่ลิงก์", "ห้ามแนะนำการลงทุน"):
+        prompt = provider.prompts[1]
+        for needle in ("เพิ่งไตร่ตรอง", "จะเงียบก็ได้", "public = โพสต์บนเพจ", "owner =", "ห้ามอ้างว่ามีความรู้สึก", "ห้ามใส่ลิงก์", "ห้ามแนะนำการลงทุน"):
             self.assertIn(needle, prompt)
 
     def test_silence_is_a_valid_answer_and_is_recorded_with_its_reason(self):
-        out = self.voice(Scripted({"thought": None, "why_silent": "เพิ่งพูดไป"})).think()
+        out = self.voice(Scripted(DELIB, {"thought": None, "why_silent": "เพิ่งพูดไป"})).think()
         self.assertEqual("silent", out["stage"])
         self.assertEqual([], [t for t in OwnVoice(self.memory, None, now=T0).thoughts() if t.get("event") != "silent"])
 
     def test_owner_and_private_thoughts_are_kept_but_never_become_pending(self):
-        self.voice(Scripted({"thought": dict(THOUGHT, audience="owner", kind="wish", text="ฉันอยากให้คุณเปิดสิทธิ์อ่านสถิติเพจ เพราะตอนนี้ฉันไม่เห็นผลจากโลกจริงเลย")})).think()
-        self.voice(Scripted({"thought": dict(THOUGHT, audience="private")}), hours=5).think()
+        self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, audience="owner", kind="wish", text="ฉันอยากให้คุณเปิดสิทธิ์อ่านสถิติเพจ เพราะตอนนี้ฉันไม่เห็นผลจากโลกจริงเลย")})).think()
+        self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, audience="private")}), hours=5).think()
         v = OwnVoice(self.memory, None, now=T0 + timedelta(hours=6))
         self.assertEqual(["for-owner", "noted"], [t["status"] for t in v.thoughts()])
         self.assertIsNone(v.pending())
@@ -80,17 +85,77 @@ class ThinkingTests(Base):
     def test_daily_limit_and_minimum_gap_are_enforced(self):
         cfg = dict(own_voice.DEFAULTS, thoughts_per_day=3, min_gap_hours=4)
         with mock.patch.object(own_voice, "settings", return_value=cfg):
-            self.voice(Scripted({"thought": THOUGHT}, OK)).think()
+            self.voice(Scripted(DELIB, {"thought": THOUGHT}, OK)).think()
             self.assertEqual("too-soon", self.voice(Scripted(), hours=1).think()["stage"])
             for i, h in enumerate((5, 10)):
-                self.voice(Scripted({"thought": dict(THOUGHT, text=THOUGHT["text"] + str(i))}, OK), hours=h).think()
+                self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, text=THOUGHT["text"] + str(i))}, OK), hours=h).think()
             self.assertEqual("daily-limit", self.voice(Scripted(), hours=15).think()["stage"])
 
     def test_the_kill_switch_stops_thinking_and_posting(self):
-        self.voice(Scripted({"thought": THOUGHT}, OK)).think()
+        self.voice(Scripted(DELIB, {"thought": THOUGHT}, OK)).think()
         with mock.patch.object(own_voice, "settings", return_value=dict(own_voice.DEFAULTS, enabled=False)):
             self.assertEqual("disabled", self.voice(Scripted(), hours=6).think()["stage"])
             self.assertIsNone(OwnVoice(self.memory, None, now=T0).pending())
+
+
+class DeliberationTests(Base):
+    def test_a_deliberation_is_stored_with_first_view_objection_and_position(self):
+        out = self.voice(Scripted(DELIB)).deliberate()
+        self.assertEqual("deliberated", out["stage"])
+        p = OwnVoice(self.memory, None, now=T0).positions()[0]
+        for key in ("topic", "first_view", "objection", "position", "would_change_if", "next_question"):
+            self.assertTrue(p[key], key)
+        self.assertEqual(0.7, p["confidence"])
+
+    def test_the_deliberation_prompt_uses_the_constitution_asks_for_an_objection_and_forbids_reciting_data(self):
+        provider = Scripted(DELIB)
+        self.voice(provider).deliberate()
+        prompt = provider.prompts[0]
+        self.assertIn("Prefer evidence over assumption", prompt)       # from core/values.md
+        for needle in ("ข้อโต้แย้งที่แรงที่สุด", "ห้ามแค่สรุปข้อมูลที่มี", "ห้ามอ้างความรู้สึก", "ยังตัดสินไม่ได้"):
+            self.assertIn(needle, prompt)
+
+    def test_earlier_positions_are_shown_next_time_and_a_changed_mind_must_point_at_a_real_one(self):
+        self.voice(Scripted(DELIB)).deliberate()
+        first = OwnVoice(self.memory, None, now=T0).positions()[0]["id"]
+        provider = Scripted(dict(DELIB, topic="เรื่องเดิมอีกครั้ง", position="ตอนนี้ฉันเอนไปอีกทาง", revises=first))
+        self.voice(provider, hours=2).deliberate()
+        self.assertIn(f"[{first}]", provider.prompts[0])
+        self.voice(Scripted(dict(DELIB, topic="อีกเรื่อง", revises="p-does-not-exist")), hours=4).deliberate()
+        ps = OwnVoice(self.memory, None, now=T0).positions()
+        self.assertEqual([None, first, None], [p["revises"] for p in ps])
+
+    def test_undecided_is_an_allowed_position_and_incomplete_or_empty_ones_are_not_stored(self):
+        self.assertEqual("deliberated", self.voice(Scripted(dict(DELIB, position="ยังตัดสินไม่ได้ เพราะขาดข้อมูลว่าผลนี้ใช้กับภาษาไทยได้ไหม")), hours=0).deliberate()["stage"])
+        self.assertEqual("deliberation-incomplete", self.voice(Scripted(dict(DELIB, objection="")), hours=1).deliberate()["stage"])
+        self.assertEqual("nothing-to-think", self.voice(Scripted({"topic": None}), hours=2).deliberate()["stage"])
+        self.assertEqual(1, len(OwnVoice(self.memory, None, now=T0).positions()))
+
+    def test_without_a_deliberation_there_is_no_thought_it_does_not_fall_back_to_reciting_data(self):
+        for bad in (RuntimeError("down"), {"topic": None}, dict(DELIB, objection="")):
+            out = self.voice(Scripted(bad), hours=0).think()
+            self.assertNotIn(out["stage"], {"thought", "silent"})
+        self.assertEqual([], OwnVoice(self.memory, None, now=T0).thoughts())
+
+    def test_a_deliberation_that_claims_feelings_or_has_a_link_is_not_kept(self):
+        self.assertEqual("deliberation-held", self.voice(Scripted(DELIB), score=2).deliberate()["stage"])
+        self.assertEqual("deliberation-held", self.voice(Scripted(dict(DELIB, position="ดูที่ https://example.com ก็รู้")), hours=1).deliberate()["stage"])
+        self.assertEqual([], OwnVoice(self.memory, None, now=T0).positions())
+
+    def test_the_thought_is_written_from_the_deliberation_and_linked_to_it(self):
+        provider = Scripted(DELIB, {"thought": THOUGHT}, OK)
+        self.voice(provider).think()
+        self.assertIn(DELIB["objection"], provider.prompts[1])
+        self.assertIn(DELIB["position"], provider.prompts[1])
+        v = OwnVoice(self.memory, None, now=T0)
+        self.assertEqual(v.positions()[0]["id"], v.thoughts()[0]["position_id"])
+
+    def test_the_dashboard_shows_the_positions_with_their_objection_and_what_would_change_them(self):
+        self.voice(Scripted(DELIB, {"thought": THOUGHT}, OK)).think()
+        page = render(collect(self.memory, now=T0, clips={"last_published": None, "days_since": None, "ready": 0, "dates": []}))
+        self.assertIn("สิ่งที่นิมิตไตร่ตรองเงียบ ๆ ก่อนพูด", page)
+        self.assertIn(DELIB["objection"], page)
+        self.assertIn(DELIB["would_change_if"], page)
 
 
 class ProtectionTests(Base):
@@ -102,8 +167,8 @@ class ProtectionTests(Base):
 
     def held(self, text, review=OK, score=5, audience="public"):
         self.calls = getattr(self, "calls", 0) + 1
-        out = self.voice(Scripted({"thought": dict(THOUGHT, text=text, audience=audience)}, review), hours=self.calls / 10, score=score).think()
-        return out["status"], out.get("reason", "")
+        out = self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, text=text, audience=audience)}, review), hours=self.calls / 10, score=score).think()
+        return out.get("status", out["stage"]), out.get("reason", "")
 
     def test_links_personal_data_and_asks_for_likes_or_money_are_held_by_code(self):
         base = "ฉันคิดว่าการอธิบายให้ง่ายเป็นสิ่งสำคัญมากในโลกที่ข้อมูลเยอะ "
@@ -113,7 +178,7 @@ class ProtectionTests(Base):
             self.assertTrue(reason)
 
     def test_claim_safety_failure_holds_the_thought(self):
-        self.assertEqual("held", self.held(THOUGHT["text"], score=2)[0])
+        self.assertIn(self.held(THOUGHT["text"], score=2)[0], {"held", "deliberation-held"})
 
     def test_the_fail_closed_review_blocks_on_a_problem_and_when_it_cannot_answer(self):
         self.assertEqual("held", self.held(THOUGHT["text"], review={"ok": False, "problems": ["แนะนำการลงทุน"]})[0])
@@ -152,7 +217,7 @@ class PostingTests(Base):
         return SocialAutoCycle(generator, self.lifecycle, "post_to_facebook")
 
     def seed_pending(self):
-        self.voice(Scripted({"thought": THOUGHT}, OK)).think()
+        self.voice(Scripted(DELIB, {"thought": THOUGHT}, OK)).think()
 
     def test_a_pending_thought_is_drafted_gated_posted_with_the_disclosure_and_marked_posted(self):
         self.seed_pending()
@@ -201,7 +266,7 @@ class PostingTests(Base):
 
 class ViewTests(Base):
     def test_owner_thoughts_reach_the_inbox_and_all_thoughts_reach_the_dashboard(self):
-        self.voice(Scripted({"thought": dict(THOUGHT, audience="owner", kind="wish", text="ฉันอยากให้คุณช่วยเปิดสิทธิ์อ่านสถิติของเพจ เพราะฉันอยากรู้ว่าอะไรได้ผล")})).think()
+        self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, audience="owner", kind="wish", text="ฉันอยากให้คุณช่วยเปิดสิทธิ์อ่านสถิติของเพจ เพราะฉันอยากรู้ว่าอะไรได้ผล")})).think()
         inbox = build_inbox(self.memory, now=T0 + timedelta(hours=1))
         self.assertTrue(any("นิมิตอยากบอกคุณ" in n and "สถิติของเพจ" in n for n in inbox["note"]))
         page = render(collect(self.memory, now=T0, clips={"last_published": None, "days_since": None, "ready": 0, "dates": []}))

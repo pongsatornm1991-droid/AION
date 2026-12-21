@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-21 (3) — Claude Code — own thoughts now come from private deliberation, not from reciting data
+
+Owner repeated: "make him have thoughts of his own." The first version (own_voice, 2026-12-21) only chose what to say; its live sample was a data recital.
+`OwnVoice.think()` now runs `deliberate()` FIRST (category `own_positions`): grounded in a trimmed excerpt of core/identity.md, values.md, purpose.md, the memory
+read-out, its earlier positions (with ids) and the questions it left open, Nimit picks ONE matter (something unsure, two beliefs in tension, a disagreement with
+what it read, its own mistake, an old position to revisit) and writes first view -> strongest honest objection -> position left standing (may be "undecided" and say
+what is missing) + confidence + what would change its mind + next question + `revises` (id of an earlier position; ignored unless it exists). Prompt forbids merely
+summarising data, requires facts only from memory and opinions labelled as opinions. The position passes the same claim-safety/URL/personal-data checks
+(held otherwise). The public/owner/private thought is then written FROM the deliberation (and linked by `position_id`); with no deliberation there is no
+thought (no fallback to reciting data). Dashboard card now also lists positions with objection, confidence, what would change them, and "revised earlier
+position". Live check (real Gemini): a position on whether "paperclips are only temporarily magnetic" with objection and next question, then a public opinion.
+Known weakness seen in that sample: the opinion states a physics fact ("remanence remains") as fact; the fail-closed review passed it. Facts in public
+thoughts are only as reliable as the model plus that review, so the owner should read the card. Tests: DeliberationTests (8) added to tests/test_own_voice.py.
+
 ## 2026-12-21 (2) — Claude Code — fix: workspace tests depended on the wall clock
 
 Two `tests/test_workspace.py` tests failed once the real date reached 2026-12-21 because `Workspace.bids()` built `WorldSignals(self.memory)` without its own

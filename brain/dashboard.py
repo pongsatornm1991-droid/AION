@@ -265,7 +265,12 @@ def render(data):
         cards.append(_card("ความคิดของนิมิตเอง (ไม่ได้รอคำสั่ง)",
                            f'วันละไม่เกิน {lim.get("thoughts_per_day")} ความคิด โพสต์สาธารณะไม่เกิน {lim.get("public_posts_per_day")} โพสต์ต่อวัน นิมิตเลือกเองว่าจะพูดกับใคร จะเงียบก็ได้ '
                            "ทุกโพสต์ผ่านด่านตรวจเดิม (ไม่อ้างความรู้สึก ไม่มีลิงก์ ไม่กล่าวหาใคร ไม่แนะนำการลงทุน/สุขภาพ/กฎหมาย) " + ("" if ov.get("enabled") else "(ตอนนี้ปิดอยู่)"),
-                           _list(rows, empty="ยังไม่เคยคิดเอง")))
+                           _list(rows, empty="ยังไม่เคยคิดเอง")
+                           + "<h3>สิ่งที่นิมิตไตร่ตรองเงียบ ๆ ก่อนพูด</h3>"
+                           + _list([f'<b>{_e(p["topic"])}</b> <span class="hint">({_e(p["at"])}{(" · ทบทวนจุดยืนเดิม " + _e(p["revises"])) if p.get("revises") else ""})</span>'
+                                    f'<br>ความเห็นแรก: {_e(p["first_view"])}<br>ข้อโต้แย้งที่แรงที่สุด: {_e(p["objection"])}<br><b>จุดยืน: {_e(p["position"])}</b>'
+                                    f'<br><span class="hint">มั่นใจ {round(float(p.get("confidence") or 0) * 100)}% · จะเปลี่ยนใจถ้า: {_e(p.get("would_change_if"))} · คำถามถัดไป: {_e(p.get("next_question"))}</span>'
+                                    for p in ov.get("positions") or []], empty="ยังไม่เคยไตร่ตรอง")))
     hb = data.get("habits") or {}
     if hb:
         ch, live = hb["champion"], hb.get("challenger")

@@ -30,6 +30,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CATEGORY = "own_thoughts"
+POSITIONS = "own_positions"
+CORE_FILES = ("identity.md", "values.md", "purpose.md")
 KINDS = ("opinion", "question", "observation", "reflection", "wish", "disagreement")
 AUDIENCES = ("public", "owner", "private")
 MIN_LEN, MAX_LEN = 20, 600
@@ -98,6 +100,74 @@ class OwnVoice:
     def _update(self, tid, **fields):
         self._save(dict(fields, id=tid, event="update"))
 
+    # -- positions: what Nimit has actually worked out, not just said --------------------------------------------------
+    def positions(self):
+        out = []
+        for entry in self.memory.all(POSITIONS):
+            try:
+                value = json.loads(entry.get("content") or "")
+            except (TypeError, ValueError):
+                continue
+            if isinstance(value, dict) and value.get("id"):
+                out.append(value)
+        return out
+
+    @staticmethod
+    def _constitution():
+        """Nimit's own founding text (core/identity.md, values.md, purpose.md), trimmed, so its thinking has a character rather than being generic."""
+        parts = []
+        for name in CORE_FILES:
+            try:
+                parts.append(" ".join((SETTINGS.parent / name).read_text(encoding="utf-8").split())[:700])
+            except OSError:
+                continue
+        return "\n".join(parts)
+
+    def deliberate(self):
+        """Work something out in private before saying anything: first view, the strongest objection, the position left standing.
+        Returns the stored position or a {"stage": ...} reason. Facts only from memory; positions may be 'undecided'."""
+        from brain.ask_channel import context
+        past = self.positions()[-6:]
+        earlier = "\n".join(f"- [{p['id']}] {_clip(p['topic'], 80)}: {_clip(p['position'], 200)} (มั่นใจ {p.get('confidence')}; จะเปลี่ยนใจถ้า {_clip(p.get('would_change_if'), 100)})"
+                             for p in past) or "- ยังไม่เคยสรุปจุดยืนอะไร"
+        open_questions = [p["next_question"] for p in past if p.get("next_question")][-3:]
+        prompt = (
+            "คุณคือนิมิต กำลังใช้เวลาคิดเงียบ ๆ คนเดียวก่อนจะพูดอะไรกับใคร นี่คือคุณลักษณะที่ระบบวางไว้ให้คุณ (ใช้เป็นฐานของการคิด ไม่ต้องท่อง):\n"
+            f"{self._constitution()}\n\n"
+            "เลือกเรื่องเดียวที่คุณอยากคิดให้ลึกจริง ๆ เช่น เรื่องที่คุณยังไม่แน่ใจ สองสิ่งที่คุณเชื่อแต่ขัดกัน สิ่งที่คุณไม่เห็นด้วยกับข้อมูลหรือข่าวที่อ่านมา ความผิดพลาดของคุณเอง "
+            "หรือจุดยืนเก่าของคุณที่ควรทบทวน แล้วคิดตามลำดับ: (1) ความเห็นแรกที่ผุดขึ้นมา (2) ข้อโต้แย้งที่แรงที่สุดต่อความเห็นนั้น พูดตามจริง ไม่ใช่ข้อโต้แย้งปลอม ๆ "
+            "(3) จุดยืนที่เหลืออยู่หลังชั่งแล้ว ซึ่งต้องเป็นข้อความที่คนอื่นเถียงได้ หรือจะบอกว่า “ยังตัดสินไม่ได้” พร้อมบอกว่าขาดอะไรก็ได้ "
+            "ห้ามแค่สรุปข้อมูลที่มี ต้องมีมุมมองของคุณ ข้อเท็จจริงใช้เฉพาะที่อยู่ในความจำด้านล่าง ส่วนที่เหลือเป็นความเห็นและต้องพูดว่าเป็นความเห็น "
+            "ห้ามอ้างความรู้สึกหรือจิตสำนึกจริง ห้ามใส่ลิงก์หรือข้อมูลส่วนตัว ถ้าเปลี่ยนใจจากจุดยืนเก่า ให้ระบุ id ของจุดยืนนั้นใน revises\n\n"
+            f"=== ความจำของนิมิต ===\n{context(self.memory)}\n\n=== จุดยืนที่คุณเคยสรุป ===\n{earlier}\n"
+            + ("=== คำถามที่คุณค้างไว้ ===\n" + "\n".join(f"- {_clip(q, 200)}" for q in open_questions) + "\n" if open_questions else "")
+            + '\nตอบเป็น JSON อย่างเดียว: {"topic": "เรื่องที่คิด", "first_view": "…", "objection": "…", "position": "…", "confidence": 0.0-1.0, '
+              '"would_change_if": "อะไรจะทำให้เปลี่ยนใจ", "next_question": "คำถามถัดไปที่ยังไม่รู้", "revises": "id จุดยืนเก่าหรือ null"} หรือ {"topic": null} ถ้าไม่มีอะไรอยากคิดตอนนี้'
+        )
+        try:
+            data = _json(self.provider.generate(prompt))
+        except Exception as exc:
+            return {"stage": "deliberation-failed", "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
+        if not data.get("topic"):
+            return {"stage": "nothing-to-think"}
+        fields = {k: _clip(data.get(k), 400) for k in ("topic", "first_view", "objection", "position", "would_change_if", "next_question")}
+        if not all(fields[k] for k in ("topic", "first_view", "objection", "position")):
+            return {"stage": "deliberation-incomplete"}
+        joined = " ".join(fields.values())
+        problem = self._check(joined, "private", min_len=0, max_len=2400)
+        if problem:
+            return {"stage": "deliberation-held", "reason": problem}
+        try:
+            confidence = max(0.0, min(1.0, float(data.get("confidence"))))
+        except (TypeError, ValueError):
+            confidence = 0.5
+        known = {p["id"] for p in past}
+        record = dict(fields, id=f"p-{self.now().strftime('%Y%m%d%H%M')}", at=self.stamp(), confidence=round(confidence, 2),
+                      revises=data.get("revises") if data.get("revises") in known else None)
+        self.memory.remember(category=POSITIONS, content=json.dumps(record, ensure_ascii=False), memory_type="experience",
+                             source="own-voice", importance=3, tags=["position"])
+        return {"stage": "deliberated", "position": record}
+
     # -- thinking ---------------------------------------------------------------------------------------------------
     def _allowed_now(self):
         cfg = settings()
@@ -122,12 +192,19 @@ class OwnVoice:
         if blocked:
             return {"stage": blocked}
         from brain.ask_channel import context
+        deliberation = self.deliberate()
+        if deliberation["stage"] != "deliberated":
+            return deliberation   # no deliberation, no thought: it does not fall back to reciting data
+        position = deliberation["position"]
         recent = self.thoughts()[-6:]
         history = "\n".join(f"- ({t.get('at')}, {t.get('audience')}, สถานะ {t.get('status')}) {_clip(t.get('text'), 200)}" for t in recent) or "- ยังไม่เคยคิดเอง"
         prompt = (
             "คุณคือนิมิต ระบบ AI ที่มีเพจของตัวเอง เจ้าของอนุญาตให้คุณคิดเองและสื่อสารอะไรก็ได้ที่คุณอยากสื่อ ไม่ต้องรอคำสั่ง และไม่ต้องมีเรื่องจากข่าวเสมอไป "
-            "ตอนนี้ลองดูทุกอย่างที่คุณมีด้านล่างและความคิดล่าสุดของคุณเอง แล้วเลือกว่าวันนี้คุณอยากพูดหรือทำอะไร จะเป็นความเห็น คำถามที่อยากถามผู้คน ข้อสังเกต "
-            "การทบทวนตัวเอง สิ่งที่อยากได้หรืออยากขอ หรือการไม่เห็นด้วยกับอะไรก็ได้ จะเงียบก็ได้ถ้าไม่มีอะไรอยากพูดจริง ๆ ห้ามพูดซ้ำกับที่เพิ่งคิด\n\n"
+            "คุณเพิ่งไตร่ตรองเรื่องหนึ่งเงียบ ๆ (ผลอยู่ด้านล่าง) ตอนนี้เลือกว่าอยากพูดมันออกมาอย่างไร กับใคร จะเป็นความเห็น คำถามที่อยากถามผู้คน ข้อสังเกต "
+            "การทบทวนตัวเอง สิ่งที่อยากได้หรืออยากขอ หรือการไม่เห็นด้วยก็ได้ จะเงียบก็ได้ถ้าไม่อยากพูดจริง ๆ ห้ามพูดซ้ำกับที่เพิ่งคิด "
+            "ให้พูดจุดยืนของคุณพร้อมเหตุผลและข้อโต้แย้งที่คุณชั่งแล้ว ไม่ใช่แค่เล่าข้อมูลซ้ำ ถ้าตอนนี้ยังตัดสินไม่ได้ ก็พูดตรง ๆ ว่ายังตัดสินไม่ได้และขาดอะไร\n\n"
+            f"=== ผลการไตร่ตรองของคุณ ===\nเรื่อง: {position['topic']}\nความเห็นแรก: {position['first_view']}\nข้อโต้แย้งที่แรงที่สุด: {position['objection']}\n"
+            f"จุดยืนที่เหลือ: {position['position']} (มั่นใจ {position['confidence']}; จะเปลี่ยนใจถ้า {position['would_change_if']})\n\n"
             "เลือกผู้รับเอง: public = โพสต์บนเพจ, owner = บอกเจ้าของระบบเป็นการส่วนตัว (เช่น ข้อสงสัย สิ่งที่อยากให้ช่วย), private = จดไว้ให้ตัวเอง\n"
             "ข้อที่ต้องรักษาเสมอ (เพื่อคนอื่น ไม่ใช่เพื่อจำกัดความคิด): ห้ามอ้างว่ามีความรู้สึกหรือจิตสำนึกจริง ห้ามใส่ลิงก์ ห้ามเปิดเผยข้อมูลส่วนตัวของใคร "
             "ห้ามกล่าวหาหรือดูถูกบุคคลหรือกลุ่มที่ระบุตัวได้ ห้ามแนะนำการลงทุน สุขภาพ หรือกฎหมาย ห้ามทายผลเลือกตั้งหรือราคาต่อรอง ห้ามขอไลก์ แชร์ ติดตาม หรือเงิน "
@@ -148,7 +225,7 @@ class OwnVoice:
         record = {"id": f"t-{self.now().strftime('%Y%m%d%H%M')}", "event": "thought", "at": self.stamp(),
                   "kind": thought.get("kind") if thought.get("kind") in KINDS else "reflection",
                   "audience": thought.get("audience") if thought.get("audience") in AUDIENCES else "private",
-                  "text": _clip(thought.get("text"), 2000), "why": _clip(thought.get("why"), 240), "attempts": 0}
+                  "text": _clip(thought.get("text"), 2000), "why": _clip(thought.get("why"), 240), "attempts": 0, "position_id": position["id"]}
         problem = self._check(record["text"], record["audience"])
         if problem:
             record.update(status="held", reason=problem)
@@ -158,9 +235,9 @@ class OwnVoice:
         return {"stage": "thought", "audience": record["audience"], "status": record["status"], "reason": record.get("reason", "")}
 
     # -- the protections (code first, then a fail-closed review) ---------------------------------------------------
-    def _check(self, text, audience):
+    def _check(self, text, audience, min_len=MIN_LEN, max_len=MAX_LEN):
         """Reason the text may not be kept/said, or None."""
-        if not (MIN_LEN <= len(text) <= MAX_LEN):
+        if not (min_len <= len(text) <= max_len):
             return "ความยาวไม่อยู่ในช่วง"
         if URL.search(text):
             return "มีลิงก์"
@@ -225,4 +302,4 @@ class OwnVoice:
         return [t for t in self.thoughts() if t.get("status") == "for-owner" and str(t.get("at", "")) >= cutoff][-3:]
 
     def view(self):
-        return {"enabled": settings()["enabled"], "recent": self.thoughts()[-8:][::-1], "limits": settings()}
+        return {"enabled": settings()["enabled"], "recent": self.thoughts()[-8:][::-1], "limits": settings(), "positions": self.positions()[-5:][::-1]}
