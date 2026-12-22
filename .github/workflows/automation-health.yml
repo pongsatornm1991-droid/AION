@@ -3,6 +3,7 @@ name: AION - Automation Health Monitor
 on:
   workflow_run:
     workflows:
+      - AION - public window
       - AION - check comments
       - AION - cross-post latest Reel to Facebook
       - AION - deterministic tests

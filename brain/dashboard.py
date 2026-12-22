@@ -81,6 +81,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "own_goals": _safe(lambda: __import__("brain.own_goals", fromlist=["OwnGoals"]).OwnGoals(memory, None, now=now).view(), {}),
         "own_essay": _safe(lambda: __import__("brain.own_essay", fromlist=["OwnEssay"]).OwnEssay(memory, None, now=now).latest(), None),
         "quantum_lab": _safe(lambda: __import__("brain.quantum_lab", fromlist=["QuantumLab"]).QuantumLab(memory, None, now=now).view(), {}),
+        "sensors": _safe(lambda: __import__("brain.sensors", fromlist=["Sensors"]).Sensors(memory, None, now=now).view(), {}),
         "football_lab": _safe(lambda: __import__("brain.football_lab", fromlist=["FootballLab"]).FootballLab(memory, None, now=now).view(), {}),
         "energy_lab": _safe(lambda: __import__("brain.energy_lab", fromlist=["EnergyLab"]).EnergyLab(memory, None, now=now).view(), {}),
         "own_voice": _safe(lambda: __import__("brain.own_voice", fromlist=["OwnVoice"]).OwnVoice(memory, None, now=now).view(), {}),
@@ -330,6 +331,13 @@ def render(data):
                            "สิ่งที่วัดคือโมเดลแก้โจทย์ตำราที่ไม่เคยเห็นได้ (พร้อมสมุดข้อผิดพลาดของตัวเอง) ไม่ใช่การอ้างว่าเข้าใจแบบมนุษย์หรือทำวิจัยเองได้",
                            f'<table><tr><th>ด่าน</th><th>สถานะ</th><th>คะแนนครั้งแรก</th><th>ครั้งล่าสุด</th></tr>{rows}</table>'
                            f'<h3>สิ่งที่เคยพลาดและจดไว้</h3>{mistakes}<h3>ความเข้าใจที่จดไว้ล่าสุด</h3>{study}<h3>อ่านงานวิจัย</h3>{front}'))
+    sn = data.get("sensors") or {}
+    if sn.get("readings"):
+        now_rows = _list([f'{_e(r["label"])}: <b>{_e(r["value"])} {_e(r["unit"])}</b> <span class="hint">({_e(r["start"])} ถึง {_e(r["end"])} · {_e(r["source"])})</span>' for r in sn["readings"]])
+        fc = _list([f'{_e(f["claim"])} — โอกาส {round(f["probability"] * 100)}% · ' + (f'ผล: {_e(f["result"]["outcome"])} ({_e(f["result"].get("value"))})' if f.get("result") else "รอผล") for f in sn["forecasts"][:10]], empty="ยังไม่มี")
+        st = sn["stats"]
+        cards.append(_card("เฝ้าดูโลก และคำทำนายที่โค้ดตรวจ", f'ตัดสินแล้ว {st["scored"]} ข้อ ถูกข้าง {st["hits"]} ข้อ' + (f' · Brier {st["brier"]} (ตอบ 50% ตลอดได้ 0.25)' if st["brier"] is not None else ""),
+                           f"{now_rows}<h3>คำทำนาย</h3>{fc}"))
     fl = data.get("football_lab") or {}
     if fl.get("profile"):
         p, labels = fl["profile"], fl.get("labels") or {}

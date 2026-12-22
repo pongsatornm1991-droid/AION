@@ -2960,6 +2960,25 @@ def run_quantum_lab(args):
         print(" | ".join(f"{k}: {v}" for k, v in report.items())[:400])
 
 
+def run_sensors(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.sensors import Sensors
+
+    print("\nAION WORLD SENSORS")
+    for report in Sensors(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once():
+        print(" | ".join(f"{k}: {v}" for k, v in report.items())[:400])
+
+
+def run_build_public_window(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.public_window import PublicWindow
+
+    print("\nAION PUBLIC WINDOW")
+    print(PublicWindow(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).build())
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4545,6 +4564,14 @@ def build_parser():
         help="Daily: Nimit studies quantum physics level by level and takes exams of fresh problems that the code generates and grades.",
     )
     subparsers.add_parser(
+        "run-sensors",
+        help="Daily: read world sensors (CO2, PM2.5, sunshine, earthquakes, geomagnetism), grade due forecasts and make weekly ones.",
+    )
+    subparsers.add_parser(
+        "build-public-window",
+        help="Build the public, read-only page of Nimit's forecasts, positions and studies (public/nimit/).",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -4971,6 +4998,14 @@ def main():
 
     if args.command == "run-energy-lab":
         run_energy_lab(args)
+        return
+
+    if args.command == "run-sensors":
+        run_sensors(args)
+        return
+
+    if args.command == "build-public-window":
+        run_build_public_window(args)
         return
 
     if args.command == "run-quantum-lab":

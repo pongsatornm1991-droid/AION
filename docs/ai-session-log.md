@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-22 (5) — Claude Code — world sensors, graded number forecasts, public window, data clips
+
+Owner approved ideas 1, 2, 4, 5 ("do all"), rejected 3 (letters to 2035: "that is just guessing").
+- `brain/sensors.py` (`run-sensors`, daily): NOAA CO2, PM2.5 Bangkok/Chiang Mai and sunshine (Open-Meteo, modelled), USGS M5+ count, NOAA Kp. Once a week Nimit gives a probability
+  that each reading will be higher in the coming week; code fetches the truth and scores Brier (0.25 = always 50%). Unavailable after 30 days = void. Stored `sensor_readings`, `sensor_forecasts`.
+- `brain/public_window.py` + `brain/charts.py`, workflow `nimit-window.yml` (01:50 and 13:50 UTC): writes `public/nimit/` (README + SVG charts) in this PUBLIC repo. Allowlist only
+  (positions, forecasts, quantum, energy, football, sensors); never owner Q&A, essays, continuity, comments. Every free text passes code guards (personal data, links, internal/owner words,
+  claim safety) and a model review whose verdict is cached in memory (`public_reviews`); unreviewed or refused = not shown.
+- `brain/data_clip.py` + `tools/render_data_clip.py` + Remotion `DataClip`: one chart clip a week, numbers and narration from code only (no model), queued through the publisher gates
+  by render-claude-clip.yml. These post automatically (the first-clip hold is long past).
+- Verified: live sources reachable; live Gemini run of sensors and the window on scratch memory (the review held 2 texts for over-strict reasons; the prompt was narrowed to allow the
+  declared Man United support and recorded learning activity); a full 28.9 s data clip rendered locally (node_modules borrowed read-only from sommutwa via a junction in the worktree)
+  and passed `ClaudeClipPublisher.problems`. Not verified: any of it on GitHub Actions. No Thai hourly electricity or oil source without a key was added.
+
 ## 2026-12-22 (4) — Claude Code — Nimit studies quantum physics and has to pass code-graded exams
 
 Owner: "do all of ideas 1,2,4,5 (not 3, that is just guessing)" and, about a news story on a young quantum physics PhD: "if you can do this, not reading news, but actually

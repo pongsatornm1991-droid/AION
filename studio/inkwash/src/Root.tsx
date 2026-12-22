@@ -1,5 +1,6 @@
 import React from 'react';
 import {Composition} from 'remotion';
+import {DataClip, DataClipProps} from './DataClip';
 import {InkClip} from './InkClip';
 import type {ClipProps} from './types';
 import {FPS, H, W} from './theme';
@@ -16,7 +17,16 @@ const defaultProps: ClipProps = {
   ],
 };
 
+const dataDefaults: DataClipProps = {
+  durationInFrames: 300,
+  brand: 'NIMIT · AI',
+  chart: {title: 'ตัวอย่าง', unit: '%', source: 'demo', xLabels: ['2020', '2025'], series: [{name: 'โลก', values: [1, 2]}]},
+  beats: [{start: 0, duration: 300, big: {value: '2', label: 'demo'}}],
+  subtitles: [],
+};
+
 export const RemotionRoot: React.FC = () => (
+  <>
   <Composition
     id="InkClip"
     component={InkClip}
@@ -27,4 +37,15 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={defaultProps}
     calculateMetadata={({props}) => ({durationInFrames: Math.max(30, Math.round(props.durationInFrames))})}
   />
+  <Composition
+    id="DataClip"
+    component={DataClip}
+    width={W}
+    height={H}
+    fps={FPS}
+    durationInFrames={dataDefaults.durationInFrames}
+    defaultProps={dataDefaults}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(30, Math.round(props.durationInFrames))})}
+  />
+  </>
 );

@@ -56,7 +56,10 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python tools/render_pending_brief.py
+        run: |
+          python tools/render_pending_brief.py
+          # once a week: a data clip (a chart that draws itself; numbers and narration come from code, brain/data_clip.py)
+          python tools/render_data_clip.py --queue
 
       - name: Commit the queue
         run: |
