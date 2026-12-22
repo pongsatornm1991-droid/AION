@@ -107,6 +107,8 @@ def context(memory):
     lines += [f"คำถามที่ยังค้าง: {_clip(q, 220)}" for q in d.get("questions") or []]
     lines += [f"จุดยืนล่าสุด: {_clip(s.get('claim'), 220)} เพราะ {_clip(s.get('because'), 160)} (จะเปลี่ยนใจถ้า {_clip(s.get('would_change_if'), 120)})" for s in d.get("stances") or []]
     lines += [f"เรื่องที่ตามอ่านเอง: {_clip(i, 220)}" for i in d.get("interests") or []]
+    lines += [f"แล็บพลังงาน ({e.get('date')}): {_clip(e.get('finding'), 220)}" for e in ((d.get("energy_lab") or {}).get("recent") or [])[:1]]
+    lines += [f"แล็บแมนยู ({a.get('date')}): {_clip(a.get('analysis'), 260)}" for a in ((d.get("football_lab") or {}).get("analyses") or [])[:1]]
     lines += [f"เป้าหมายเดือนนี้ของฉัน: {_clip(g['text'], 120)} (ตอนนี้ {g.get('value')} เป้า {g['target']})" for g in (d.get("own_goals") or {}).get("current") or []]
     lines += [f"ฉันไปหาคำตอบเรื่อง “{_clip(r.get('topic'), 80)}” พบว่า {_clip(r.get('findings'), 160)} จึง{ {'stand': 'คงจุดยืนเดิม', 'adjust': 'ปรับจุดยืน', 'change': 'เปลี่ยนจุดยืน'}.get(r.get('decision'), '') }" for r in ((d.get("own_inquiry") or {}).get("recent") or [])[:2]]
     lines += [f"งานวิจัย AI ที่ศึกษา: {_clip(p['title'], 120)} — ผู้เขียนอ้างว่า {_clip(p['claim'], 200)} (พรีปรินต์ ยังไม่ผ่านการทบทวน)" for p in d.get("ai_study") or []]

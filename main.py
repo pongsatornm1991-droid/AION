@@ -2928,6 +2928,28 @@ def run_own_essay(args):
         print(f"{key}: {value}"[:400])
 
 
+def run_football_lab(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.football_lab import FootballLab
+
+    print("\nAION FOOTBALL LAB")
+    for report in FootballLab(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once():
+        for key, value in report.items():
+            print(f"{key}: {value}"[:400])
+
+
+def run_energy_lab(args):
+    load_dotenv()
+    from brain.energy_lab import EnergyLab
+    from brain.evaluator import OutputEvaluator
+
+    report = EnergyLab(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION ENERGY LAB")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4501,6 +4523,14 @@ def build_parser():
         help="Weekly: Nimit writes an essay to the owner alone (what it thought, stated tastes, disagreements with its rules, questions).",
     )
     subparsers.add_parser(
+        "run-football-lab",
+        help="Daily: collect Manchester United's match statistics (ESPN public JSON), compute the playing-system profile and write one analysis with a gradable hypothesis.",
+    )
+    subparsers.add_parser(
+        "run-energy-lab",
+        help="Daily: Nimit digs into clean energy and the future world from real series (Our World in Data), arXiv and Wikipedia; numbers computed by code.",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -4919,6 +4949,14 @@ def main():
 
     if args.command == "run-own-essay":
         run_own_essay(args)
+        return
+
+    if args.command == "run-football-lab":
+        run_football_lab(args)
+        return
+
+    if args.command == "run-energy-lab":
+        run_energy_lab(args)
         return
 
     if args.command == "ask-nimit":

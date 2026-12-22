@@ -13,6 +13,26 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-22 (3) — Claude Code — two research labs: Manchester United's playing system, and clean energy / the future world
+
+Owner: "dig deeper into the world, clean energy, the future world" and "dig deeper into Manchester United, the playing system, in more detail".
+Both labs run daily inside the existing world-signals workflow (`run-energy-lab`, `run-football-lab`), share `brain/lab_common.py` (kill switch core/labs.json, `numbers_supported`
+= every number > 10 or with a decimal point in a stored finding must occur in the evidence the model was shown, `mask_numbers` = numbers in earlier summaries are masked so they cannot be copied),
+are on the PROTECTED list, add dashboard cards, and put their latest finding into Nimit's memory read-out (so its own thoughts can quote them through the existing grounded own-voice route).
+No new secret, no paid API, nothing posts directly. (1) `brain/football_lab.py`: ESPN public JSON (same source world_signals already uses; its summary endpoint gives formations,
+team stats, goal minutes, starting XI). Betting odds in that JSON are never read or stored (tested). Code stores a compact record per finished league match (max 6 new per run,
+~3 runs to catch up from scratch), computes profile (season and last-5 averages, results by formation, home/away, goal timing bands, 60%+ possession split, XI stability). The model
+writes one analysis when there are new matches (or weekly); code rejects it unless every number is in the evidence, >= 1 verbatim quote, no betting words, claim-safety ok.
+Each analysis carries ONE hypothesis (metric from a closed menu, higher/lower than the season baseline over the next 3 matches); code grades it; hit rate shown from 5 graded. System criticised, not
+individual players; no score predictions. (2) `brain/energy_lab.py`: agenda of 9 items rotated by least-recently-covered (code decides, not the model): solar, wind, grid carbon, demand (EV/AI),
+storage, next-gen solar, fusion/hydrogen, Thailand's position, 2035 world. Numbers computed by code from Our World in Data CSVs (Ember/EI; csvType=full, filtered in Python because the
+country filter is ignored for map-type charts) for Thailand + 9 countries + world; frontier items also get arXiv abstracts and a Wikipedia intro via own_inquiry.search_evidence. Straight-line
+projections are labelled arithmetic (omitted beyond 2100); entries must quote evidence, contain no number from memory, no investment advice, no certainty words about the future.
+Live checks (real ESPN, OWID, arXiv, Wikipedia, Gemini; scratch memory): football collected 6 matches and wrote a grounded analysis with a gradable hypothesis; energy wrote solar and
+perovskite entries. Fixes from live runs: Wikipedia topic term; masking old numbers (the model copied numbers from the previous summary and was rightly rejected); narrower
+investment-advice regex; overconfident-future guard after the model wrote "definitely". Known limits: football sample is small (16 league matches so far this season, no xG, no pressing data in the free JSON);
+OWID data lags about a year; abstracts are not papers; the model's interpretation is still a model's. Tests: test_football_lab.py (22), test_energy_lab.py (14).
+
 ## 2026-12-22 (2) — Claude Code — Nimit goes looking for answers, changes its mind on evidence, sets monthly goals, writes a weekly essay
 
 Owner asked "what else can Nimit do by itself so it has thoughts of its own" and then "do all of it". Three new modules, all on the PROTECTED list, all behind the

@@ -80,6 +80,8 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "own_inquiry": _safe(lambda: __import__("brain.own_inquiry", fromlist=["OwnInquiry"]).OwnInquiry(memory, None, now=now).view(), {}),
         "own_goals": _safe(lambda: __import__("brain.own_goals", fromlist=["OwnGoals"]).OwnGoals(memory, None, now=now).view(), {}),
         "own_essay": _safe(lambda: __import__("brain.own_essay", fromlist=["OwnEssay"]).OwnEssay(memory, None, now=now).latest(), None),
+        "football_lab": _safe(lambda: __import__("brain.football_lab", fromlist=["FootballLab"]).FootballLab(memory, None, now=now).view(), {}),
+        "energy_lab": _safe(lambda: __import__("brain.energy_lab", fromlist=["EnergyLab"]).EnergyLab(memory, None, now=now).view(), {}),
         "own_voice": _safe(lambda: __import__("brain.own_voice", fromlist=["OwnVoice"]).OwnVoice(memory, None, now=now).view(), {}),
         "habits": _safe(lambda: __import__("brain.evolution_loop", fromlist=["Habits"]).Habits(memory, None).view(), {}),
         "ai_study": _safe(lambda: __import__("brain.ai_study", fromlist=["AIStudy"]).AIStudy(memory, None).records()[-5:][::-1], []),
@@ -314,6 +316,47 @@ def render(data):
                            + "<h3>สิ่งที่นิมิตเลือกหรือถนัดกว่า</h3>" + _list([f'<b>{_e(x["about"])}</b><br><span class="hint">{_e(x["why"])}</span>' for x in es.get("taste") or []], empty="ไม่มีสัปดาห์นี้")
                            + "<h3>ข้อที่ไม่เห็นด้วยกับกติกา</h3>" + _list([f'<b>{_e(x["about"])}</b><br><span class="hint">{_e(x["why"])}</span>' for x in es.get("disagreements") or []], empty="ไม่มีสัปดาห์นี้")
                            + "<h3>คำถามถึงคุณ</h3>" + _list([_e(q) for q in es.get("questions_for_owner") or []], empty="ไม่มีสัปดาห์นี้")))
+    fl = data.get("football_lab") or {}
+    if fl.get("profile"):
+        p, labels = fl["profile"], fl.get("labels") or {}
+        table = "".join(f'<tr><td>{_e(labels.get(k, k))}</td><td>{_e(v)}</td><td>{_e(p["last5"]["metrics"].get(k))}</td></tr>' for k, v in p["metrics"].items() if v is not None)
+        forms = _list([f'{_e(f["formation"])}: {f["n"]} นัด ชนะ-เสมอ-แพ้ {_e(f["wdl"])} ได้ {f["gf"]} เสีย {f["ga"]} ครองบอล {_e(f["possession"])}%' for f in p["formations"]], empty="ไม่มี")
+        timing = _list([f'นาที {_e(t["band"])}: ได้ {t["scored"]} เสีย {t["conceded"]}' for t in p["timing"]], empty="ไม่มี")
+        lu = p["lineups"]
+        hr = fl.get("hit_rate") or {}
+        hit = (f'นิมิตทายสถิติถูก {hr["right"]} จาก {hr["n"]} สมมติฐานที่ตัดสินแล้ว' if hr.get("status") == "measured" else f'ยังวัดไม่ได้ (ตัดสินแล้ว {hr.get("n", 0)} จาก {hr.get("needed", 5)} ข้อ)')
+
+        def hyp(a):
+            h = a.get("hypothesis")
+            if not h:
+                return ""
+            g = a.get("grade")
+            state = "ยังรอผล" if not g else ("✅ ถูก" if g["status"] == "right" else "❌ ผิด") + f' ได้ {_e(g["value"])}'
+            return (f'<br><b>สมมติฐาน:</b> {_e(h["text"])} <span class="hint">(สถิติ {_e(labels.get(h["metric"], h["metric"]))} ใน 3 นัดถัดไปจะ '
+                    f'{"สูงกว่า" if h["direction"] == "higher" else "ต่ำกว่า"} {_e(h["baseline"])} · {state})</span>')
+
+        ana = _list([f'<span class="hint">({_e(a["date"])}, ข้อมูล {a["n_matches"]} นัด)</span><br>{_e(a["analysis"])}' + hyp(a)
+                     + (f'<br><span class="hint">คำถามต่อ: {_e(a.get("question"))}</span>' if a.get("question") else "") for a in fl.get("analyses") or []],
+                    empty="ยังไม่เคยวิเคราะห์ (ต้องมีข้อมูลอย่างน้อย 5 นัด)")
+        cards.append(_card("แล็บระบบการเล่นแมนยู",
+                           "ข้อมูลจาก ESPN (ฟอร์เมชัน สถิติเกม นาทีที่ได้เสียประตู ตัวจริง) ตัวเลขทุกตัวโค้ดคำนวณ นิมิตตีความ ตัวเลขในบทวิเคราะห์ต้องมีในข้อมูลที่เห็น "
+                           "ไม่มีราคาต่อรอง ไม่ทายสกอร์ วิจารณ์ระบบไม่ใช่ตัวบุคคล ตัวอย่างยังเล็ก",
+                           f'<p class="hint">ข้อมูล {p["n"]} นัด · ชนะ-เสมอ-แพ้ {_e(p["wdl"])} · ได้ {p["points"]} แต้ม · เหย้า {_e(p["home"]["wdl"])} เยือน {_e(p["away"]["wdl"])}</p>'
+                           f'<table><tr><th>สถิติ</th><th>ทั้งฤดูกาล</th><th>5 นัดล่าสุด</th></tr>{table}</table>'
+                           f'<h3>ฟอร์เมชัน</h3>{forms}<h3>ช่วงเวลาของประตู</h3>{timing}'
+                           f'<h3>ตัวจริง</h3><p class="hint">ใช้ชุดต่างกัน {lu["distinct_xis"]} ชุดจาก {lu["matches_with_xi"]} นัด เปลี่ยนเฉลี่ย {_e(lu["avg_changes"])} คนต่อนัด</p>'
+                           f'<h3>บทวิเคราะห์ของนิมิต</h3>{ana}<p class="hint">ความแม่นของการทายสถิติ: {hit}</p>'))
+    el = data.get("energy_lab") or {}
+    if el.get("recent"):
+        rows = [f'<b>{_e(x["question"])}</b> <span class="hint">({_e(x["date"])})</span><br>{_e(x["finding"])}<br><b>ความหมายต่อไทย:</b> {_e(x["thai_angle"])}'
+                f'<br><span class="hint">อาจผิดได้ถ้า: {_e(x["could_be_wrong"])}</span>'
+                + (f'<br><span class="hint">จับตา: {_e(" · ".join(x["signposts"]))}</span>' if x.get("signposts") else "")
+                + (f'<br><span class="hint">คำถามต่อ: {_e(x.get("next_question"))}</span>' if x.get("next_question") else "")
+                + (f'<br><span class="hint">แหล่งข้อความ: {_e(" · ".join(s["source"] + ": " + s["title"] for s in x["sources"]))}</span>' if x.get("sources") else "") for x in el["recent"]]
+        cards.append(_card("แล็บพลังงานสะอาดและโลกอนาคต",
+                           f'ทุกวันนิมิตเจาะลึก 1 หัวข้อ (หมุนเวียนครบ {el.get("agenda")} หัวข้อ ตอนนี้ครอบคลุมแล้ว {len(el.get("covered") or [])}) ตัวเลขจาก Our World in Data คำนวณโดยโค้ด '
+                           "เส้นตรงที่เห็นเป็นเลขคณิต ไม่ใช่คำทำนาย บทคัดย่อ arXiv ยังไม่ผ่านการทบทวน นี่คือข้อมูลและการตีความ ไม่ใช่คำแนะนำการลงทุน",
+                           _list(rows, empty="ยังไม่เคยเขียน")))
     hb = data.get("habits") or {}
     if hb:
         ch, live = hb["champion"], hb.get("challenger")

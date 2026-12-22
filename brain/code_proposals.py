@@ -41,7 +41,7 @@ PROTECTED = frozenset(
     f"brain/{name}.py" for name in (
         "social", "evaluator", "identity_disclosure", "publishing_mode", "tools", "persona", "claim_safety", "correction",
         "code_proposals", "provider_credit", "production_control", "autonomy", "policy", "lifecycle", "credentials", "secrets",
-        "approvals", "inbox", "seals", "calibration", "dashboard", "interests", "lessons", "continuity", "memory_graph", "graph_view", "monthly_report", "ai_study", "evolution_loop", "self_tests", "ask_channel", "own_voice", "own_inquiry", "own_goals", "own_essay", "thought_brief", "claude_clips", "comment_reply", "reels", "youtube", "visual_content",
+        "approvals", "inbox", "seals", "calibration", "dashboard", "interests", "lessons", "continuity", "memory_graph", "graph_view", "monthly_report", "ai_study", "evolution_loop", "self_tests", "ask_channel", "own_voice", "own_inquiry", "own_goals", "own_essay", "lab_common", "football_lab", "energy_lab", "thought_brief", "claude_clips", "comment_reply", "reels", "youtube", "visual_content",
     )
 )
 NEW_MODULE = re.compile(r"^brain/[a-z][a-z0-9_]{2,40}\.py$")
