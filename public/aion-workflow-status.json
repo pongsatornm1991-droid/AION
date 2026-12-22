@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-22T22:15:01.200702+00:00",
+  "generated_at": "2026-12-22T22:18:32.473064+00:00",
   "tiles": {
     "total": 58,
-    "ok": 49,
+    "ok": 51,
     "attn": 1,
-    "running": 5
+    "running": 2
   },
   "groups": [
     {
@@ -87,8 +87,8 @@
           "file": "learning-cycle.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183734587",
-          "created_at": "2026-12-22T22:14:12Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51184256570",
+          "created_at": "2026-12-22T22:16:45Z"
         },
         {
           "name": "AION - self-narrative",
@@ -261,8 +261,8 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183681515",
           "created_at": "2026-12-22T22:13:56Z"
         },
@@ -301,8 +301,8 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183796407",
           "created_at": "2026-12-22T22:14:29Z"
         },
@@ -389,10 +389,10 @@
         {
           "name": "AION - emergency alert",
           "file": "emergency.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51120265782",
-          "created_at": "2026-12-22T17:15:07Z"
+          "status_class": "unknown",
+          "status_label": "ยกเลิก",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51184135220",
+          "created_at": "2026-12-22T22:16:10Z"
         },
         {
           "name": "AION - event-aware cognitive drive",
@@ -445,8 +445,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183772270",
           "created_at": "2026-12-22T22:14:22Z"
         },
