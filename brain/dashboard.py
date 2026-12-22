@@ -80,6 +80,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "own_inquiry": _safe(lambda: __import__("brain.own_inquiry", fromlist=["OwnInquiry"]).OwnInquiry(memory, None, now=now).view(), {}),
         "own_goals": _safe(lambda: __import__("brain.own_goals", fromlist=["OwnGoals"]).OwnGoals(memory, None, now=now).view(), {}),
         "own_essay": _safe(lambda: __import__("brain.own_essay", fromlist=["OwnEssay"]).OwnEssay(memory, None, now=now).latest(), None),
+        "quantum_lab": _safe(lambda: __import__("brain.quantum_lab", fromlist=["QuantumLab"]).QuantumLab(memory, None, now=now).view(), {}),
         "football_lab": _safe(lambda: __import__("brain.football_lab", fromlist=["FootballLab"]).FootballLab(memory, None, now=now).view(), {}),
         "energy_lab": _safe(lambda: __import__("brain.energy_lab", fromlist=["EnergyLab"]).EnergyLab(memory, None, now=now).view(), {}),
         "own_voice": _safe(lambda: __import__("brain.own_voice", fromlist=["OwnVoice"]).OwnVoice(memory, None, now=now).view(), {}),
@@ -316,6 +317,19 @@ def render(data):
                            + "<h3>สิ่งที่นิมิตเลือกหรือถนัดกว่า</h3>" + _list([f'<b>{_e(x["about"])}</b><br><span class="hint">{_e(x["why"])}</span>' for x in es.get("taste") or []], empty="ไม่มีสัปดาห์นี้")
                            + "<h3>ข้อที่ไม่เห็นด้วยกับกติกา</h3>" + _list([f'<b>{_e(x["about"])}</b><br><span class="hint">{_e(x["why"])}</span>' for x in es.get("disagreements") or []], empty="ไม่มีสัปดาห์นี้")
                            + "<h3>คำถามถึงคุณ</h3>" + _list([_e(q) for q in es.get("questions_for_owner") or []], empty="ไม่มีสัปดาห์นี้")))
+    qm = data.get("quantum_lab") or {}
+    if qm.get("asked"):
+        rows = "".join(f'<tr><td>{i + 1}. {_e(r["title"])}</td><td>{"✅ ผ่านแล้ว" if r["done"] else (f"{r['passes']}/{qm['needed']} ครั้ง" if r["attempts"] else "ยังไม่สอบ")}</td>'
+                       f'<td>{_e(r["first"] or "—")}</td><td>{_e(r["last"] or "—")}</td></tr>' for i, r in enumerate(qm["levels"]))
+        study = _list([f'<b>{_e(n["level"])}</b>: {_e(n["text"])}' + (f'<br><span class="hint">ยังไม่เข้าใจ: {_e(n.get("wonder"))}</span>' if n.get("wonder") else "") for n in qm.get("study") or []], empty="ยังไม่มี")
+        mistakes = _list([f'<b>{_e(n["level"])}</b> ({_e(n["at"])}): {_e(n["text"])}' for n in qm.get("mistakes") or []], empty="ยังไม่เคยพลาด")
+        front = _list([f'<b>{_e(n.get("title"))}</b><br>{_e(n["text"])}<br><span class="hint">ส่วนที่ยังไม่เข้าใจ: {_e(n.get("gap"))}</span>' for n in qm.get("frontier") or []],
+                      empty="จะเริ่มอ่านงานวิจัยเมื่อผ่าน 6 ด่าน")
+        cards.append(_card("นิมิตเรียนควอนตัมและต้องสอบผ่าน",
+                           f'ผ่านแล้ว {qm["passed"]} จาก {qm["total"]} ด่าน · ตอบถูก {qm["solved"]} จาก {qm["asked"]} ข้อ โจทย์สร้างใหม่ทุกครั้ง โค้ดเป็นผู้คำนวณเฉลยและตรวจ ผ่านด่านต้องสอบผ่านสองครั้ง '
+                           "สิ่งที่วัดคือโมเดลแก้โจทย์ตำราที่ไม่เคยเห็นได้ (พร้อมสมุดข้อผิดพลาดของตัวเอง) ไม่ใช่การอ้างว่าเข้าใจแบบมนุษย์หรือทำวิจัยเองได้",
+                           f'<table><tr><th>ด่าน</th><th>สถานะ</th><th>คะแนนครั้งแรก</th><th>ครั้งล่าสุด</th></tr>{rows}</table>'
+                           f'<h3>สิ่งที่เคยพลาดและจดไว้</h3>{mistakes}<h3>ความเข้าใจที่จดไว้ล่าสุด</h3>{study}<h3>อ่านงานวิจัย</h3>{front}'))
     fl = data.get("football_lab") or {}
     if fl.get("profile"):
         p, labels = fl["profile"], fl.get("labels") or {}

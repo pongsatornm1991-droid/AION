@@ -2950,6 +2950,16 @@ def run_energy_lab(args):
         print(f"{key}: {value}"[:400])
 
 
+def run_quantum_lab(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.quantum_lab import QuantumLab
+
+    print("\nAION QUANTUM LAB")
+    for report in QuantumLab(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once():
+        print(" | ".join(f"{k}: {v}" for k, v in report.items())[:400])
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4531,6 +4541,10 @@ def build_parser():
         help="Daily: Nimit digs into clean energy and the future world from real series (Our World in Data), arXiv and Wikipedia; numbers computed by code.",
     )
     subparsers.add_parser(
+        "run-quantum-lab",
+        help="Daily: Nimit studies quantum physics level by level and takes exams of fresh problems that the code generates and grades.",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -4957,6 +4971,10 @@ def main():
 
     if args.command == "run-energy-lab":
         run_energy_lab(args)
+        return
+
+    if args.command == "run-quantum-lab":
+        run_quantum_lab(args)
         return
 
     if args.command == "ask-nimit":

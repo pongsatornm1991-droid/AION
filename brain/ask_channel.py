@@ -107,6 +107,11 @@ def context(memory):
     lines += [f"คำถามที่ยังค้าง: {_clip(q, 220)}" for q in d.get("questions") or []]
     lines += [f"จุดยืนล่าสุด: {_clip(s.get('claim'), 220)} เพราะ {_clip(s.get('because'), 160)} (จะเปลี่ยนใจถ้า {_clip(s.get('would_change_if'), 120)})" for s in d.get("stances") or []]
     lines += [f"เรื่องที่ตามอ่านเอง: {_clip(i, 220)}" for i in d.get("interests") or []]
+    qm = d.get("quantum_lab") or {}
+    if qm.get("asked"):
+        lines.append(f"เรียนควอนตัม: ผ่าน {qm['passed']} จาก {qm['total']} ด่าน ตอบโจทย์ถูก {qm['solved']} จาก {qm['asked']} ข้อที่โค้ดตรวจ")
+        lines += [f"สิ่งที่พลาดในด่าน {n['level']}: {_clip(n['text'], 200)}" for n in (qm.get("mistakes") or [])[:1]]
+        lines += [f"อ่านงานวิจัยควอนตัม: {_clip(n.get('title'), 100)} — {_clip(n['text'], 200)}" for n in (qm.get("frontier") or [])[:1]]
     lines += [f"แล็บพลังงาน ({e.get('date')}): {_clip(e.get('finding'), 220)}" for e in ((d.get("energy_lab") or {}).get("recent") or [])[:1]]
     lines += [f"แล็บแมนยู ({a.get('date')}): {_clip(a.get('analysis'), 260)}" for a in ((d.get("football_lab") or {}).get("analyses") or [])[:1]]
     lines += [f"เป้าหมายเดือนนี้ของฉัน: {_clip(g['text'], 120)} (ตอนนี้ {g.get('value')} เป้า {g['target']})" for g in (d.get("own_goals") or {}).get("current") or []]

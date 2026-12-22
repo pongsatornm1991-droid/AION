@@ -13,6 +13,18 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-22 (4) — Claude Code — Nimit studies quantum physics and has to pass code-graded exams
+
+Owner: "do all of ideas 1,2,4,5 (not 3, that is just guessing)" and, about a news story on a young quantum physics PhD: "if you can do this, not reading news, but actually
+understand quantum". New `brain/quantum_lab.py` (`run-quantum-lab`, daily in world-signals, 2 exams per run; categories `quantum_exams`, `quantum_notes`; PROTECTED; kill switch core/labs.json):
+10 levels (qubit, gates, interference, entanglement, Bell/CHSH, wave mechanics, tunnelling, oscillator/hydrogen, decoherence, BEC/Bogoliubov). Problems are generated with random
+parameters and answers computed in pure Python (CODATA constants, no numpy); 6 per exam, >=5 to pass, a level needs 2 passed exams. Nimit writes its own explanation once per level, and after
+a failed problem writes a mistake note (rules, not old answers) that is fed back. After 6 levels it reads one quant-ph abstract a day, explains it with verbatim quotes and must state what it
+does not understand. Tests check every formula against independent textbook values (test_quantum_lab.py, 24).
+Live run (real Gemini): 9 of 10 levels passed in minutes, 115/120; at tunnelling it scored 1/6 (used the thick-barrier shortcut where kappa*L ~ 2), wrote a note saying exactly that,
+and scored 6/6 next. Honest reading: the underlying model already solves textbook quantum well, so early levels pass at once; this verifies it on unseen numbers rather than shows
+a new ability, and it is not research or human understanding.
+
 ## 2026-12-22 (3) — Claude Code — two research labs: Manchester United's playing system, and clean energy / the future world
 
 Owner: "dig deeper into the world, clean energy, the future world" and "dig deeper into Manchester United, the playing system, in more detail".
