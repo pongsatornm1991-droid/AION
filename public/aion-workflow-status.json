@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-22T17:00:20.357087+00:00",
+  "generated_at": "2026-12-22T17:01:38.409385+00:00",
   "tiles": {
     "total": 57,
     "ok": 50,
-    "attn": 1,
-    "running": 3
+    "attn": 0,
+    "running": 4
   },
   "groups": [
     {
@@ -38,11 +38,10 @@
         {
           "name": "AION - subject-first scene production",
           "file": "creator-scene-production.yml",
-          "status_class": "failure",
-          "status_label": "ล้มเหลว",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51019356639",
-          "created_at": "2026-12-22T09:13:09Z",
-          "detail": "ขั้นที่ล้มเหลว: Verify actual narration timing before creating scene images"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116876814",
+          "created_at": "2026-12-22T17:00:14Z"
         }
       ]
     },
@@ -53,8 +52,8 @@
         {
           "name": "AION - Research to story brief",
           "file": "research-to-story.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116568975",
           "created_at": "2026-12-22T16:58:50Z"
         },
@@ -161,8 +160,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116568824",
-          "created_at": "2026-12-22T16:58:50Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116942444",
+          "created_at": "2026-12-22T17:00:30Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -199,8 +198,8 @@
         {
           "name": "AION - delivery evidence watchdog",
           "file": "publish-delivery-status.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116681154",
           "created_at": "2026-12-22T16:59:22Z"
         },
@@ -225,8 +224,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116568857",
-          "created_at": "2026-12-22T16:58:50Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116876987",
+          "created_at": "2026-12-22T17:00:14Z"
         },
         {
           "name": "AION - system reliability",
@@ -261,10 +260,10 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51019688438",
-          "created_at": "2026-12-22T09:14:50Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116876604",
+          "created_at": "2026-12-22T17:00:14Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -301,10 +300,10 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116582629",
-          "created_at": "2026-12-22T16:58:54Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116963397",
+          "created_at": "2026-12-22T17:00:35Z"
         },
         {
           "name": "AION - admin operations audit",
