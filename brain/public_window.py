@@ -216,7 +216,9 @@ class PublicWindow:
         out += ["", "## เรียนควอนตัม (สอบกับโจทย์ที่โค้ดสร้างใหม่ทุกครั้ง)", "",
                 f"ผ่านแล้ว {q['passed']} จาก {q['total']} ด่าน ตอบถูก {q['solved']} จาก {q['asked']} ข้อ (เป็นโจทย์ระดับตำรา ไม่ใช่งานวิจัย)", "",
                 "| ด่าน | ครั้งแรก | ล่าสุด | สถานะ |", "|---|---|---|---|"]
-        out += [f"| {r['title']} | {r['first'] or '—'} | {r['last'] or '—'} | {'✅ ผ่าน' if r['done'] else f"สอบผ่านแล้ว {r['passes']} จาก {q['needed']} ครั้ง" if r['attempts'] else 'ยังไม่ถึง'} |" for r in q["levels"]]
+        for r in q["levels"]:
+            status = "✅ ผ่าน" if r["done"] else f"สอบผ่านแล้ว {r['passes']} จาก {q['needed']} ครั้ง" if r["attempts"] else "ยังไม่ถึง"
+            out.append(f"| {r['title']} | {r['first'] or '—'} | {r['last'] or '—'} | {status} |")
         for i, n in enumerate(q["mistakes"]):
             if show(f"mistake:{i}"):
                 out += ["", f"**เคยพลาดและจดไว้ ({n['level']}):** {_md(n['text'])}"]

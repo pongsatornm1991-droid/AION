@@ -13,6 +13,12 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-22 (6) — Claude Code — fixed CI: f-strings that Python 3.11 cannot parse
+
+Commits d7dac6f1 and a90111c2 passed locally (Python 3.13) and FAILED "deterministic tests" on GitHub (3.11): nested same-quote f-strings in `brain/dashboard.py` (quantum card) and
+`brain/public_window.py`, so dashboard builds on Actions were broken from 09:00 UTC until this fix. Added `tests/test_python311_syntax.py`, which finds these on newer Pythons too.
+Lesson: a local PASS is not CI; check the GitHub run after pushing.
+
 ## 2026-12-22 (5) — Claude Code — world sensors, graded number forecasts, public window, data clips
 
 Owner approved ideas 1, 2, 4, 5 ("do all"), rejected 3 (letters to 2035: "that is just guessing").

@@ -320,7 +320,8 @@ def render(data):
                            + "<h3>คำถามถึงคุณ</h3>" + _list([_e(q) for q in es.get("questions_for_owner") or []], empty="ไม่มีสัปดาห์นี้")))
     qm = data.get("quantum_lab") or {}
     if qm.get("asked"):
-        rows = "".join(f'<tr><td>{i + 1}. {_e(r["title"])}</td><td>{"✅ ผ่านแล้ว" if r["done"] else (f"{r['passes']}/{qm['needed']} ครั้ง" if r["attempts"] else "ยังไม่สอบ")}</td>'
+        status = lambda r: "✅ ผ่านแล้ว" if r["done"] else f'{r["passes"]}/{qm["needed"]} ครั้ง' if r["attempts"] else "ยังไม่สอบ"
+        rows = "".join(f'<tr><td>{i + 1}. {_e(r["title"])}</td><td>{status(r)}</td>'
                        f'<td>{_e(r["first"] or "—")}</td><td>{_e(r["last"] or "—")}</td></tr>' for i, r in enumerate(qm["levels"]))
         study = _list([f'<b>{_e(n["level"])}</b>: {_e(n["text"])}' + (f'<br><span class="hint">ยังไม่เข้าใจ: {_e(n.get("wonder"))}</span>' if n.get("wonder") else "") for n in qm.get("study") or []], empty="ยังไม่มี")
         mistakes = _list([f'<b>{_e(n["level"])}</b> ({_e(n["at"])}): {_e(n["text"])}' for n in qm.get("mistakes") or []], empty="ยังไม่เคยพลาด")
