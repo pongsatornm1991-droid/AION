@@ -51,6 +51,9 @@ jobs:
           python main.py run-data-analyst
           python main.py run-interests
           python main.py run-ai-study
+          python main.py run-own-inquiry
+          python main.py run-own-goals
+          python main.py run-own-essay
           python main.py run-evolution
           python main.py run-workspace
           python main.py run-ablation

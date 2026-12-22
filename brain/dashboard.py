@@ -77,6 +77,9 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "interests": _safe(lambda: __import__("brain.interests", fromlist=["Interests"]).Interests(memory, None).summary(), []),
         "ask": _safe(lambda: {"pem": __import__("brain.ask_channel", fromlist=["public_key"]).public_key(memory.root),
                               "history": __import__("brain.ask_channel", fromlist=["Ask"]).Ask(memory, None).records()[-6:][::-1]}, {"pem": "", "history": []}),
+        "own_inquiry": _safe(lambda: __import__("brain.own_inquiry", fromlist=["OwnInquiry"]).OwnInquiry(memory, None, now=now).view(), {}),
+        "own_goals": _safe(lambda: __import__("brain.own_goals", fromlist=["OwnGoals"]).OwnGoals(memory, None, now=now).view(), {}),
+        "own_essay": _safe(lambda: __import__("brain.own_essay", fromlist=["OwnEssay"]).OwnEssay(memory, None, now=now).latest(), None),
         "own_voice": _safe(lambda: __import__("brain.own_voice", fromlist=["OwnVoice"]).OwnVoice(memory, None, now=now).view(), {}),
         "habits": _safe(lambda: __import__("brain.evolution_loop", fromlist=["Habits"]).Habits(memory, None).view(), {}),
         "ai_study": _safe(lambda: __import__("brain.ai_study", fromlist=["AIStudy"]).AIStudy(memory, None).records()[-5:][::-1], []),
@@ -272,6 +275,45 @@ def render(data):
                                     f'<br>ความเห็นแรก: {_e(p["first_view"])}<br>ข้อโต้แย้งที่แรงที่สุด: {_e(p["objection"])}<br><b>จุดยืน: {_e(p["position"])}</b>'
                                     f'<br><span class="hint">มั่นใจ {round(float(p.get("confidence") or 0) * 100)}% · จะเปลี่ยนใจถ้า: {_e(p.get("would_change_if"))} · คำถามถัดไป: {_e(p.get("next_question"))}</span>'
                                     for p in ov.get("positions") or []], empty="ยังไม่เคยไตร่ตรอง")))
+    inq = data.get("own_inquiry") or {}
+    if inq:
+        word = {"stand": "คงจุดยืนเดิม", "adjust": "ปรับจุดยืน", "change": "เปลี่ยนจุดยืน"}
+        verd = {"supports": "หลักฐานหนุน", "weakens": "หลักฐานค้าน", "mixed": "หลักฐานปนกัน", "no_evidence": "ไม่พบหลักฐานที่ใช้ได้"}
+        rows = []
+        for r in inq.get("recent") or []:
+            path = (f'<br>เคยคิดว่า: {_e(r.get("old_position"))}<br><b>ตอนนี้คิดว่า: {_e(r.get("new_position"))}</b>' if r.get("new_position") else f'<br>จุดยืนที่คงไว้: {_e(r.get("old_position"))}')
+            src = " · ".join(_e(f'{x["source"]}: {x["title"]}') for x in (r.get("sources") or [])[:4])
+            rows.append(f'<b>{_e(r.get("topic"))}</b> <span class="hint">({_e(r.get("at"))})</span><br>คำถามที่ไปหาคำตอบ: {_e(r.get("question"))}{path}'
+                        f'<br>พบ: {_e(r.get("findings"))}<br><span class="hint">{verd.get(r.get("verdict"), "")} → {word.get(r.get("decision"), "")} · เหตุผล: {_e(r.get("reason"))}'
+                        + (f' · อ้างอิงตรงตัว: {_e(" | ".join(r["quotes"])[:240])}' if r.get("quotes") else "") + (f' · แหล่ง: {src}' if src else "") + "</span>")
+        sf = inq.get("self_forecast") or {}
+        sfl = ("ยังวัดไม่ได้" if sf.get("status") != "measured" else f'Brier {sf["brier"]} เทียบกับตอบ 50% ทุกครั้ง {sf["baseline"]} จาก {sf["n"]} เรื่อง (คงจุดยืนเดิม {round(sf["held_share"] * 100)}%)')
+        if sf.get("status") != "measured":
+            sfl += f' (ตัดสินแล้ว {sf.get("n", 0)} จาก {sf.get("needed", 5)} เรื่อง)'
+        cards.append(_card("นิมิตตามหาคำตอบของคำถามตัวเอง",
+                           "วันละไม่เกิน 1 เรื่อง นิมิตหยิบคำถามที่ค้างจากจุดยืนของตัวเองไปหาหลักฐานฟรี (บทคัดย่อ arXiv, Wikipedia) แล้วตัดสินว่าคงเดิม ปรับ หรือเปลี่ยนจุดยืน "
+                           "โค้ดบังคับว่าถ้าจะเปลี่ยนใจต้องอ้างข้อความตรงตัวจากหลักฐานที่ไปหามาจริง ไม่งั้นต้องคงเดิม หลักฐานเป็นแค่บทคัดย่อ/สรุปสั้น ไม่ใช่ตัวงานทั้งหมด การสรุปเป็นการให้เหตุผลของโมเดล",
+                           _list(rows, empty=f'ยังไม่เคยไปหาคำตอบ (คำถามที่รออยู่ {inq.get("waiting", 0)} ข้อ)')
+                           + f'<h3>นิมิตเดาตัวเองแม่นแค่ไหน</h3><p class="hint">ก่อนไปหาหลักฐาน นิมิตทำนายว่าจะยังถือจุดยืนเดิมไหม แล้วเทียบกับผลจริง: {sfl}</p>'))
+    gl = data.get("own_goals") or {}
+    if gl:
+        stat = {"met": "ถึงเป้า", "not_met": "ยังไม่ถึงเป้า", "cannot_tell": "ยังวัดไม่ได้"}
+        rows = [f'<b>{_e(g.get("text"))}</b><br><span class="hint">ตัววัด: {_e(g.get("label"))} · เป้า {"อย่างน้อย" if g.get("direction") == "at_least" else "ไม่เกิน"} {_e(g.get("target"))} · ตอนนี้ {_e(g.get("value") if g.get("value") is not None else "—")} ({stat.get(g.get("status"), "")}) · เหตุผล: {_e(g.get("why"))}</span>'
+                for g in gl.get("current") or []]
+        past = _list([f'{_e(r["month"])}: ' + "; ".join(f'{_e(x["text"])} → {stat.get(x["status"], x["status"])}' for x in r.get("results") or []) + (f'<br><span class="hint">บทเรียน: {_e(r.get("lesson"))}</span>' if r.get("lesson") else "")
+                      for r in gl.get("reviews") or []], empty="ยังไม่มีเดือนที่ทบทวนแล้ว")
+        cards.append(_card("เป้าหมายรายเดือนที่นิมิตตั้งเอง",
+                           "นิมิตเลือกเป้าจากเมนูตัววัดที่นับได้เท่านั้น (ไม่มีเป้าเรื่องโค้ด ความลับ เงิน หรือกติกาความปลอดภัย) โค้ดนับและตัดสินผลจากความจำ ไม่ใช่โมเดล "
+                           "เป้าที่ตั้งไม่ได้ทำให้นิมิตโพสต์เกินเพดานที่มีอยู่",
+                           _list(rows, empty=f'ยังไม่ได้ตั้งเป้าเดือน {_e(gl.get("month"))}') + "<h3>ผลเดือนก่อน ๆ</h3>" + past))
+    es = data.get("own_essay")
+    if es:
+        cards.append(_card("ความเรียงประจำสัปดาห์ของนิมิต (ถึงคุณคนเดียว)",
+                           "ไม่ได้โพสต์สาธารณะ ข้อที่นิมิตไม่เห็นด้วยกับกติกาเป็นแค่การบันทึกให้คุณอ่าน ไม่ได้เปลี่ยนกติกา รสนิยมที่บันทึกยังไม่ได้ใช้เลือกว่าจะทำคลิปแบบไหน",
+                           f'<p class="hint">เขียนเมื่อ {_e(es.get("at"))}</p><p>{_e(es.get("essay"))}</p>'
+                           + "<h3>สิ่งที่นิมิตเลือกหรือถนัดกว่า</h3>" + _list([f'<b>{_e(x["about"])}</b><br><span class="hint">{_e(x["why"])}</span>' for x in es.get("taste") or []], empty="ไม่มีสัปดาห์นี้")
+                           + "<h3>ข้อที่ไม่เห็นด้วยกับกติกา</h3>" + _list([f'<b>{_e(x["about"])}</b><br><span class="hint">{_e(x["why"])}</span>' for x in es.get("disagreements") or []], empty="ไม่มีสัปดาห์นี้")
+                           + "<h3>คำถามถึงคุณ</h3>" + _list([_e(q) for q in es.get("questions_for_owner") or []], empty="ไม่มีสัปดาห์นี้")))
     hb = data.get("habits") or {}
     if hb:
         ch, live = hb["champion"], hb.get("challenger")

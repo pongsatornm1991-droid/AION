@@ -168,7 +168,8 @@ class OwnVoice:
             + ("=== หัวข้อที่เพิ่งคิดไปแล้ว (เลือกเรื่องอื่นที่ไม่ซ้ำและอยู่คนละด้านกับเรื่องเหล่านี้ เว้นแต่ตั้งใจทบทวนจุดยืนเก่า) ===\n" + "\n".join(f"- {_clip(t, 100)}" for t in recent_topics) + "\n" if recent_topics else "")
             + ("=== คำถามที่คุณค้างไว้ ===\n" + "\n".join(f"- {_clip(q, 200)}" for q in open_questions) + "\n" if open_questions else "")
             + '\nตอบเป็น JSON อย่างเดียว: {"topic": "เรื่องที่คิด", "first_view": "…", "objection": "…", "position": "…", "confidence": 0.0-1.0, '
-              '"would_change_if": "อะไรจะทำให้เปลี่ยนใจ", "next_question": "คำถามถัดไปที่ยังไม่รู้", "revises": "id จุดยืนเก่าหรือ null"} หรือ {"topic": null} ถ้าไม่มีอะไรอยากคิดตอนนี้'
+              '"would_change_if": "อะไรจะทำให้เปลี่ยนใจ", "next_question": "คำถามถัดไปที่ยังไม่รู้", "revises": "id จุดยืนเก่าหรือ null", '
+              '"will_hold": 0.0-1.0 โอกาสที่คุณจะยังถือจุดยืนนี้เหมือนเดิมหลังไปหาหลักฐานมาตรวจ (คุณจะถูกตรวจว่าเดาตัวเองแม่นแค่ไหน)} หรือ {"topic": null} ถ้าไม่มีอะไรอยากคิดตอนนี้'
         )
         try:
             data = _json(self.provider.generate(prompt))
@@ -189,8 +190,12 @@ class OwnVoice:
             confidence = max(0.0, min(1.0, float(data.get("confidence"))))
         except (TypeError, ValueError):
             confidence = 0.5
+        try:
+            hold = max(0.0, min(1.0, float(data.get("will_hold"))))
+        except (TypeError, ValueError):
+            hold = None
         known = {p["id"] for p in past}
-        record = dict(fields, id=f"p-{self.now().strftime('%Y%m%d%H%M')}", at=self.stamp(), confidence=round(confidence, 2),
+        record = dict(fields, id=f"p-{self.now().strftime('%Y%m%d%H%M')}", at=self.stamp(), confidence=round(confidence, 2), will_hold=None if hold is None else round(hold, 2),
                       revises=data.get("revises") if data.get("revises") in known else None)
         self.memory.remember(category=POSITIONS, content=json.dumps(record, ensure_ascii=False), memory_type="experience",
                              source="own-voice", importance=3, tags=["position"])

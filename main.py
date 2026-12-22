@@ -2895,6 +2895,39 @@ def run_own_voice(args):
         print(f"::warning title=own-voice::{report.get('error') or ''}"[:300])
 
 
+def run_own_inquiry(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.own_inquiry import OwnInquiry
+
+    report = OwnInquiry(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION OWN INQUIRY")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+
+
+def run_own_goals(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.own_goals import OwnGoals
+
+    print("\nAION OWN GOALS")
+    for report in OwnGoals(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once():
+        for key, value in report.items():
+            print(f"{key}: {value}"[:400])
+
+
+def run_own_essay(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.own_essay import OwnEssay
+
+    report = OwnEssay(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once()
+    print("\nAION OWN ESSAY")
+    for key, value in report.items():
+        print(f"{key}: {value}"[:400])
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4456,6 +4489,18 @@ def build_parser():
         help="Nimit looks at everything it holds and writes ONE thought of its own (public, for the owner, or private) or chooses silence.",
     )
     subparsers.add_parser(
+        "run-own-inquiry",
+        help="Daily: Nimit looks for evidence on the open question of one of its own positions (arXiv/Wikipedia) and decides whether to change its mind.",
+    )
+    subparsers.add_parser(
+        "run-own-goals",
+        help="Monthly: Nimit sets 2-3 goals from a closed menu of measurable things and the code grades them at month end.",
+    )
+    subparsers.add_parser(
+        "run-own-essay",
+        help="Weekly: Nimit writes an essay to the owner alone (what it thought, stated tastes, disagreements with its rules, questions).",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -4862,6 +4907,18 @@ def main():
 
     if args.command == "run-own-voice":
         run_own_voice(args)
+        return
+
+    if args.command == "run-own-inquiry":
+        run_own_inquiry(args)
+        return
+
+    if args.command == "run-own-goals":
+        run_own_goals(args)
+        return
+
+    if args.command == "run-own-essay":
+        run_own_essay(args)
         return
 
     if args.command == "ask-nimit":

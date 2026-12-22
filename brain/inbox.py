@@ -79,6 +79,15 @@ def build(memory, runs=None, prs=None, clips=None, repo="", now=None):
     except Exception:
         pass
     try:
+        from brain.own_essay import OwnEssay
+        es = OwnEssay(memory, None, now=now).latest()
+        if es:
+            note.append(f"ความเรียงประจำสัปดาห์ของนิมิต ({es['at']}): {es['essay'][:300]}")
+            note += [f"นิมิตอยากถามคุณ: {q}" for q in es.get("questions_for_owner") or []]
+            note += [f"นิมิตไม่เห็นด้วยกับกติกาข้อนี้ (บันทึกไว้ให้อ่าน ไม่ได้เปลี่ยนกติกา): {x['about']} — {x['why']}" for x in es.get("disagreements") or []]
+    except Exception:
+        pass
+    try:
         from brain.workspace import Workspace
         spot = (Workspace(memory).current() or {}).get("spotlight") or {}
         if spot:

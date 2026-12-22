@@ -13,6 +13,29 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-22 (2) — Claude Code — Nimit goes looking for answers, changes its mind on evidence, sets monthly goals, writes a weekly essay
+
+Owner asked "what else can Nimit do by itself so it has thoughts of its own" and then "do all of it". Three new modules, all on the PROTECTED list, all behind the
+same kill switch (core/own_voice.json `enabled`), wired into the DAILY world-signals workflow (idempotent; no new schedule, no new secret, no paid API):
+(1) `brain/own_inquiry.py` (`run-own-inquiry`, category `own_inquiries`): at most one a day, takes the oldest un-pursued position's "next question", model call 1 gives
+arXiv search phrases + one Wikipedia topic, CODE fetches evidence (Wikipedia intro first, then arXiv abstracts, plus AI notes studied in the last 4 days), model call 2
+returns findings + verdict + stand/adjust/change. Code enforces: changing/adjusting needs a verbatim >=12-char quote found in the fetched evidence, else verdict is forced to
+no_evidence and the position stands; a new position must be 20-400 chars; the result passes claim-safety/URL/personal-data checks. A change is stored as a NEW position that
+`revises` the old (old never overwritten). One inquiry per position, ever; superseded positions are skipped. (2) Self-prediction: deliberation now carries `will_hold`
+(Nimit's own forecast it will still hold the position after looking); the decision grades it (stand=1, adjust/change=0); after 5 pairs the dashboard shows Nimit's Brier vs
+always-0.5. (3) `brain/own_goals.py` (`run-own-goals`, `own_goals`): first run of a month, Nimit picks 2-3 goals from a CLOSED MENU of measurable metrics (positions made /
+revised, inquiries, public thoughts posted, AI papers, distinct interests, forecast Brier) with bounded targets; code grades at day>=28 or next month (met/not_met/cannot_tell),
+model only writes the lesson. Free-text goals are not accepted, so goals cannot touch code, secrets, money or safety rules, and a goal never raises any posting limit.
+(4) `brain/own_essay.py` (`run-own-essay`, `own_essays`): every 7 days one essay to the OWNER ALONE (never posted; module has no social import, tested) with up to 3 stated
+tastes (with reasons, not feelings), up to 2 disagreements with its rules (it is shown the rules; recorded for the owner to read, changes nothing) and up to 2 questions;
+shown in the inbox notes and dashboard. Taste is recorded only: it does NOT yet steer which clips get produced (that pipeline is Codex's area). Dashboard: three new cards; ask_channel
+context now includes goals and the latest inquiries. Live checks (real Gemini + real arXiv/Wikipedia, scratch memory): the inquiry on the paperclip question found nothing
+relevant and honestly stayed "no evidence / stand" (twice, the second time with Wikipedia's "Magnetic domain" included after fixing a cap that dropped it); goals picked 3 sensible
+metrics; essay wrote with 2 tastes and 2 questions (one question wrongly assumed owner approval is needed for posts - prompt now says approved thoughts post automatically).
+One transient "Gemini returned an empty response" was handled as query-failed with nothing stored. Known weaknesses: evidence for everyday topics from arXiv is poor
+(abstracts only), so many inquiries will end "no evidence"; whether the model ever changes its mind on real evidence is unverified; ~3 extra model calls a day. Tests: tests/test_own_inquiry.py (16),
+test_own_goals.py (16), test_own_essay.py (8).
+
 ## 2026-12-22 — Claude Code — own thoughts: facts must be quoted from memory; no repeats; no over-long thoughts
 
 Follow-up to the paperclip sample (a physics fact stated as fact that the model reviewer let through even when shown memory; the fact was not in memory).
