@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-22 — Claude Code — own thoughts: facts must be quoted from memory; no repeats; no over-long thoughts
+
+Follow-up to the paperclip sample (a physics fact stated as fact that the model reviewer let through even when shown memory; the fact was not in memory).
+(1) Code-enforced grounding: a public thought of kind opinion/observation/disagreement must carry `grounding` = verbatim quotes (>=12 chars) from the memory
+read-out; `verified_quotes()` keeps only quotes that really occur in it (whitespace-insensitive); none verified -> held ("must be a question or reflection
+instead"). Questions/reflections/wishes and owner/private audiences are exempt from the quote rule but not from the other checks. This is a floor, not proof:
+a model can quote an unrelated line. (2) `review()` now sees the memory read-out and treats outside facts absent from it as unverifiable (the LLM reviewer is
+still lenient on some, so (1) is the real guard). (3) Topic variety: deliberation prompt lists recent topics; a new topic whose character-trigram Jaccard overlap
+with any of the last 8 is >= 0.5 is rejected (`deliberation-repeat`) unless it `revises` an earlier position. (4) Thoughts were ~900 chars vs the 600 cap and were
+all being held; prompt now asks 2-4 sentences / <=450 chars and over-long text gets ONE shortening retry (kept as `shortened: true`, then goes through every
+check; still too long or failing = held, never cut off). Live checks (real Gemini, scratch memory): next topic differed (fireflies), quotes verified against real
+memory lines, lengths 342/430, one opinion held by the reviewer (rule 5), one reflection passed. Tests: GroundingAndVarietyTests, GroundingCodeTests,
+ShorteningTests (74 in tests/test_own_voice.py + test_social).
+
 ## 2026-12-21 (3) — Claude Code — own thoughts now come from private deliberation, not from reciting data
 
 Owner repeated: "make him have thoughts of his own." The first version (own_voice, 2026-12-21) only chose what to say; its live sample was a data recital.

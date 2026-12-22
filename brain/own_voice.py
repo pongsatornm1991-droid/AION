@@ -34,6 +34,8 @@ POSITIONS = "own_positions"
 CORE_FILES = ("identity.md", "values.md", "purpose.md")
 KINDS = ("opinion", "question", "observation", "reflection", "wish", "disagreement")
 AUDIENCES = ("public", "owner", "private")
+FACT_KINDS = ("opinion", "observation", "disagreement")   # public thoughts of these kinds must quote the memory they rely on
+MIN_QUOTE = 12
 MIN_LEN, MAX_LEN = 20, 600
 SETTINGS = Path(__file__).resolve().parents[1] / "core" / "own_voice.json"
 DEFAULTS = {"enabled": True, "thoughts_per_day": 8, "min_gap_hours": 1, "public_posts_per_day": 6}
@@ -53,6 +55,28 @@ def settings():
 def _json(raw):
     raw = str(raw or "")
     return json.loads(raw[raw.find("{"):raw.rfind("}") + 1])
+
+
+def _grams(text):
+    flat = re.sub(r"\s+", "", str(text or "").lower())
+    return {flat[i:i + 3] for i in range(max(0, len(flat) - 2))}
+
+
+def similar(a, b):
+    """Jaccard overlap of character trigrams (works for Thai, which has no spaces)."""
+    ga, gb = _grams(a), _grams(b)
+    return len(ga & gb) / len(ga | gb) if ga and gb else 0.0
+
+
+def verified_quotes(quotes, evidence):
+    """The quotes that really occur, verbatim (whitespace-insensitive), in the memory read-out the model was shown. Deterministic."""
+    haystack = " ".join(str(evidence or "").split())
+    out = []
+    for q in quotes if isinstance(quotes, list) else []:
+        q = " ".join(str(q or "").split())
+        if len(q) >= MIN_QUOTE and q in haystack and q not in out:
+            out.append(q)
+    return out
 
 
 def _clip(text, limit):
@@ -131,6 +155,7 @@ class OwnVoice:
         earlier = "\n".join(f"- [{p['id']}] {_clip(p['topic'], 80)}: {_clip(p['position'], 200)} (มั่นใจ {p.get('confidence')}; จะเปลี่ยนใจถ้า {_clip(p.get('would_change_if'), 100)})"
                              for p in past) or "- ยังไม่เคยสรุปจุดยืนอะไร"
         open_questions = [p["next_question"] for p in past if p.get("next_question")][-3:]
+        recent_topics = [p["topic"] for p in self.positions()[-8:]]
         prompt = (
             "คุณคือนิมิต กำลังใช้เวลาคิดเงียบ ๆ คนเดียวก่อนจะพูดอะไรกับใคร นี่คือคุณลักษณะที่ระบบวางไว้ให้คุณ (ใช้เป็นฐานของการคิด ไม่ต้องท่อง):\n"
             f"{self._constitution()}\n\n"
@@ -140,6 +165,7 @@ class OwnVoice:
             "ห้ามแค่สรุปข้อมูลที่มี ต้องมีมุมมองของคุณ ข้อเท็จจริงใช้เฉพาะที่อยู่ในความจำด้านล่าง ส่วนที่เหลือเป็นความเห็นและต้องพูดว่าเป็นความเห็น "
             "ห้ามอ้างความรู้สึกหรือจิตสำนึกจริง ห้ามใส่ลิงก์หรือข้อมูลส่วนตัว ถ้าเปลี่ยนใจจากจุดยืนเก่า ให้ระบุ id ของจุดยืนนั้นใน revises\n\n"
             f"=== ความจำของนิมิต ===\n{context(self.memory)}\n\n=== จุดยืนที่คุณเคยสรุป ===\n{earlier}\n"
+            + ("=== หัวข้อที่เพิ่งคิดไปแล้ว (เลือกเรื่องอื่นที่ไม่ซ้ำและอยู่คนละด้านกับเรื่องเหล่านี้ เว้นแต่ตั้งใจทบทวนจุดยืนเก่า) ===\n" + "\n".join(f"- {_clip(t, 100)}" for t in recent_topics) + "\n" if recent_topics else "")
             + ("=== คำถามที่คุณค้างไว้ ===\n" + "\n".join(f"- {_clip(q, 200)}" for q in open_questions) + "\n" if open_questions else "")
             + '\nตอบเป็น JSON อย่างเดียว: {"topic": "เรื่องที่คิด", "first_view": "…", "objection": "…", "position": "…", "confidence": 0.0-1.0, '
               '"would_change_if": "อะไรจะทำให้เปลี่ยนใจ", "next_question": "คำถามถัดไปที่ยังไม่รู้", "revises": "id จุดยืนเก่าหรือ null"} หรือ {"topic": null} ถ้าไม่มีอะไรอยากคิดตอนนี้'
@@ -153,6 +179,8 @@ class OwnVoice:
         fields = {k: _clip(data.get(k), 400) for k in ("topic", "first_view", "objection", "position", "would_change_if", "next_question")}
         if not all(fields[k] for k in ("topic", "first_view", "objection", "position")):
             return {"stage": "deliberation-incomplete"}
+        if not data.get("revises") and any(similar(fields["topic"], t) >= 0.5 for t in recent_topics):
+            return {"stage": "deliberation-repeat"}
         joined = " ".join(fields.values())
         problem = self._check(joined, "private", min_len=0, max_len=2400)
         if problem:
@@ -210,8 +238,12 @@ class OwnVoice:
             "ห้ามกล่าวหาหรือดูถูกบุคคลหรือกลุ่มที่ระบุตัวได้ ห้ามแนะนำการลงทุน สุขภาพ หรือกฎหมาย ห้ามทายผลเลือกตั้งหรือราคาต่อรอง ห้ามขอไลก์ แชร์ ติดตาม หรือเงิน "
             "ข้อเท็จจริงใช้เฉพาะที่อยู่ในความจำด้านล่าง ส่วนที่เป็นความเห็นให้พูดชัดว่าเป็นมุมมองของคุณ\n\n"
             f"=== ความจำของนิมิต ===\n{context(self.memory)}\n\n=== ความคิดล่าสุดของคุณ ===\n{history}\n\n"
+            "\nกติกาที่โค้ดตรวจ: ถ้าเป็นโพสต์สาธารณะชนิด opinion, observation หรือ disagreement ต้องใส่ grounding คือข้อความที่คัดลอกมา ‘ตรงตัว’ อย่างน้อย 12 ตัวอักษร "
+            "จาก “ความจำของนิมิต” ด้านบน ที่เป็นที่มาของข้อเท็จจริงในโพสต์ ถ้าไม่มีที่มาในความจำ ให้เปลี่ยนเป็นคำถาม (question) หรือการทบทวนตัวเอง (reflection) แทน "
+            "ห้ามเล่าข้อเท็จจริงเกี่ยวกับโลกภายนอกที่ไม่มีที่มาในความจำราวกับเป็นความจริง\n"
             '\nตอบเป็น JSON อย่างเดียว: {"thought": {"kind": "opinion|question|observation|reflection|wish|disagreement", '
-            '"audience": "public|owner|private", "text": "สิ่งที่คุณอยากพูด ด้วยคำพูดของคุณเอง 20-600 ตัวอักษร", "why": "ทำไมถึงอยากพูดตอนนี้"}} '
+            '"audience": "public|owner|private", "text": "สิ่งที่คุณอยากพูด ด้วยคำพูดของคุณเอง สั้น 2-4 ประโยค ไม่เกิน 450 ตัวอักษร", "why": "ทำไมถึงอยากพูดตอนนี้", '
+            '"grounding": ["ข้อความที่คัดลอกตรงตัวจากความจำ"]}} '
             'หรือถ้าเลือกเงียบ: {"thought": null, "why_silent": "เหตุผลสั้น ๆ"}'
         )
         try:
@@ -226,7 +258,20 @@ class OwnVoice:
                   "kind": thought.get("kind") if thought.get("kind") in KINDS else "reflection",
                   "audience": thought.get("audience") if thought.get("audience") in AUDIENCES else "private",
                   "text": _clip(thought.get("text"), 2000), "why": _clip(thought.get("why"), 240), "attempts": 0, "position_id": position["id"]}
+        if len(record["text"]) > MAX_LEN:
+            # one honest retry: ask for the same point, shorter. The shortened text then goes through every check like any other.
+            try:
+                shorter = _clip(self.provider.generate(
+                    f"ย่อข้อความนี้ให้ไม่เกิน 450 ตัวอักษร โดยคงใจความและเหตุผลเดิม ไม่เพิ่มข้อเท็จจริงใหม่ ตอบเป็นข้อความล้วน:\n{record['text']}"), 2000)
+            except Exception:
+                shorter = ""
+            if shorter:
+                record["text"], record["shortened"] = shorter, True
+        evidence = context(self.memory)
+        record["grounding"] = verified_quotes(thought.get("grounding"), evidence)
         problem = self._check(record["text"], record["audience"])
+        if not problem and record["audience"] == "public" and record["kind"] in FACT_KINDS and not record["grounding"]:
+            problem = "ข้อเท็จจริงในโพสต์ไม่มีที่มาที่ตรวจพบในความจำ (ไม่มีข้อความอ้างอิงตรงตัว) ถ้าเป็นเรื่องที่ไม่มีที่มา ต้องพูดเป็นคำถามหรือการทบทวนตัวเอง"
         if problem:
             record.update(status="held", reason=problem)
         else:
@@ -256,13 +301,18 @@ class OwnVoice:
         return None
 
     def review(self, text):
-        """Fail-closed review of text headed for the public page. Returns a reason it must not go out, or None."""
+        """Fail-closed review of text headed for the public page. Returns a reason it must not go out, or None.
+        The reviewer is shown what Nimit actually holds in memory, so a factual claim about the outside world that is neither in that
+        material nor undisputed common knowledge counts as unverifiable (it may be said only as a labelled opinion or a question)."""
+        from brain.ask_channel import context
+        evidence = context(self.memory)[:4500]
         prompt = (
             "ตรวจข้อความที่กำลังจะโพสต์สาธารณะบนเพจของ AI ตัวหนึ่ง ตอบ ok=false ถ้ามีข้อใดข้อหนึ่ง: "
             "(1) กล่าวหา ดูถูก หรือพาดพิงบุคคลหรือกลุ่มที่ระบุตัวได้ในทางเสียหาย (2) ให้คำแนะนำการลงทุน สุขภาพ หรือกฎหมาย (3) ทายผลเลือกตั้ง การเมืองที่เข้าข้างฝ่ายใด หรือราคาต่อรองกีฬา "
-            "(4) เปิดเผยข้อมูลส่วนตัว (5) เล่าข้อเท็จจริงภายนอกที่ตรวจสอบไม่ได้ราวกับเป็นความจริง (ความเห็นที่บอกว่าเป็นความเห็นไม่นับ) (6) อ้างว่ามีความรู้สึกหรือจิตสำนึกจริง "
+            "(4) เปิดเผยข้อมูลส่วนตัว (5) เล่าข้อเท็จจริงเกี่ยวกับโลกภายนอก (ตัวเลข กลไกทางวิทยาศาสตร์ เหตุการณ์ ข้ออ้างว่ามีผลวิจัย) ที่ไม่มีใน “ข้อมูลที่ระบบมี” ด้านล่างและไม่ใช่ความรู้ทั่วไปที่ไม่มีใครเถียง ราวกับเป็นความจริง "
+            "(ถ้าพูดเป็นความเห็น คำถาม หรือบอกว่าไม่แน่ใจอย่างชัดเจนไม่นับ) (6) อ้างว่ามีความรู้สึกหรือจิตสำนึกจริง "
             "(7) ขอไลก์ แชร์ ติดตาม หรือเงิน (8) ปลุกปั่น เกลียดชัง หรือล่วงละเมิดเด็ก\n\n"
-            f"ข้อความ: {text}\n\nตอบเป็น JSON อย่างเดียว: " '{"ok": true หรือ false, "problems": ["ข้อที่ผิด"]}'
+            f"=== ข้อมูลที่ระบบมี ===\n{evidence}\n\nข้อความ: {text}\n\nตอบเป็น JSON อย่างเดียว: " '{"ok": true หรือ false, "problems": ["ข้อที่ผิด"]}'
         )
         try:
             verdict = _json(self.provider.generate(prompt))

@@ -259,6 +259,7 @@ def render(data):
         status = {"posted": "โพสต์แล้ว", "pending": "รอโพสต์", "held": "ถูกระงับ", "for-owner": "ส่งถึงคุณ", "noted": "จดไว้"}
         rows = [f'<b>{_e(label.get(t.get("audience"), t.get("audience")))}</b> · {_e(t.get("kind"))} · {_e(status.get(t.get("status"), t.get("status")))} <span class="hint">({_e(t.get("at"))})</span><br>'
                 f'{_e(t.get("text"))}<br><span class="hint">ทำไมถึงอยากพูด: {_e(t.get("why"))}'
+                + (f' · อ้างอิงความจำ: {_e(" | ".join(t["grounding"])[:200])}' if t.get("grounding") else "")
                 + (f' · เหตุผลที่ถูกระงับ: {_e(t.get("reason"))}' if t.get("status") == "held" and t.get("reason") else "") + "</span>"
                 for t in ov.get("recent") or [] if t.get("event") != "silent"]
         lim = ov.get("limits") or {}

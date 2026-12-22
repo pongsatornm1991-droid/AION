@@ -18,7 +18,8 @@ from brain.tools import ActionLevel, ToolLifecycle, ToolRegistry
 
 T0 = datetime(2026, 12, 21, 3, 0, tzinfo=timezone.utc)
 OK = {"ok": True, "problems": []}
-THOUGHT = {"kind": "opinion", "audience": "public", "text": "ฉันคิดว่าการบอกว่า “ไม่รู้” ให้เป็นก็เป็นทักษะอย่างหนึ่งเหมือนกัน เพราะคะแนนทดสอบของฉันเองบอกว่าฉันมั่นใจเกินจริงบ่อย",
+MEMORY_LINE = "ผลทดสอบความมั่นใจ: ตอบถูกน้อยกว่าที่มั่นใจ มั่นใจเกินจริงบ่อย"
+THOUGHT = {"kind": "opinion", "audience": "public", "grounding": [MEMORY_LINE], "text": "ฉันคิดว่าการบอกว่า “ไม่รู้” ให้เป็นก็เป็นทักษะอย่างหนึ่งเหมือนกัน เพราะคะแนนทดสอบของฉันเองบอกว่าฉันมั่นใจเกินจริงบ่อย",
            "why": "เพิ่งเห็นผลทดสอบความมั่นใจ"}
 
 
@@ -48,10 +49,19 @@ class Evaluator:
 
 
 class Base(unittest.TestCase):
+    real_similarity = False   # most tests reuse one deliberation topic, so the repeat check is switched off unless a test is about it
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.memory = MemoryEngine(root=self.tmp)
+        ctx = mock.patch("brain.ask_channel.context", return_value="ความเชื่อ: ฉันเรียนรู้จากความผิดพลาด\n" + MEMORY_LINE + "\nคำถามที่ยังค้าง: ทำไมฉันมั่นใจเกินจริง")
+        ctx.start()
+        self.addCleanup(ctx.stop)
+        if not self.real_similarity:
+            patcher = mock.patch.object(own_voice, "similar", return_value=0.0)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def voice(self, provider, hours=0, score=5):
         return OwnVoice(self.memory, provider, evaluator=Evaluator(score), now=T0 + timedelta(hours=hours))
@@ -156,6 +166,84 @@ class DeliberationTests(Base):
         self.assertIn("สิ่งที่นิมิตไตร่ตรองเงียบ ๆ ก่อนพูด", page)
         self.assertIn(DELIB["objection"], page)
         self.assertIn(DELIB["would_change_if"], page)
+
+
+class GroundingAndVarietyTests(Base):
+    real_similarity = True
+
+    def test_the_reviewer_is_shown_memory_and_told_to_flag_unsupported_outside_facts(self):
+        provider = Scripted(OK)
+        self.voice(provider).review("ลวดเสียบกระดาษยังมีแรงแม่เหล็กตกค้างอยู่จริง")
+        prompt = provider.prompts[0]
+        self.assertIn("ข้อมูลที่ระบบมี", prompt)
+        self.assertIn("ไม่มีใน “ข้อมูลที่ระบบมี”", prompt)
+        self.assertIn("ความเห็น คำถาม หรือบอกว่าไม่แน่ใจอย่างชัดเจนไม่นับ", prompt)
+
+    def test_an_unsupported_fact_is_held_before_it_can_be_posted(self):
+        out = self.voice(Scripted(DELIB, {"thought": THOUGHT}, {"ok": False, "problems": ["ข้อเท็จจริงที่ไม่มีในข้อมูล"]})).think()
+        self.assertEqual("held", out["status"])
+        self.assertIsNone(OwnVoice(self.memory, None, now=T0).pending())
+
+    def test_recent_topics_are_listed_and_a_repeat_of_one_is_rejected_unless_it_revises_it(self):
+        self.voice(Scripted(DELIB)).deliberate()
+        first = OwnVoice(self.memory, None, now=T0).positions()[0]["id"]
+        provider = Scripted(dict(DELIB, topic="การบอกว่าไม่รู้ในแบบอื่น", revises=None))
+        self.assertEqual("deliberation-repeat", self.voice(provider, hours=2).deliberate()["stage"])
+        self.assertIn(DELIB["topic"], provider.prompts[0])
+        self.assertEqual("deliberated", self.voice(Scripted(dict(DELIB, revises=first)), hours=3).deliberate()["stage"])
+        self.assertEqual("deliberated", self.voice(Scripted(dict(DELIB, topic="ทำไมคนถึงชอบดูท้องฟ้ายามค่ำ", revises=None)), hours=4).deliberate()["stage"])
+
+    def test_similarity_measure(self):
+        from brain.own_voice import similar
+        self.assertGreater(similar("การบอกว่าไม่รู้", "การบอกว่าไม่รู้เป็นทักษะ"), 0.5)
+        self.assertLess(similar("การบอกว่าไม่รู้", "ท้องฟ้ายามค่ำ"), 0.2)
+
+
+class GroundingCodeTests(Base):
+    def kinds(self, **fields):
+        out = self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, **fields)}, OK)).think()
+        return out["status"], out.get("reason", "")
+
+    def test_a_public_opinion_with_a_quote_that_really_is_in_memory_goes_through_and_keeps_the_quote(self):
+        self.assertEqual("pending", self.kinds()[0])
+        self.assertEqual([MEMORY_LINE], OwnVoice(self.memory, None, now=T0).thoughts()[0]["grounding"])
+
+    def test_a_public_opinion_or_observation_without_a_verifiable_quote_is_held_by_code(self):
+        for grounding in ([], ["ลวดเสียบกระดาษยังมีแรงแม่เหล็กตกค้างอยู่จริงหลังเอาแม่เหล็กออก"], ["สั้น"], "not a list", None):
+            status, reason = self.kinds(grounding=grounding, kind="opinion")
+            self.assertEqual("held", status, grounding)
+            self.assertIn("ที่มา", reason)
+            self.setUp()   # fresh memory so the daily/gap limits start clean
+
+    def test_questions_and_reflections_need_no_quote_but_still_pass_the_other_checks(self):
+        self.assertEqual("pending", self.kinds(kind="question", grounding=[])[0])
+
+    def test_a_quote_that_is_only_close_to_memory_is_not_accepted(self):
+        from brain.own_voice import verified_quotes
+        evidence = "ความเชื่อ: ฉันเรียนรู้จากความผิดพลาด\n" + MEMORY_LINE
+        self.assertEqual([MEMORY_LINE], verified_quotes([MEMORY_LINE, "  " + MEMORY_LINE.replace(" ", "   ")], evidence))
+        self.assertEqual([], verified_quotes([MEMORY_LINE + " และอีกอย่าง"], evidence))
+
+    def test_the_owner_and_private_audiences_are_not_forced_to_quote(self):
+        self.assertEqual("for-owner", self.kinds(audience="owner", grounding=[])[0])
+
+
+class ShorteningTests(Base):
+    LONG = THOUGHT["text"] + " " + ("และอธิบายเพิ่มเติมอีกหลายประโยคเพื่อให้ยาวเกินกำหนดแน่นอน " * 12)
+
+    def test_an_over_long_thought_gets_one_shortening_retry_and_then_every_check(self):
+        out = self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, text=self.LONG)}, THOUGHT["text"], OK)).think()
+        self.assertEqual("pending", out["status"])
+        t = OwnVoice(self.memory, None, now=T0).thoughts()[0]
+        self.assertEqual(THOUGHT["text"], t["text"])
+        self.assertTrue(t["shortened"])
+
+    def test_if_the_retry_is_still_too_long_or_fails_it_is_held_not_cut_off(self):
+        for second in (self.LONG, RuntimeError("down")):
+            self.setUp()
+            out = self.voice(Scripted(DELIB, {"thought": dict(THOUGHT, text=self.LONG)}, second)).think()
+            self.assertEqual("held", out["status"])
+            self.assertEqual("ความยาวไม่อยู่ในช่วง", out["reason"])
 
 
 class ProtectionTests(Base):
