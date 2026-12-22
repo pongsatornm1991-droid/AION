@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-22T22:12:30.705622+00:00",
+  "generated_at": "2026-12-22T22:13:41.924232+00:00",
   "tiles": {
     "total": 58,
-    "ok": 51,
-    "attn": 1,
-    "running": 3
+    "ok": 50,
+    "attn": 0,
+    "running": 5
   },
   "groups": [
     {
@@ -38,11 +38,10 @@
         {
           "name": "AION - subject-first scene production",
           "file": "creator-scene-production.yml",
-          "status_class": "failure",
-          "status_label": "ล้มเหลว",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51116876814",
-          "created_at": "2026-12-22T17:00:14Z",
-          "detail": "ขั้นที่ล้มเหลว: Verify actual narration timing before creating scene images"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183410279",
+          "created_at": "2026-12-22T22:12:36Z"
         }
       ]
     },
@@ -53,8 +52,8 @@
         {
           "name": "AION - Research to story brief",
           "file": "research-to-story.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183193506",
           "created_at": "2026-12-22T22:11:32Z"
         },
@@ -161,8 +160,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183193440",
-          "created_at": "2026-12-22T22:11:32Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183416122",
+          "created_at": "2026-12-22T22:12:38Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -199,10 +198,10 @@
         {
           "name": "AION - delivery evidence watchdog",
           "file": "publish-delivery-status.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51175802741",
-          "created_at": "2026-12-22T21:34:49Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183423146",
+          "created_at": "2026-12-22T22:12:40Z"
         },
         {
           "name": "AION - deterministic tests",
@@ -225,8 +224,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183193609",
-          "created_at": "2026-12-22T22:11:32Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183410395",
+          "created_at": "2026-12-22T22:12:36Z"
         },
         {
           "name": "AION - system reliability",
@@ -261,10 +260,10 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51117236338",
-          "created_at": "2026-12-22T17:01:44Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183410294",
+          "created_at": "2026-12-22T22:12:36Z"
         },
         {
           "name": "AION - Facebook feedback",
@@ -303,8 +302,8 @@
           "file": "youtube-release-watchdog.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183205899",
-          "created_at": "2026-12-22T22:11:35Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51183429334",
+          "created_at": "2026-12-22T22:12:41Z"
         },
         {
           "name": "AION - admin operations audit",
