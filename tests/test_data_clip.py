@@ -80,6 +80,13 @@ class QueueTests(unittest.TestCase):
         self.queue(day=DAY + timedelta(days=7))
         self.assertEqual(2, len(list(self.ready.glob("*.mp4"))))
 
+    def test_a_queue_full_of_daily_clips_does_not_shut_it_out(self):
+        self.ready.mkdir(parents=True)
+        for day in ("2026-12-19", "2026-12-20", "2026-12-21"):
+            (self.ready / f"{day}-belief-abc123.mp4").write_bytes(b"x")
+        self.queue()
+        self.assertEqual(1, len(list(self.ready.glob("*-data-*.mp4"))))
+
     def test_a_clip_that_fails_the_gates_is_not_left_in_the_queue(self):
         self.queue(problems=["bad"])
         self.assertEqual([], list(self.ready.iterdir()))

@@ -13,6 +13,12 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-23 — Claude Code — the weekly data clip was never queued
+
+Live check the day after: sensors, quantum exams, energy, football and the public window all ran on Actions. The data clip did not: the daily clips refill `ready/` to
+MAX_READY (3) just before the data step, which also honoured that limit, so it would always be skipped. `tools/render_data_clip.py` no longer applies it (still one a week).
+The data clip posts after the clips already waiting.
+
 ## 2026-12-22 (6) — Claude Code — fixed CI: f-strings that Python 3.11 cannot parse
 
 Commits d7dac6f1 and a90111c2 passed locally (Python 3.13) and FAILED "deterministic tests" on GitHub (3.11): nested same-quote f-strings in `brain/dashboard.py` (quantum card) and

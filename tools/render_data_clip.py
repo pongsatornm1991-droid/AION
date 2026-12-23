@@ -20,7 +20,7 @@ if str(ROOT) not in sys.path:
 from brain.claude_clips import ClaudeClipPublisher
 from brain.data_clip import TOPICS, already_this_week, build_brief
 from tools import render_ink_clip as ink
-from tools.render_pending_brief import CLIPS, MAX_READY, _notify, queued
+from tools.render_pending_brief import CLIPS, _notify
 
 
 def build_props(brief, infos):
@@ -64,9 +64,8 @@ def queue(root=None, day=None, renderer=render, brief_builder=build_brief, notif
     if already_this_week(root, day):
         print("This week already has a data clip.")
         return 0
-    if queued(root) >= MAX_READY:
-        print(f"Queue already holds {MAX_READY} clips.")
-        return 0
+    # Not limited by the daily clips' MAX_READY: they refill the queue every morning before this step runs, so the weekly data
+    # clip would never get in (seen 2026-12-23). One a week is its own limit; it waits its turn behind the clips already queued.
     brief = brief_builder(day)
     if not brief:
         print("::warning title=data-clip::no data for this week's topic")
