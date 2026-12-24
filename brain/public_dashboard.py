@@ -7,6 +7,7 @@ decide what appears here and in the README. No scripts, no outside requests; cha
 from html import escape
 
 from brain import charts as draw
+from brain import world_page
 from brain.quantum_room import TOLERANCE
 
 CSS = """
@@ -36,6 +37,7 @@ th{color:var(--muted);font-weight:600}
 .levels i.part{background:linear-gradient(90deg,var(--blue) 50%,var(--line) 50%)}
 .ok{color:var(--good)}.no{color:var(--bad)}
 svg{width:100%;max-width:760px;height:auto;display:block;margin-top:10px}
+.tiles .tile b+div{margin-bottom:6px}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;color:var(--blue)}
 td:nth-child(n+2):not(:last-child){white-space:nowrap}
@@ -104,10 +106,12 @@ def render(data, ok, charts, updated, disclosure, safe_link):
     if shown[1:]:
         lab += "".join(f'<details><summary>{_e(e["date"])} · {_e(e["title"], 100)} {"✅" if e["hit"] else "❌"}</summary>{_experiment(e)}</details>' for e in shown[1:])
 
-    tiles = (_tile("ห้องทดลองของนิมิต", room["total"], f"การทดลอง · ทายผลถูก {room['hits']} ครั้ง")
+    world = data["world"]
+    alive = sum(1 for b in world["beings"] if b["alive"])
+    tiles = (_tile("สมาชิกในโลก", alive, "คนที่ยังใช้ชีวิตอยู่")
+             + _tile("เกมที่ประดิษฐ์เอง", world["total_games"], "เกม")
+             + _tile("ห้องทดลองของนิมิต", room["total"], f"การทดลอง · ทายผลถูก {room['hits']} ครั้ง")
              + _tile("เรียนควอนตัม", f"{q['passed']}/{q['total']}", f"ด่านที่ผ่าน · ตอบถูก {q['solved']} จาก {q['asked']} ข้อ")
-             + _tile("คำทำนายที่รอผล", open_count, "ข้อ")
-             + _tile("ทายถูกข้าง", f"{hits}/{scored}" if scored else "—", "ข้อที่ตัดสินแล้ว" if scored else "ยังไม่มีข้อที่ครบกำหนด")
              + _tile("จุดยืนที่คิดเอง", len(positions), "เรื่องล่าสุด"))
 
     bars = "".join(f'<i class="{"on" if r["done"] else "part" if r["passes"] else ""}" title="{_e(r["title"])}"></i>' for r in q["levels"])
@@ -163,17 +167,18 @@ def render(data, ok, charts, updated, disclosure, safe_link):
     if data["football"] and "football" in ok:
         football = f"<div>{_e(data['football']['analysis'])}</div>" + football
 
-    world = _table(["สิ่งที่เฝ้าดู", "ค่า", "ช่วง", "ที่มา"],
+    outside = _table(["สิ่งที่เฝ้าดู", "ค่า", "ช่วง", "ที่มา"],
                    [[_e(r["label"]), f"<b>{_e(r['value'])} {_e(r['unit'])}</b>", _e(f"{r['start']} ถึง {r['end']}"), _e(r["source"])] for r in sensors["readings"]])
 
-    body = (f'<header><h1>หน้าต่างสมองนิมิต</h1><div class="badge">{_e(disclosure)}</div>'
+    body = (f'<header><h1>โลกของนิมิต</h1><div class="badge">{_e(disclosure)}</div>'
             f'<div class="muted">สร้างอัตโนมัติ · อัปเดตล่าสุด {_e(updated)} · ความเห็นและคำทำนายของ AI ผิดได้ และไม่ใช่คำแนะนำ</div></header>'
             f'<div class="tiles">{tiles}</div>'
+            + "".join(_card(*card) for card in world_page.cards(world, ok))
             + _card("ห้องทดลองควอนตัม", lab, f"นิมิตเลือกเรื่องและออกแบบวงจรเอง ทายผลก่อน แล้วโค้ดจำลองจริง ถือว่าทายถูกถ้าผิดไม่เกิน {TOLERANCE} · จำลองบนคอมพิวเตอร์ทั่วไป ไม่ใช่เครื่องควอนตัมจริง · กล่องสีส้มคือสัญญาณรบกวน (X~ พลิกบิต, Z~ เสียเฟส, D~ สุ่ม)")
-            + _card("สมุดทำนาย", forecast_html, brier)
             + _card("เรียนควอนตัม", quantum, "โจทย์สร้างใหม่ทุกครั้งและโค้ดเป็นผู้ตรวจ เป็นโจทย์ระดับตำรา ไม่ใช่งานวิจัย")
             + _card("จุดยืนล่าสุด และสิ่งที่เปลี่ยนใจ", f"<ul>{items}</ul>" if items else '<div class="muted">ยังไม่มี</div>')
             + f'<div class="two">{_card("พลังงานสะอาดและโลกอนาคต", energy)}{_card("แมนเชสเตอร์ ยูไนเต็ด", football)}</div>'
-            + _card("โลกตอนนี้", world + charts.get("co2.svg", "")))
+            + _card("โลกจริงตอนนี้", outside + charts.get("co2.svg", ""))
+            + _card("สมุดทำนาย", f'<details><summary>คำทำนายที่รอผล {open_count} ข้อ · ถูกข้าง {hits} จาก {scored} ข้อที่ตัดสินแล้ว</summary>{forecast_html}</details>', brier))
     return ('<!doctype html>\n<html lang="th">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-            f"<title>หน้าต่างสมองนิมิต</title>\n<style>{CSS}</style>\n</head>\n<body>\n<main>{body}</main>\n</body>\n</html>\n")
+            f"<title>โลกของนิมิต</title>\n<style>{CSS}</style>\n</head>\n<body>\n<main>{body}</main>\n</body>\n</html>\n")

@@ -13,6 +13,20 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-24 — Claude Code — Nimit's world: a family of agents, invented games, their own map and laws
+
+Owner: "I want it to invent new things, not sit predicting"; "can Nimit start a family and teach its own agents, with a life cycle"; "the children do whatever they want, but
+must not meddle with my code or money -- a world of their own"; "let Nimit build its own simulated world".
+- `brain/world.py` (`run-world`, in nimit-window.yml before the page build): Nimit and two children at genesis (one gets Nimit's lesson, one does not, as a control). Each living
+  member takes one free turn per half day, no approval: invent a board game, write, talk, teach, build a place on a 20x12 map, make or change a world law, run a quantum circuit,
+  have a child (adults only, at most 5 alive, 90 days of life, founder stays), wish, rest. Same action twice running is refused (they otherwise just chat).
+- The wall is structural: a turn is JSON read by the module; no code execution, files, network, spending or posting; only the `world_events` memory category is written. PROTECTED.
+  Off switch `core/world.json`. Public text passes the same fail-closed review as the rest of the window.
+- `brain/world_games.py`: games as data (goals line/shape/most/connect/last, captures, gravity, own winning shape, own blocked cells), played by random and greedy players and
+  scored on fairness, draws, skill and length. A new game must differ in how it PLAYS from every earlier one (holes and board size don't count); famous rule sets are labelled.
+- `brain/world_page.py`: map, family, laws, games with board drawings, recent events -- now the top of the dashboard; the prediction notebook moved to a folded block at the bottom.
+- Trials with real Gemini on scratch memory: 8 days, 24/24 turns succeeded after the fixes. Not yet seen: a child born to a child, a death, whether the taught child does better.
+
 ## 2026-12-24 — Claude Code — public dashboard page and Nimit's quantum lab room
 
 Owner: "can this be a separate dashboard page?" and "I want Nimit to have a lab to develop quantum things, or experiment with what it wants, shown on the dashboard".

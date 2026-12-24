@@ -80,6 +80,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "own_inquiry": _safe(lambda: __import__("brain.own_inquiry", fromlist=["OwnInquiry"]).OwnInquiry(memory, None, now=now).view(), {}),
         "own_goals": _safe(lambda: __import__("brain.own_goals", fromlist=["OwnGoals"]).OwnGoals(memory, None, now=now).view(), {}),
         "own_essay": _safe(lambda: __import__("brain.own_essay", fromlist=["OwnEssay"]).OwnEssay(memory, None, now=now).latest(), None),
+        "world": _safe(lambda: __import__("brain.world", fromlist=["World"]).World(memory, None, now=now).view(), {}),
         "quantum_room": _safe(lambda: __import__("brain.quantum_room", fromlist=["QuantumRoom"]).QuantumRoom(memory, None, now=now).view(), {}),
         "quantum_lab": _safe(lambda: __import__("brain.quantum_lab", fromlist=["QuantumLab"]).QuantumLab(memory, None, now=now).view(), {}),
         "sensors": _safe(lambda: __import__("brain.sensors", fromlist=["Sensors"]).Sensors(memory, None, now=now).view(), {}),

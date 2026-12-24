@@ -2988,6 +2988,16 @@ def run_quantum_room(args):
     print(QuantumRoom(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once())
 
 
+def run_world(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.world import World
+
+    print("\nNIMIT'S WORLD")
+    for report in World(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once():
+        print(" | ".join(f"{k}: {v}" for k, v in report.items())[:300])
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4585,6 +4595,10 @@ def build_parser():
         help="Daily: Nimit designs one quantum experiment, predicts the result, and a simulator runs it.",
     )
     subparsers.add_parser(
+        "run-world",
+        help="Nimit's world: every member of the family takes one free turn (invent games, write, shape the world, have children).",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -5023,6 +5037,10 @@ def main():
 
     if args.command == "run-quantum-room":
         run_quantum_room(args)
+        return
+
+    if args.command == "run-world":
+        run_world(args)
         return
 
     if args.command == "run-quantum-lab":

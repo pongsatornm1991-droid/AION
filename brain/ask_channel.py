@@ -114,6 +114,11 @@ def context(memory):
         lines += [f"อ่านงานวิจัยควอนตัม: {_clip(n.get('title'), 100)} — {_clip(n['text'], 200)}" for n in (qm.get("frontier") or [])[:1]]
     sn = d.get("sensors") or {}
     lines += [f"เฝ้าดูโลก: {r['label']} = {r['value']} {r['unit']}" for r in (sn.get("readings") or [])[:6]]
+    wd = d.get("world") or {}
+    if wd.get("beings"):
+        names = {b["id"]: b["name"] for b in wd["beings"]}
+        lines.append(f"โลกของฉันชื่อ {wd.get('name')}: สมาชิก " + ", ".join(names.values()) + f" · ประดิษฐ์เกมแล้ว {wd.get('total_games', 0)} เกม")
+        lines += [f"ในโลกของฉัน {names.get(e['who'], '?')}: {e['type']} {_clip(e.get('name') or e.get('title') or e.get('text'), 160)}" for e in wd.get("recent", [])[:4]]
     qr = d.get("quantum_room") or {}
     lines += [f"การทดลองควอนตัมของฉัน: {_clip(e['question'], 150)} — {_clip(e.get('conclusion'), 200)}" for e in (qr.get("recent") or [])[:2]]
     lines += [f"แล็บพลังงาน ({e.get('date')}): {_clip(e.get('finding'), 220)}" for e in ((d.get("energy_lab") or {}).get("recent") or [])[:1]]

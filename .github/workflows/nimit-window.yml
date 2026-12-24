@@ -45,12 +45,13 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run today's experiment, then build the public window
+      - name: Let Nimit's world live, run today's experiment, then build the public window
         env:
           AION_MEMORY_ROOT: memory_data
           AI_PROVIDER: gemini
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
+          python main.py run-world
           python main.py run-quantum-room
           python main.py build-public-window
 
