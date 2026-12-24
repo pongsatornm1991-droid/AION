@@ -13,7 +13,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from brain import charts
+from brain import charts, public_dashboard
+from brain.identity_disclosure import DISCLOSURE_TH
 from brain.lab_common import settings
 from brain.own_voice import OwnVoice, _clip, _json
 
@@ -50,6 +51,7 @@ class PublicWindow:
         from brain.football_lab import FootballLab
         from brain.predictions import Predictions
         from brain.quantum_lab import QuantumLab
+        from brain.quantum_room import QuantumRoom
         from brain.sensors import Sensors
 
         positions = self.voice.positions()
@@ -62,7 +64,7 @@ class PublicWindow:
         quantum = QuantumLab(self.memory, None, now=self._now).view()
         energy = EnergyLab(self.memory, None, now=self._now).entries()[-1:]
         lab = FootballLab(self.memory, None, now=self._now)
-        return {"positions": current, "news": news, "news_stats": Predictions(self.memory, None).stats(), "sensors": sensors, "quantum": quantum,
+        return {"room": QuantumRoom(self.memory, None, now=self._now).view(), "positions": current, "news": news, "news_stats": Predictions(self.memory, None).stats(), "sensors": sensors, "quantum": quantum,
                 "energy": energy[0] if energy else None, "football": (lab.analyses() or [None])[-1], "matches": lab.matches()}
 
     @staticmethod
@@ -80,6 +82,9 @@ class PublicWindow:
             out[f"mistake:{i}"] = n["text"]
         for i, n in enumerate(data["quantum"]["frontier"][:1]):
             out[f"frontier:{i}"] = f"{n.get('title')} / {n['text']} / {n.get('gap', '')}"
+        for e in data["room"]["recent"]:
+            out[f"room:{e['date']}"] = " / ".join(filter(None, [e.get("title"), e.get("question"), e.get("why"), e.get("conclusion"), e.get("next_question"), e.get("wish"),
+                                                                *[m["name"] for m in e["spec"]["measures"]]]))
         if data["energy"]:
             e = data["energy"]
             out["energy"] = " / ".join(filter(None, [e.get("finding"), e.get("thai_angle"), e.get("could_be_wrong")]))
@@ -172,8 +177,6 @@ class PublicWindow:
 
     # -- page -----------------------------------------------------------------------------------------------------
     def page(self, data, ok, images):
-        from brain.identity_disclosure import DISCLOSURE_TH
-
         show = lambda name: name in ok
         img = lambda name, alt: f"![{alt}]({name})\n" if name in images else ""
         out = ["# หน้าต่างสมองนิมิต", "", f"**{DISCLOSURE_TH}**", "",
@@ -225,6 +228,12 @@ class PublicWindow:
         if q["frontier"] and show("frontier:0"):
             n = q["frontier"][0]
             out += ["", f"**อ่านงานวิจัย:** *{_md(n.get('title'), 200)}* — {_md(n['text'], 1100)}", "", f"ส่วนที่ยังไม่เข้าใจ: {_md(n.get('gap'), 400)}"]
+        room = [e for e in data["room"]["recent"] if show(f"room:{e['date']}")]
+        out += ["", "## ห้องทดลองควอนตัมของนิมิต", "",
+                f"ทดลองแล้ว {data['room']['total']} ครั้ง ทายผลถูก {data['room']['hits']} ครั้ง (จำลองบนคอมพิวเตอร์ทั่วไป ไม่ใช่เครื่องควอนตัมจริง)"]
+        for e in room:
+            out += ["", f"### {_md(e['title'], 100)} ({e['date']}) {'✅' if e['hit'] else '❌'}", "", _md(e["question"], 300), "",
+                    f"ทาย {e['spec']['prediction']['value']:g} ผลจริง {e['result']['at_prediction']:g}", "", _md(e.get("conclusion"), 900)]
         out += ["", "## พลังงานสะอาดและโลกอนาคต", "", img("solar.svg", "ส่วนแบ่งไฟฟ้าจากแสงอาทิตย์ ไทยเทียบโลก")]
         if data["energy"] and show("energy"):
             e = data["energy"]
@@ -248,6 +257,10 @@ class PublicWindow:
         files = dict(images, **{"README.md": self.page(data, ok, set(images) | {p.name for p in (self.root / OUT).glob("*.svg")})})
         folder = self.root / OUT
         folder.mkdir(parents=True, exist_ok=True)
+        # the dashboard shows the same approved data; a chart that could not be refetched keeps its last drawing
+        drawn = {p.name: p.read_text(encoding="utf-8") for p in folder.glob("*.svg")}
+        drawn.update(images)
+        files["index.html"] = public_dashboard.render(data, ok, drawn, self.now().date().isoformat(), DISCLOSURE_TH, SAFE_LINK)
         changed = []
         for name, content in files.items():
             path = folder / name

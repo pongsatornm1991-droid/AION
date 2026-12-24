@@ -2979,6 +2979,15 @@ def run_build_public_window(args):
     print(PublicWindow(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).build())
 
 
+def run_quantum_room(args):
+    load_dotenv()
+    from brain.evaluator import OutputEvaluator
+    from brain.quantum_room import QuantumRoom
+
+    print("\nAION QUANTUM LAB ROOM")
+    print(QuantumRoom(Thinker().memory, build_provider(), evaluator=OutputEvaluator()).run_once())
+
+
 def run_ask_nimit(args):
     """Answer one owner question that arrived as an encrypted issue (env TITLE, BODY); writes only to private memory."""
     import os
@@ -4572,6 +4581,10 @@ def build_parser():
         help="Build the public, read-only page of Nimit's forecasts, positions and studies (public/nimit/).",
     )
     subparsers.add_parser(
+        "run-quantum-room",
+        help="Daily: Nimit designs one quantum experiment, predicts the result, and a simulator runs it.",
+    )
+    subparsers.add_parser(
         "ask-nimit",
         help="Answer one owner question from an encrypted issue (env TITLE and BODY); the answer goes only to private memory.",
     )
@@ -5006,6 +5019,10 @@ def main():
 
     if args.command == "build-public-window":
         run_build_public_window(args)
+        return
+
+    if args.command == "run-quantum-room":
+        run_quantum_room(args)
         return
 
     if args.command == "run-quantum-lab":

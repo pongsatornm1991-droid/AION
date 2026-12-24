@@ -80,6 +80,7 @@ def collect(memory, prs=None, now=None, runs=None, clips=None, repo="", open_prs
         "own_inquiry": _safe(lambda: __import__("brain.own_inquiry", fromlist=["OwnInquiry"]).OwnInquiry(memory, None, now=now).view(), {}),
         "own_goals": _safe(lambda: __import__("brain.own_goals", fromlist=["OwnGoals"]).OwnGoals(memory, None, now=now).view(), {}),
         "own_essay": _safe(lambda: __import__("brain.own_essay", fromlist=["OwnEssay"]).OwnEssay(memory, None, now=now).latest(), None),
+        "quantum_room": _safe(lambda: __import__("brain.quantum_room", fromlist=["QuantumRoom"]).QuantumRoom(memory, None, now=now).view(), {}),
         "quantum_lab": _safe(lambda: __import__("brain.quantum_lab", fromlist=["QuantumLab"]).QuantumLab(memory, None, now=now).view(), {}),
         "sensors": _safe(lambda: __import__("brain.sensors", fromlist=["Sensors"]).Sensors(memory, None, now=now).view(), {}),
         "football_lab": _safe(lambda: __import__("brain.football_lab", fromlist=["FootballLab"]).FootballLab(memory, None, now=now).view(), {}),
@@ -339,6 +340,11 @@ def render(data):
         st = sn["stats"]
         cards.append(_card("เฝ้าดูโลก และคำทำนายที่โค้ดตรวจ", f'ตัดสินแล้ว {st["scored"]} ข้อ ถูกข้าง {st["hits"]} ข้อ' + (f' · Brier {st["brier"]} (ตอบ 50% ตลอดได้ 0.25)' if st["brier"] is not None else ""),
                            f"{now_rows}<h3>คำทำนาย</h3>{fc}"))
+    qr = data.get("quantum_room") or {}
+    if qr.get("total"):
+        rows = _list([f'<b>{_e(e["title"])}</b> ({_e(e["date"])}) {"✅" if e["hit"] else "❌"}<br>{_e(e["question"])}<br>{_e(e.get("conclusion"))}' +
+                      (f'<br><span class="hint">อยากให้ห้องแล็บทำได้: {_e(e["wish"])}</span>' if e.get("wish") else "") for e in qr["recent"]])
+        cards.append(_card("ห้องทดลองควอนตัมของนิมิต", f'ทดลองแล้ว {qr["total"]} ครั้ง ทายผลถูก {qr["hits"]} ครั้ง', rows))
     fl = data.get("football_lab") or {}
     if fl.get("profile"):
         p, labels = fl["profile"], fl.get("labels") or {}

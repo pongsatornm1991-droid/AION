@@ -52,9 +52,10 @@ def _frame(title, subtitle, body, legend=()):
     return "".join(parts) + body + "</svg>\n"
 
 
-def line_chart(title, subtitle, series, x_labels, zero=False):
-    """series = [(name, [value or None per x])] (1 or 2); x_labels = one label per position."""
-    values = [v for _, ys in series for v in ys if v is not None]
+def line_chart(title, subtitle, series, x_labels, zero=False, mark=None):
+    """series = [(name, [value or None per x])] (1 or 2); x_labels = one label per position.
+    mark = (position 0..1 along x, value, label): a hollow point, used for a prediction made before the data."""
+    values = [v for _, ys in series for v in ys if v is not None] + ([mark[1]] if mark else [])
     n = len(x_labels)
     if not values or n < 2:
         return None
@@ -74,6 +75,9 @@ def line_chart(title, subtitle, series, x_labels, zero=False):
         x, y, v = pts[-1]
         body += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{SERIES[s]}" stroke="{SURFACE}" stroke-width="2"/>'
         ends.append([y, x, v])
+    if mark:
+        mx, my = LEFT + (W - LEFT - RIGHT) * min(1, max(0, mark[0])), Y(mark[1])
+        body += f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="8" fill="none" stroke="{TEXT}" stroke-width="2"/>' + _t(mx, my - 14, mark[2], 12, TEXT, "middle")
     ends.sort()
     for i in range(1, len(ends)):
         ends[i][0] = max(ends[i][0], ends[i - 1][0] + 16)          # keep the two end labels apart
@@ -105,3 +109,52 @@ def bar_chart(title, subtitle, rows, reference=None):
         body += f'<line x1="{LEFT}" x2="{W - RIGHT}" y1="{y:.1f}" y2="{y:.1f}" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="6 4"/>'
         body += _t(W - RIGHT + 6, y + 4, f"{reference[0]} {_fmt(reference[1])}", 11.5)
     return _frame(title, subtitle, body)
+
+
+def circuit_diagram(spec):
+    """The validated experiment (brain/quantum_room.py) drawn as wires and gate boxes; noise channels in orange."""
+    n, col, step, gap = spec["qubits"], 62, [0] * spec["qubits"], 46
+    placed = []
+    for op in spec["ops"]:
+        lo, hi = min(op["q"]), max(op["q"])
+        at = max(step[lo:hi + 1])
+        step[lo:hi + 1] = [at + 1] * (hi - lo + 1)
+        placed.append((at, op))
+    width, height = 70 + max(step) * col + 20, 30 + n * gap
+    y = lambda q: 36 + q * gap
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" style="max-width:{width}px" role="img" aria-label="วงจรควอนตัม">',
+             f'<rect width="{width}" height="{height}" rx="12" fill="{SURFACE}"/>']
+    for q in range(n):
+        parts.append(_t(14, y(q) + 4, f"q{q} |0⟩", 12))
+        parts.append(f'<line x1="56" x2="{width - 14}" y1="{y(q)}" y2="{y(q)}" stroke="{MUTED}" stroke-width="1"/>')
+
+    def box(x, q, text, color):
+        parts.append(f'<rect x="{x - 25}" y="{y(q) - 15}" width="50" height="30" rx="6" fill="{SURFACE}" stroke="{color}" stroke-width="2"/>')
+        parts.append(_t(x, y(q) + 4, text, 11 if len(text) > 5 else 13, TEXT, "middle"))
+
+    short = {"DEPHASE": "Z~", "FLIP": "X~", "DEPOL": "D~"}
+    for at, op in placed:
+        x, g, qs = 70 + at * col + 14, op["g"], op["q"]
+        if len(qs) > 1:
+            parts.append(f'<line x1="{x}" x2="{x}" y1="{y(min(qs))}" y2="{y(max(qs))}" stroke="{SERIES[0]}" stroke-width="2"/>')
+        if g in ("CNOT", "CCX", "CZ"):
+            for c in qs[:-1]:
+                parts.append(f'<circle cx="{x}" cy="{y(c)}" r="5" fill="{SERIES[0]}"/>')
+            t = qs[-1]
+            if g == "CZ":
+                parts.append(f'<circle cx="{x}" cy="{y(t)}" r="5" fill="{SERIES[0]}"/>')
+            else:
+                parts.append(f'<circle cx="{x}" cy="{y(t)}" r="12" fill="{SURFACE}" stroke="{SERIES[0]}" stroke-width="2"/>')
+                parts.append(f'<path d="M{x - 12},{y(t)}H{x + 12}M{x},{y(t) - 12}V{y(t) + 12}" stroke="{SERIES[0]}" stroke-width="2"/>')
+        elif g == "SWAP":
+            for q in qs:
+                parts.append(f'<path d="M{x - 7},{y(q) - 7}l14,14M{x + 7},{y(q) - 7}l-14,14" stroke="{SERIES[0]}" stroke-width="2"/>')
+        else:
+            arg = op.get("deg", op.get("p"))
+            text = short.get(g, g)
+            if arg == "theta":
+                text += "(θ)"
+            elif arg is not None:
+                text += f"({arg:g})"
+            box(x, qs[0], text, SERIES[1] if g in short else SERIES[0])
+    return "".join(parts) + "</svg>\n"

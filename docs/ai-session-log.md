@@ -13,6 +13,17 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2026-12-24 — Claude Code — public dashboard page and Nimit's quantum lab room
+
+Owner: "can this be a separate dashboard page?" and "I want Nimit to have a lab to develop quantum things, or experiment with what it wants, shown on the dashboard".
+- `brain/public_dashboard.py` writes `public/nimit/index.html` from the same approved data as the README (no scripts, nothing loaded from outside). `nimit-window.yml` deploys it with
+  GitHub Pages only when Pages is on (Settings > Pages > Source: GitHub Actions -- the owner's switch, not yet flipped at the time of writing); otherwise the deploy job is skipped.
+- `brain/quantum_room.py` (`run-quantum-room`, once a day, in nimit-window.yml before the page is built; PROTECTED; kill switch core/labs.json): Nimit picks a question, describes a
+  circuit as data (gates and noise channels, never code), predicts a reading, then an exact simulator runs it (state vector <= 8 qubits, density matrix <= 5 with noise; one swept
+  setting). Code scores the prediction (within 0.05), Nimit writes a conclusion (numbers must come from the results), next question and a "wish" for the room. Stored `quantum_experiments`.
+- Trial with real Gemini on a scratch copy of memory: 4 sensible experiments (Bell state under dephasing, bit-flip and phase-flip codes, noisy teleportation), 4/4 predictions right:
+  textbook circuits the model already knows, so the hit rate says little yet. Simulator tested against textbook results (tests/test_quantum_room.py).
+
 ## 2026-12-23 — Claude Code — the weekly data clip was never queued
 
 Live check the day after: sensors, quantum exams, energy, football and the public window all ran on Actions. The data clip did not: the daily clips refill `ready/` to

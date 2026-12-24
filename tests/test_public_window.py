@@ -188,6 +188,18 @@ class WindowTests(Base):
         self.assertNotIn("<script>", page)
         self.assertNotIn("[กด]", page)
 
+    def test_the_dashboard_shows_only_what_was_approved_and_cannot_be_injected(self):
+        self.position("p1", "ความเห็นที่ผ่าน <script>alert(1)</script>")
+        self.position("p2", "เจ้าของถามเรื่องลับ")
+        self.window().build()
+        page = (Path(self.tmp) / "public" / "nimit" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("ความเห็นที่ผ่าน", page)
+        self.assertNotIn("<script", page)
+        self.assertNotIn("เรื่องลับ", page)
+        self.assertIn("ฉันคือ AI ไม่ใช่มนุษย์", page)
+        self.assertEqual(2, page.count("<svg"))                                  # solar and CO2, inlined (no matches yet)
+        self.assertNotIn("src=", page)                                           # nothing is loaded from outside
+
     def test_an_unchanged_page_is_not_rewritten(self):
         self.position("p1", "ความเห็น")
         self.window().build()

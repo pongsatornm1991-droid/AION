@@ -19,6 +19,11 @@ permissions:
 jobs:
   public-window:
     runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outputs.enabled }}
+    permissions:
+      contents: write
+      pages: read
     steps:
       - name: Checkout AION code
         uses: actions/checkout@v4
@@ -40,14 +45,16 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Build the public window
+      - name: Run today's experiment, then build the public window
         env:
           AION_MEMORY_ROOT: memory_data
           AI_PROVIDER: gemini
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python main.py build-public-window
+        run: |
+          python main.py run-quantum-room
+          python main.py build-public-window
 
-      - name: Persist review verdicts
+      - name: Persist the experiment and review verdicts
         working-directory: memory_data
         run: |
           git config user.name "aion-bot"
@@ -72,3 +79,33 @@ jobs:
             git commit -m "AION: update the public window ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
             { git push || { git pull --rebase --autostash origin main && git push; } || { sleep 10; git pull --rebase --autostash origin main && git push; } || { sleep 20; git pull --rebase --autostash origin main && git push; }; }
           fi
+
+      # The dashboard (public/nimit/index.html) is served by GitHub Pages once the owner has switched Pages on
+      # (Settings > Pages > Source: GitHub Actions). Until then the deploy job is skipped rather than failing.
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "enabled=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Package the dashboard
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public/nimit
+
+  dashboard:
+    needs: public-window
+    if: needs.public-window.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the dashboard
+        id: deploy
+        uses: actions/deploy-pages@v4
