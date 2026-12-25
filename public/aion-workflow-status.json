@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-25T14:58:07.544361+00:00",
+  "generated_at": "2026-12-25T14:59:10.424596+00:00",
   "tiles": {
     "total": 56,
     "ok": 47,
     "attn": 1,
-    "running": 5
+    "running": 4
   },
   "groups": [
     {
@@ -85,8 +85,8 @@
         {
           "name": "AION - external learning cycle",
           "file": "learning-cycle.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51803264948",
           "created_at": "2026-12-25T14:57:21Z"
         },
@@ -151,10 +151,10 @@
         {
           "name": "AION - Automation Health Monitor",
           "file": "automation-health.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51803301880",
-          "created_at": "2026-12-25T14:57:41Z"
+          "status_class": "success",
+          "status_label": "ไม่มีเหตุให้ดำเนินการ",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51803364933",
+          "created_at": "2026-12-25T14:58:14Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -301,10 +301,10 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "success",
-          "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51803173879",
-          "created_at": "2026-12-25T14:56:33Z"
+          "status_class": "running",
+          "status_label": "กำลังรัน",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/51803369909",
+          "created_at": "2026-12-25T14:58:17Z"
         },
         {
           "name": "AION - admin operations audit",
