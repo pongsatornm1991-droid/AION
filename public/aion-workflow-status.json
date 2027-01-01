@@ -1,10 +1,10 @@
 {
-  "generated_at": "2027-01-01T07:14:03.669382+00:00",
+  "generated_at": "2027-01-01T07:15:26.837479+00:00",
   "tiles": {
     "total": 54,
-    "ok": 47,
+    "ok": 49,
     "attn": 1,
-    "running": 3
+    "running": 1
   },
   "groups": [
     {
@@ -153,8 +153,8 @@
           "file": "automation-health.yml",
           "status_class": "success",
           "status_label": "ไม่มีเหตุให้ดำเนินการ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105367533",
-          "created_at": "2027-01-01T07:13:14Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105463862",
+          "created_at": "2027-01-01T07:14:11Z"
         },
         {
           "name": "AION - Cyber Guard defensive audit",
@@ -191,8 +191,8 @@
         {
           "name": "AION - delivery evidence watchdog",
           "file": "publish-delivery-status.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105367637",
           "created_at": "2027-01-01T07:13:15Z"
         },
@@ -209,8 +209,8 @@
           "file": "publish-workflow-status.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105367510",
-          "created_at": "2027-01-01T07:13:14Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105431684",
+          "created_at": "2027-01-01T07:13:52Z"
         }
       ]
     },
@@ -285,10 +285,10 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105371864",
-          "created_at": "2027-01-01T07:13:17Z"
+          "status_class": "success",
+          "status_label": "สำเร็จ",
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105467752",
+          "created_at": "2027-01-01T07:14:13Z"
         },
         {
           "name": "AION - admin operations audit",
@@ -399,8 +399,8 @@
           "file": "open-data.yml",
           "status_class": "success",
           "status_label": "สำเร็จ",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/52918531592",
-          "created_at": "2026-12-31T06:48:30Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53105422380",
+          "created_at": "2027-01-01T07:13:46Z"
         },
         {
           "name": "AION - platform delivery recovery",
