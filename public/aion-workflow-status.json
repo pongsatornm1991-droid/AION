@@ -1,10 +1,10 @@
 {
-  "generated_at": "2027-01-02T01:22:25.576292+00:00",
+  "generated_at": "2027-01-02T01:23:37.634185+00:00",
   "tiles": {
     "total": 54,
-    "ok": 45,
+    "ok": 48,
     "attn": 1,
-    "running": 5
+    "running": 2
   },
   "groups": [
     {
@@ -87,8 +87,8 @@
           "file": "learning-cycle.yml",
           "status_class": "running",
           "status_label": "กำลังรัน",
-          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53228799478",
-          "created_at": "2027-01-02T01:21:15Z"
+          "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53229006855",
+          "created_at": "2027-01-02T01:23:09Z"
         },
         {
           "name": "AION - self-narrative",
@@ -237,8 +237,8 @@
         {
           "name": "AION - Creator release readiness",
           "file": "release-readiness.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53228860342",
           "created_at": "2027-01-02T01:21:47Z"
         },
@@ -285,8 +285,8 @@
         {
           "name": "AION - YouTube release watchdog",
           "file": "youtube-release-watchdog.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53228873983",
           "created_at": "2027-01-02T01:21:55Z"
         },
@@ -421,8 +421,8 @@
         {
           "name": "AION - production control",
           "file": "production-control.yml",
-          "status_class": "running",
-          "status_label": "กำลังรัน",
+          "status_class": "success",
+          "status_label": "สำเร็จ",
           "html_url": "https://github.com/pongsatornm1991-droid/AION/actions/runs/53228860245",
           "created_at": "2027-01-02T01:21:47Z"
         },
