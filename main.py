@@ -1511,6 +1511,9 @@ def run_emergency(args):
             print(f"::warning title=emergency::{event['id']} not posted at stage {report['stage']}"[:300])
 
 
+COMMENTS_PER_RUN = 5
+
+
 def run_check_comments(args, platform="facebook"):
     """Fetch recent Facebook comments and, if there is exactly one new
     (not-yet-handled) one, draft a reply, gate it, and -- if safe --
@@ -1549,22 +1552,22 @@ def run_check_comments(args, platform="facebook"):
         like_tool_name=("like_facebook_comment" if platform == "facebook" else None),
     )
 
-    report = cycle.run_once()
+    for _ in range(COMMENTS_PER_RUN):
+        report = cycle.run_once()
+        _report_comment_cycle(platform, report)
+        # go on only when this comment is recorded as dealt with; anything broken (provider, token, posting) stops the run
+        if report["stage"] not in ("executed", "blocked-safety", "blocked-style", "skipped-empty"):
+            break
 
+
+def _report_comment_cycle(platform, report):
     print(f"\nAION {platform.upper()} COMMENT REPLY CYCLE")
     print(f"Stage: {report['stage']}")
 
-    comment = report.get("comment")
-    if comment is not None:
-        print(
-            f"Comment from {comment.get('from_name') or 'unknown'}: "
-            f"{comment.get('message', '')}"
-        )
-
-    if report.get("draft") is not None:
-        print("-" * 60)
-        print(report["draft"])
-        print("-" * 60)
+    # This repository and its Actions logs are public: never print who commented, what they wrote, or a reply that may quote
+    # them. The owner still gets all of it in the private Telegram report.
+    if report.get("comment") is not None:
+        print("Handled one comment.")
 
     if report["stage"] in (
         "blocked-safety", "blocked-style", "lifecycle", "fetch-failed", "draft-failed",

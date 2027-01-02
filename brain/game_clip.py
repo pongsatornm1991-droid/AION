@@ -1,11 +1,9 @@
-"""A daily clip anyone can follow: a game invented in Nimit's world, explained in short sentences and played move by move.
+"""The daily clip about the public match (brain/match.py): the rules on the first day, then one turn a day.
 
-Owner, 2027-01-02: the ink clips made no sense. So nothing here is written by a model: the words come from the game's own
-rules, the picture is the board, and a real game between two simple computer players is replayed on it. The games come from
-public/nimit/games.json, which holds only what already passed the public window's review.
+Owner, 2027-01-02: the ink clips made no sense. So nothing here is written by a model: the words come from the game's own rules
+and the moves that were really made, and the picture is the board. The games come from public/nimit/games.json, which holds only
+what already passed the public window's review.
 """
-
-import random
 
 from brain import world_games
 from brain.identity_disclosure import DISCLOSURE_TH
@@ -44,7 +42,7 @@ def explainable(rules):
     return rules.get("goal") in ("line", "shape", "most", "last") and len(extras(rules)) <= MAX_EXTRAS
 
 
-def _winning_cells(game, board, cell, side):
+def winning_cells(game, board, cell, side):
     r = game.r
     if r["goal"] == "shape":
         for shape in game.shapes:
@@ -67,84 +65,69 @@ def _winning_cells(game, board, cell, side):
     return []
 
 
-def _spread(cells):
-    return max((max(c[i] for c in cells) - min(c[i] for c in cells) for i in (0, 1)), default=0)
+def example(state):
+    """A square a viewer could really choose now (the middle-most free one)."""
+    from brain.match import cell_name, legal
+
+    r = state["rules"]
+    options = legal(state) if state["status"] == "playing" else []
+    middle = lambda c: (abs(c[0] - (r["w"] - 1) / 2) + abs(c[1] - (r["h"] - 1) / 2), c[1], c[0])
+    return cell_name(min(options, key=middle)) if options else "B2"
 
 
-def play(rules, seed):
-    """One whole game between greedy players, move by move; None if nobody wins."""
-    game, rng = world_games.Game(rules), random.Random(seed)
-    flat = world_games.Game(dict(rules, wrap=False))
-    board, side, turns, moves, across = {}, 0, 0, [], 0
-    while len(moves) < 40:
-        for _ in range(1 if turns == 0 else rules["per_turn"]):
-            options = game.moves(board, side)
-            winner, line = None, []
-            if not options:
-                if rules["goal"] == "last":
-                    winner = 1 - side
-                elif rules["goal"] == "most":
-                    mine = sum(1 for p in board.values() if p == 0)
-                    if mine * 2 != len(board):
-                        winner = 0 if mine * 2 > len(board) else 1
-                        line = [c for c, p in board.items() if p == winner]
-                if winner is None:
-                    return None
-                return {"moves": moves, "winner": winner, "line": [list(c) for c in line], "across": across}
-            cell = game.choose(board, side, options, True, rng)
-            hidden = sorted(game.captured(board, cell, side)) != sorted(flat.captured(board, cell, side))
-            hit = game.play(board, cell, side)
-            across += hidden
-            moves.append({"cell": list(cell), "side": side, "flipped": [list(c) for c in hit], "board": [[x, y, p] for (x, y), p in sorted(board.items())]})
-            winner = game.winner_after(board, cell, hit, side)
-            if winner is not None:
-                for spot in [cell] + hit:
-                    line = _winning_cells(game, board, spot, winner)
-                    if line:
-                        break
-                across += bool(line) and _spread(line) > 5
-                return {"moves": moves, "winner": winner, "line": [list(c) for c in line], "across": across}
-        side, turns = 1 - side, turns + 1
-    return None
+def _beats(state, happened):
+    """[{scene, heading, narration, ...}] for today's clip; `happened` is empty on the first day of a match."""
+    from brain.match import cell_name
 
-
-def best_replay(rules, tries=250):
-    """The game that is nicest to watch: not too short or long, shows the capture, and needs no trick across the edges."""
-    best, top = None, None
-    for seed in range(tries):
-        g = play(rules, seed)
-        if not g or not 7 <= len(g["moves"]) <= 24:
-            continue
-        flips = sum(1 for m in g["moves"] if m["flipped"])
-        value = -abs(len(g["moves"]) - 12) + 3 * min(flips, 3) - 20 * g["across"] - (15 if rules["capture"] != "none" and not flips else 0)
-        if top is None or value > top:
-            best, top = g, value
-    return best
-
-
-def build_brief(games, featured=()):
-    """The next game to show, or None. Easiest rules first, then the best test score."""
-    waiting = [g for g in games if g.get("id") not in set(featured) and explainable(world_games.validate(g["rules"]))]
-    for game in sorted(waiting, key=lambda g: (len(extras(g["rules"])), -g.get("score", 0), g["id"])):
-        rules = world_games.validate(game["rules"])
-        replay = best_replay(rules)
-        if not replay:
-            continue
-        who = str(game.get("by") or "AI")
-        maker = "เกมนี้ฉันคิดเองในโลกจำลองของฉัน" if who == "นิมิต" else f"เกมนี้ “{who}” AI อีกตัวในโลกจำลองของฉันเป็นคนคิด"
-        reason = {"line": "เรียงได้ครบก่อน", "shape": "เรียงได้ครบรูปก่อน", "most": "มีหมากมากกว่า", "last": "อีกฝ่ายไม่มีช่องให้วางแล้ว"}[rules["goal"]]
-        winner = SIDES[replay["winner"]]
-        beats = [{"scene": "hook", "heading": "เกมนี้ AI คิดเอง", "narration": "เกมกระดานนี้ AI เป็นคนคิดขึ้นเอง ลองดูว่า คุณจะเล่นชนะไหม"},
-                 {"scene": "goal", "heading": "วิธีชนะ", "narration": goal_sentence(rules)}]
+    rules, rival = state["rules"], state["opponent"]
+    ask = f"พิมพ์ช่องในคอมเมนต์ เช่น {example(state)} ช่องที่ได้เสียงมากที่สุด จะถูกวางในตาหน้า"
+    if not happened:
+        maker = "ฉันคิดเอง" if state["maker"] == "นิมิต" else f"“{state['maker']}” AI ในโลกจำลองของฉันคิดเอง"
+        beats = [{"scene": "board", "heading": "มาแข่งกับ AI", "narration": f"มาแข่งกับ AI กัน คนดูทุกคนคือ ทีมสีส้ม ส่วน {rival} คือทีมสีฟ้า เกมนี้ {maker}"},
+                 {"scene": "goal", "heading": "วิธีชนะ", "narration": goal_sentence(rules) + (" ช่องสีดำวางไม่ได้" if rules.get("blocked") else "")}]
         beats += [{"scene": scene, "heading": heading, "narration": say} for scene, heading, say in extras(rules)]
-        if rules.get("blocked"):
-            beats[1]["narration"] += " ช่องสีดำวางไม่ได้"
-        beats += [{"scene": "play", "heading": "ลองเล่นให้ดู", "narration": "มาดูคอมพิวเตอร์ สองฝั่งลองเล่นกัน สีส้มเริ่มก่อน", "min_seconds": len(replay["moves"]) * 0.9 + 1.5},
-                  {"scene": "win", "heading": f"{winner}ชนะ", "narration": f"{winner}ชนะ เพราะ{reason}"},
-                  {"scene": "ask", "heading": "ตาคุณแล้ว", "narration": f"{maker} ถ้าคุณได้เริ่มก่อน จะวางช่องไหน"}]
-        title = f"เกมที่ AI คิดเอง: {game['name']}"[:100]
-        caption = f"{maker} ถ้าคุณได้เริ่มก่อน จะวางช่องไหน?\n\nกติกา: {goal_sentence(rules)}\n\n{DISCLOSURE_TH}"
-        return {"id": f"game-{game['id']}", "game": game["id"], "name": game["name"], "title": title, "caption": caption, "beats": beats,
-                "board": {"w": rules["w"], "h": rules["h"], "blocked": rules.get("blocked") or []}, "shape": rules.get("shape") or [], "goal": rules["goal"],
-                "k": rules.get("k") or 0, "replay": replay, "sources": [PAGE]}
-    return None
+        beats.append({"scene": "board", "heading": "คุณเดินก่อน", "narration": ask, "min_seconds": 6})
+        return beats
+    beats, before = [{"scene": "board", "heading": f"ตาที่ {state['turn']}", "narration": f"เกมระหว่างคนดูกับ {rival} ตาที่ {state['turn']}", "pieces": happened[0].get("before", [])}], None
+    for m in happened:
+        spot, flips = cell_name(m["cell"]), len(m["flipped"])
+        if m["side"] == 0:
+            heading = f"คนดูวาง {spot}" if m["voices"] else f"{state['stand_in']} เดินแทน"
+            say = f"คนดูเลือกช่อง {spot} ได้ {m['voices']} เสียง" if m["voices"] else f"ยังไม่มีใครเลือกช่อง {state['stand_in']} เลยเดินแทนคนดู ที่ช่อง {spot}"
+        else:
+            heading, say = f"{rival} วาง {spot}", f"{rival} ตอบที่ช่อง {spot}"
+        if flips:
+            say += f" แล้วหนีบ{'เปลี่ยนสี' if rules['capture'] == 'flip' else 'เอาออก'} ได้ {flips} ตัว"
+        beats.append({"scene": "move", "heading": heading, "narration": say, "move": {k: m[k] for k in ("side", "cell", "flipped", "board")}, "min_seconds": 4.5})
+    if state["status"] == "over":
+        winner = state["winner"]
+        name = "เสมอกัน" if winner == "draw" else "คนดูชนะ" if winner == 0 else f"{rival} ชนะ"
+        beats.append({"scene": "win", "heading": name, "narration": f"จบเกมแล้ว {name} เกมใหม่จะเริ่มในคลิปหน้า คุณอยากแก้มือไหม", "min_seconds": 6})
+    else:
+        beats.append({"scene": "board", "heading": "ตาคุณแล้ว", "narration": ask, "min_seconds": 6})
+    return beats
+
+
+def build_brief(state, happened=()):
+    """Everything the renderer and the publisher need for today's clip of this match."""
+    rules, name, rival = state["rules"], state["name"].split(" (")[0], state["opponent"]
+    happened = list(happened)
+    if happened:   # what the board looked like before today's first move
+        first = happened[0]
+        board = {(x, y): s for x, y, s in first["board"]}
+        board.pop(tuple(first["cell"]), None)
+        for x, y in first["flipped"]:
+            board[(x, y)] = 1 - first["side"]
+        happened[0] = dict(first, before=[[x, y, s] for (x, y), s in sorted(board.items())])
+    beats = _beats(state, happened)
+    for i, beat in enumerate(beats):   # every scene knows which pieces are already on the board
+        if "pieces" not in beat:
+            done = [b["move"]["board"] for b in beats[:i] if "move" in b]
+            beat["pieces"] = done[-1] if done else (happened[0]["before"] if happened else state["board"])
+    over = state["status"] == "over"
+    title = (f"คนดู vs {rival}: เกม{name}" + ("" if not happened else f" ตาที่ {state['turn']}"))[:100]
+    ask = "เกมใหม่เริ่มในคลิปหน้า" if over else f"พิมพ์ช่องในคอมเมนต์ (เช่น {example(state)}) ช่องที่ได้เสียงมากที่สุดจะถูกวางในตาหน้า"
+    caption = f"{ask}\n\nคนดู (สีส้ม) แข่งกับ {rival} (สีฟ้า) ซึ่งเป็น AI ในโลกจำลองของนิมิต\nกติกา: {goal_sentence(rules)}\n\n{DISCLOSURE_TH}"
+    return {"game": state["game"], "turn": state["turn"], "name": name, "title": title, "caption": caption, "beats": beats,
+            "board": {"w": rules["w"], "h": rules["h"], "blocked": rules.get("blocked") or []}, "shape": rules.get("shape") or [], "goal": rules["goal"],
+            "k": rules.get("k") or 0, "line": state["line"], "sources": [PAGE]}

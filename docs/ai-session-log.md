@@ -13,6 +13,18 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2027-01-02 — Claude Code — a life on social media: one open match, viewers against Nimit's family
+
+Owner: "I want it to have a life on social media."
+- `brain/match.py`: one game at a time, viewers (orange) vs the AI that invented it (blue), one turn per daily clip. Viewers type a square ("C3"); most voices is played
+  (one voice per person); no votes -> another family member moves for them, so it never stalls. State: `content/claude_clips/match.json`, saved only when a clip was made.
+- `tools/count_votes.py` reads the comments under the last turn (Facebook + Instagram) and writes only squares and counts -- no names, ids or text. The reply bot already
+  read those comments. A DPO check was recommended to the owner. Off switch: remove the "Count the viewers' squares" step in `render-claude-clip.yml`.
+- `brain/comment_reply.py` acknowledges a bare square without a model; `check-comments` now handles up to 5 comments per run (the */5 cron really runs every 5-8 h;
+  instant replies need the optional Meta webhook, docs/WEBHOOK_SETUP.md).
+- Fixed: Facebook reels recorded no id (`publish_reel_to_facebook` now returns the video id). Fixed: `check-comments` printed commenter names and messages into the
+  public Actions log; the private Telegram report still has them.
+
 ## 2027-01-02 — Claude Code — daily clips you can follow: Nimit's invented games, played on screen
 
 Owner: "the clips make no sense". Looked at them: the "dream" ink clips paired unrelated memories (bread dough / storm clouds) for 76 s over strokes that depict nothing.

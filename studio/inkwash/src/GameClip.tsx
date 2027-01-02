@@ -12,7 +12,8 @@ const SIDES = ['#e76624', '#338ced'];
 
 type Cell = number[];
 type Move = {cell: Cell; side: number; flipped: Cell[]; board: number[][]};
-export type GameBeat = {start: number; duration: number; audio?: string; audioDelay?: number; scene: string; heading: string};
+const COLUMNS = 'ABCDEFGH';
+export type GameBeat = {start: number; duration: number; audio?: string; audioDelay?: number; scene: string; heading: string; pieces: number[][]; move?: Move | null};
 export type GameClipProps = {
   durationInFrames: number;
   brand: string;
@@ -21,7 +22,7 @@ export type GameClipProps = {
   shape: Cell[];
   goal: string;
   k: number;
-  replay: {moves: Move[]; winner: number; line: Cell[]};
+  line: Cell[];
   beats: GameBeat[];
   subtitles: Subtitle[];
 };
@@ -30,7 +31,7 @@ const SIZE = 860;
 const TOP = 420;
 type Piece = {x: number; y: number; side: number; grow?: number; dy?: number; glow?: boolean; faded?: boolean};
 
-export const GameClip: React.FC<GameClipProps> = ({brand, name, board, shape, goal, k, replay, beats, subtitles}) => {
+export const GameClip: React.FC<GameClipProps> = ({brand, name, board, shape, goal, k, line, beats, subtitles}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const beat = [...beats].reverse().find((b) => frame >= b.start) ?? beats[0];
@@ -47,7 +48,7 @@ export const GameClip: React.FC<GameClipProps> = ({brand, name, board, shape, go
   let pieces: Piece[] = [];
   const marks: React.ReactNode[] = [];
   const at = (x: number, y: number) => ({cx: left + x * cell + cell / 2, cy: top + y * cell + cell / 2});
-  const finalBoard = replay.moves[replay.moves.length - 1].board.map(([x, y, side]) => ({x, y, side}));
+  const onBoard: Piece[] = (beat.pieces ?? []).map(([x, y, side]) => ({x, y, side}));
 
   if (beat.scene === 'goal') {
     let want: Cell[] = goal === 'shape' ? shape : goal === 'line' ? [...Array(k).keys()].map((i) => [i, 0]) : [];
@@ -85,28 +86,28 @@ export const GameClip: React.FC<GameClipProps> = ({brand, name, board, shape, go
       const p = at(x + dx, midY + dy);
       marks.push(<path key={`${dx}${dy}`} d={`M${p.cx - 24} ${p.cy - 24} l48 48 m0 -48 l-48 48`} stroke="#eb6263" strokeWidth={10} strokeLinecap="round" opacity={pop} />);
     });
-  } else if (beat.scene === 'play') {
-    const step = (beat.duration - fps) / replay.moves.length;
-    const i = Math.min(replay.moves.length - 1, Math.floor(local / step));
-    const since = local - i * step;
-    const move = replay.moves[i];
-    const turned = since > step * 0.45;
-    const before = i > 0 ? replay.moves[i - 1].board : [];
-    const shown = turned ? move.board : [...before, [move.cell[0], move.cell[1], move.side]];
+  } else if (beat.scene === 'move' && beat.move) {
+    const move = beat.move;
+    const placed = local > fps * 0.6;
+    const turned = local > fps * 1.5;
+    const before = beat.pieces;
+    const shown = turned ? move.board : placed ? [...before, [move.cell[0], move.cell[1], move.side]] : before;
     pieces = shown.map(([x, y, side]) => {
-      const fresh = x === move.cell[0] && y === move.cell[1];
+      const fresh = placed && x === move.cell[0] && y === move.cell[1];
       const changed = turned && move.flipped.some((c) => c[0] === x && c[1] === y);
-      return {x, y, side, glow: fresh || changed, grow: fresh ? spring({frame: since, fps, config: {damping: 14}, durationInFrames: 12}) : 1};
+      return {x, y, side, glow: fresh || changed, grow: fresh ? spring({frame: local - fps * 0.6, fps, config: {damping: 14}, durationInFrames: 14}) : 1};
     });
-  } else if (beat.scene === 'win' || beat.scene === 'ask') {
-    const wins = new Set(replay.line.map(([x, y]) => `${x},${y}`));
-    pieces = beat.scene === 'ask' ? [] : finalBoard.map((p) => {
+    const target = at(move.cell[0], move.cell[1]);
+    marks.push(<rect key="target" x={target.cx - cell / 2 + 5} y={target.cy - cell / 2 + 5} width={cell - 10} height={cell - 10} rx={18} fill="none"
+      stroke={SIDES[move.side]} strokeWidth={8} opacity={0.5 + 0.5 * Math.sin(frame / 5)} />);
+  } else if (beat.scene === 'win') {
+    const wins = new Set(line.map(([x, y]) => `${x},${y}`));
+    pieces = onBoard.map((p) => {
       const won = wins.has(`${p.x},${p.y}`);
       return {...p, glow: won, faded: wins.size > 0 && !won, grow: won ? 1 + 0.08 * Math.sin(frame / 4) : 1};
     });
-    if (beat.scene === 'ask') {
-      marks.push(<text key="q" x={540} y={TOP + SIZE / 2 + 90} textAnchor="middle" fontSize={260} fontWeight={600} fill={SIDES[0]} opacity={0.5 + 0.4 * Math.sin(frame / 7)}>?</text>);
-    }
+  } else {
+    pieces = onBoard;
   }
 
   return (
@@ -119,6 +120,12 @@ export const GameClip: React.FC<GameClipProps> = ({brand, name, board, shape, go
           <rect key={`${x},${y}`} x={left + x * cell + 5} y={top + y * cell + 5} width={cell - 10} height={cell - 10} rx={18}
             fill={holes.has(`${x},${y}`) ? HOLE : CELL} />
         )))}
+        {[...Array(board.w).keys()].map((x) => (
+          <text key={`c${x}`} x={left + x * cell + cell / 2} y={top - 12} textAnchor="middle" fontSize={36} fontWeight={600} fill={MUTED}>{COLUMNS[x]}</text>
+        ))}
+        {beat.scene === 'wrap' ? null : [...Array(board.h).keys()].map((y) => (
+          <text key={`r${y}`} x={left - 28} y={top + y * cell + cell / 2 + 13} textAnchor="middle" fontSize={36} fontWeight={600} fill={MUTED}>{y + 1}</text>
+        ))}
         {pieces.map((p, i) => {
           const c = at(p.x, p.y);
           const r = cell * 0.36 * (p.grow ?? 1);

@@ -1,6 +1,6 @@
-"""Render a clip of a game invented in Nimit's world (brain/game_clip.py) and queue it for the daily post.
+"""Render today's turn of the public match (brain/match.py, brain/game_clip.py) and queue it for the daily post.
 
-    python tools/render_game_clip.py --queue     # in Actions: at most one game clip waits in the queue
+    python tools/render_game_clip.py --queue --votes votes.json   # in Actions: at most one game clip waits in the queue
     python tools/render_game_clip.py --out DIR   # a look at it, nothing queued
 """
 
@@ -17,12 +17,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from brain import match
 from brain.claude_clips import ClaudeClipPublisher
 from brain.game_clip import build_brief
 from tools import render_ink_clip as ink
 from tools.render_pending_brief import CLIPS, _notify
 
 GAMES = "public/nimit/games.json"
+STATE = f"{CLIPS}/match.json"
 
 
 def load_games(root):
@@ -33,23 +35,33 @@ def load_games(root):
     return [g for g in data if isinstance(g, dict) and g.get("id") and g.get("rules")] if isinstance(data, list) else []
 
 
-def _metas(folder):
-    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-        try:
-            meta = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(meta, dict):
-            yield path, meta
-
-
-def featured(root):
-    base = Path(root) / CLIPS
-    return {m["game"] for name in ("ready", "published", "rejected") for _, m in _metas(base / name) if m.get("game")}
+def load_state(root):
+    try:
+        data = json.loads((Path(root) / STATE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    return {"match": data.get("match"), "history": list(data.get("history") or [])}
 
 
 def waiting(root):
-    return any(m.get("game") for p, m in _metas(Path(root) / CLIPS / "ready") if not p.name.endswith(".status.json"))
+    ready = Path(root) / CLIPS / "ready"
+    return any(ready.glob("*-game-*.mp4")) if ready.is_dir() else False
+
+
+def next_turn(root, votes=None):
+    """(brief, new state) for the next clip of the match, or (None, None). Nothing is saved here."""
+    state = load_state(root)
+    current = state["match"]
+    if not current or current["status"] != "playing":
+        current = match.new_match(load_games(root), state["history"])
+        if not current:
+            return None, None
+        happened = []
+        state["history"] = [g for g in state["history"] if g != current["game"]] + [current["game"]]
+    else:
+        voices = votes.get("votes", []) if votes and votes.get("clip") == current["last_clip"] else []
+        current, happened = match.take_turn(current, voices)
+    return build_brief(current, happened), dict(state, match=current)
 
 
 def phrases(narration, seconds, longest=30):
@@ -74,15 +86,16 @@ def build_props(brief, infos, fps=ink.FPS):
     for beat, info, slot in zip(brief["beats"], infos, plan):
         delay = slot["audio_delay"]
         frames = max(slot["duration"], int(beat.get("min_seconds", 0) * fps))   # a replay needs longer than its one sentence
-        beats.append({"start": start, "duration": frames, "audioDelay": delay, "audio": info.get("file"), "scene": beat["scene"], "heading": beat["heading"]})
+        beats.append({"start": start, "duration": frames, "audioDelay": delay, "audio": info.get("file"), "scene": beat["scene"], "heading": beat["heading"],
+                      "pieces": beat["pieces"], "move": beat.get("move")})
         subtitles.extend(ink.subtitle_frames(phrases(beat["narration"], info["seconds"]), start + delay))
         start += frames
-    keys = ("name", "board", "shape", "goal", "k", "replay")
-    return dict({key: brief[key] for key in keys}, name=brief["name"].split(" (")[0], durationInFrames=start, brand="NIMIT · AI", beats=beats, subtitles=subtitles)
+    keys = ("name", "board", "shape", "goal", "k", "line")
+    return dict({key: brief[key] for key in keys}, durationInFrames=start, brand="NIMIT · AI", beats=beats, subtitles=subtitles)
 
 
 def metadata(brief):
-    return {"id": brief["id"], "game": brief["game"], "title": brief["title"], "caption": brief["caption"], "description": brief["caption"],
+    return {"id": brief["id"], "game": brief["game"], "turn": brief["turn"], "title": brief["title"], "caption": brief["caption"], "description": brief["caption"],
             "hashtags": ["นิมิต", "เกมที่AIคิด", "เกมกระดาน", "AI"], "language": "th", "sources": brief["sources"], "topic": "game"}
 
 
@@ -112,20 +125,20 @@ def render(brief, out_dir, still=None):
     return target
 
 
-def queue(root=None, renderer=render, notify=_notify):
+def queue(root=None, votes=None, renderer=render, notify=_notify):
     root = Path(root or ROOT)
     if waiting(root):
         print("A game clip is already waiting to be posted.")
         return 0
-    brief = build_brief(load_games(root), featured(root))
+    brief, state = next_turn(root, votes)
     if not brief:
-        print("No new game that can be explained yet.")
+        print("No game that can be played by comment yet.")
         return 0
     ready = root / CLIPS / "ready"
     ready.mkdir(parents=True, exist_ok=True)
     # a date in front keeps the queue in order: the publisher posts the oldest name first
     day = (datetime.now(timezone.utc) + timedelta(hours=7)).date().isoformat()
-    brief = dict(brief, id=f"{day}-{brief['id']}")
+    brief = dict(brief, id=f"{day}-game-{brief['game']}-t{brief['turn']}")
     names = [f"{brief['id']}{s}" for s in (".mp4", ".json")]
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -140,7 +153,9 @@ def queue(root=None, renderer=render, notify=_notify):
             (ready / name).unlink(missing_ok=True)
         print(f"::warning title=game-clip-held::{brief['id']}: {'; '.join(reasons)}"[:300])
         notify(f"AION: คลิปเกม {brief['id']} ไม่ผ่าน: {'; '.join(reasons)}"[:900])
-        return 0
+        return 0                              # the match is not moved on: the same turn is tried again next time
+    state["match"]["last_clip"] = brief["id"]
+    (root / STATE).write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Rendered and queued {brief['id']}.")
     return 0
 
@@ -148,16 +163,23 @@ def queue(root=None, renderer=render, notify=_notify):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--queue", action="store_true")
+    parser.add_argument("--votes", default=None, help="json written by tools/count_votes.py")
     parser.add_argument("--out", default=None)
     parser.add_argument("--still", type=float, default=None, help="0..1: render one frame at this point of the clip")
     args = parser.parse_args(argv)
+    votes = None
+    if args.votes:
+        try:
+            votes = json.loads(Path(args.votes).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            votes = None
     if args.queue:
-        return queue()
-    brief = build_brief(load_games(ROOT), featured(ROOT))
+        return queue(votes=votes)
+    brief, _ = next_turn(ROOT, votes)
     if not brief:
         print("no game")
         return 1
-    render(brief, args.out or ink.default_out_dir(), still=args.still)
+    render(dict(brief, id=f"preview-{brief['game']}-t{brief['turn']}"), args.out or ink.default_out_dir(), still=args.still)
     return 0
 
 

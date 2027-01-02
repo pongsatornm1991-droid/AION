@@ -143,6 +143,12 @@ class CommentReplyGenerator:
                 "ask_followup": ask_followup,
             }
 
+        from brain.match import BARE_CELL
+        if BARE_CELL.match(comment_text):        # a square typed for the public match: acknowledge it, no model needed
+            draft = f"รับแล้วครับ {comment_text.strip().upper()} ถ้าพิมพ์ใต้คลิปตาล่าสุด จะนับเป็นหนึ่งเสียงในตาหน้า (ตอบอัตโนมัติโดย AI)"
+            return {"safe": True, "reason": None, "reason_kind": None, "comment": comment, "draft": draft,
+                    "evaluation": self.evaluator.evaluate(draft), "robotic_terms": [], "ask_followup": False}
+
         prompt = self._build_prompt(
             comment_text, style_notes=style_notes, ask_followup=ask_followup,
             platform=comment.get("platform", "facebook"),

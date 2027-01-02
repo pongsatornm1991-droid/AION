@@ -28,8 +28,8 @@ const dataDefaults: DataClipProps = {
 
 const gameDefaults: GameClipProps = {
   durationInFrames: 300, brand: 'NIMIT · AI', name: 'demo', board: {w: 5, h: 5, blocked: []}, shape: [], goal: 'line', k: 3,
-  replay: {moves: [{cell: [0, 0], side: 0, flipped: [], board: [[0, 0, 0]]}], winner: 0, line: []},
-  beats: [{start: 0, duration: 300, scene: 'hook', heading: 'demo'}], subtitles: [],
+  line: [],
+  beats: [{start: 0, duration: 300, scene: 'board', heading: 'demo', pieces: [[0, 0, 0]]}], subtitles: [],
 };
 
 export const RemotionRoot: React.FC = () => (

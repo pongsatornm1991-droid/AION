@@ -118,7 +118,7 @@ def publish_reel_to_facebook(video_url, caption="", access_token=None, page_id=N
         finish_payload = {}
     if finish.status_code >= 400 or "error" in finish_payload:
         raise _graph_error(finish_payload, finish.status_code, getattr(finish, "text", ""))
-    return finish_payload
+    return dict(finish_payload, id=finish_payload.get("id") or video_id)   # the publisher records it, so comments can be read back
 
 
 def post_to_facebook_page(message, access_token=None, page_id=None):
