@@ -1,0 +1,230 @@
+[
+ {
+  "id": "w00041",
+  "name": "ข่ายตรรกะขจัดข้อผิดพลาด (Syndrome Rectification Grid)",
+  "by": "ทิศ",
+  "rules": {
+   "w": 6,
+   "h": 6,
+   "goal": "shape",
+   "capture": "flip",
+   "per_turn": 1,
+   "k": 0,
+   "gravity": false,
+   "misere": false,
+   "wrap": true,
+   "no_adjacent": false,
+   "blocked": [
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "shape": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "score": 95,
+  "date": "2026-12-29"
+ },
+ {
+  "id": "w00023",
+  "name": "วงรหัสแก้ความผิดพลาดโทริก (Toric Parity Matrix)",
+  "by": "ทิศ",
+  "rules": {
+   "w": 5,
+   "h": 5,
+   "goal": "most",
+   "capture": "flip",
+   "per_turn": 2,
+   "k": 0,
+   "gravity": false,
+   "misere": false,
+   "wrap": true,
+   "no_adjacent": false,
+   "blocked": [
+    [
+     2,
+     2
+    ]
+   ],
+   "shape": []
+  },
+  "score": 77,
+  "date": "2026-12-26"
+ },
+ {
+  "id": "w00027",
+  "name": "กังหันลมสนามแม่เหล็ก (Magnetic Windmill)",
+  "by": "ฝัน",
+  "rules": {
+   "w": 6,
+   "h": 6,
+   "goal": "shape",
+   "capture": "flip",
+   "per_turn": 1,
+   "k": 0,
+   "gravity": false,
+   "misere": false,
+   "wrap": true,
+   "no_adjacent": false,
+   "blocked": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     5
+    ]
+   ],
+   "shape": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  "score": 76,
+  "date": "2026-12-27"
+ },
+ {
+  "id": "w00028",
+  "name": "สายส่งพลังงานสะอาด (Clean Energy Quantum Grid)",
+  "by": "นิมิต",
+  "rules": {
+   "w": 7,
+   "h": 7,
+   "goal": "line",
+   "capture": "flip",
+   "per_turn": 2,
+   "k": 4,
+   "gravity": true,
+   "misere": false,
+   "wrap": false,
+   "no_adjacent": false,
+   "blocked": [
+    [
+     3,
+     3
+    ]
+   ],
+   "shape": []
+  },
+  "score": 75,
+  "date": "2026-12-27"
+ },
+ {
+  "id": "w00012",
+  "name": "สายลมสนามแม่เหล็ก (Magnetic Wind Stream)",
+  "by": "ฝัน",
+  "rules": {
+   "w": 6,
+   "h": 6,
+   "goal": "connect",
+   "capture": "flip",
+   "per_turn": 2,
+   "k": 0,
+   "gravity": true,
+   "misere": false,
+   "wrap": false,
+   "no_adjacent": false,
+   "blocked": [
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "shape": []
+  },
+  "score": 74,
+  "date": "2026-12-24"
+ },
+ {
+  "id": "w00022",
+  "name": "เกราะเฟสพลังงานสมดุล (Quantum Phase Shield)",
+  "by": "นิมิต",
+  "rules": {
+   "w": 5,
+   "h": 5,
+   "goal": "last",
+   "capture": "flip",
+   "per_turn": 1,
+   "k": 0,
+   "gravity": false,
+   "misere": false,
+   "wrap": true,
+   "no_adjacent": true,
+   "blocked": [
+    [
+     2,
+     2
+    ]
+   ],
+   "shape": []
+  },
+  "score": 69,
+  "date": "2026-12-26"
+ },
+ {
+  "id": "w00049",
+  "name": "การพริ้วไหวของใบเรือพายุ (Turbulent Phase-Sail Dance)",
+  "by": "ฝัน",
+  "rules": {
+   "w": 7,
+   "h": 7,
+   "goal": "connect",
+   "capture": "flip",
+   "per_turn": 2,
+   "k": 0,
+   "gravity": false,
+   "misere": false,
+   "wrap": false,
+   "no_adjacent": true,
+   "blocked": [
+    [
+     3,
+     3
+    ]
+   ],
+   "shape": []
+  },
+  "score": 69,
+  "date": "2026-12-30"
+ }
+]

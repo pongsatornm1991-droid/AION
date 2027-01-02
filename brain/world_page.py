@@ -77,6 +77,13 @@ def _event(e, who):
     return head + (f" “{label}”" if label else ""), e.get("text")
 
 
+def public_games(world, ok):
+    """Approved games as data, for tools/render_game_clip.py."""
+    who = _who(world, ok)
+    return [{"id": g["id"], "name": g["name"], "by": who.get(g["who"], "AI"), "rules": g["rules"], "score": g["report"]["score"], "date": g["date"]}
+            for g in world["games"] if f"world:{g['id']}" in ok]
+
+
 def cards(world, ok):
     """[(title, html, hint)] for the dashboard."""
     if not world["beings"]:

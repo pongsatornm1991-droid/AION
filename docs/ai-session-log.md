@@ -13,6 +13,15 @@ Format:
 Commits: <hash> [, <hash> ...]
 ```
 
+## 2027-01-02 — Claude Code — daily clips you can follow: Nimit's invented games, played on screen
+
+Owner: "the clips make no sense". Looked at them: the "dream" ink clips paired unrelated memories (bread dough / storm clouds) for 76 s over strokes that depict nothing.
+- `brain/game_clip.py` + `tools/render_game_clip.py` + `studio/inkwash/src/GameClip.tsx`: ~45 s -- goal, each extra rule shown on the board, a real game between two greedy
+  players move by move, the winning shape, then "where would you move?". No model text: words come from the rules. Connecting games are skipped (their "next to" needs explaining),
+  each game is featured once, at most one waits in the queue. Games come from `public/nimit/games.json` (written by the public window: approved games only).
+- `render-claude-clip.yml` runs it instead of `render_pending_brief.py`. The weekly data clip is unchanged. thought-brief still writes ink briefs; nothing renders them now
+  (to go back, restore that one line). With no new explainable game there is no new daily clip that day.
+
 ## 2026-12-24 — Claude Code — Nimit's world: a family of agents, invented games, their own map and laws
 
 Owner: "I want it to invent new things, not sit predicting"; "can Nimit start a family and teach its own agents, with a life cycle"; "the children do whatever they want, but

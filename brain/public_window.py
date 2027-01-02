@@ -263,6 +263,7 @@ class PublicWindow:
         # the dashboard shows the same approved data; a chart that could not be refetched keeps its last drawing
         drawn = {p.name: p.read_text(encoding="utf-8") for p in folder.glob("*.svg")}
         drawn.update(images)
+        files["games.json"] = json.dumps(world_page.public_games(data["world"], ok), ensure_ascii=False, indent=1) + "\n"
         files["index.html"] = public_dashboard.render(data, ok, drawn, self.now().date().isoformat(), DISCLOSURE_TH, SAFE_LINK)
         changed = []
         for name, content in files.items():

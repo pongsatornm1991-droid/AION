@@ -1,6 +1,7 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {DataClip, DataClipProps} from './DataClip';
+import {GameClip, GameClipProps} from './GameClip';
 import {InkClip} from './InkClip';
 import type {ClipProps} from './types';
 import {FPS, H, W} from './theme';
@@ -25,6 +26,12 @@ const dataDefaults: DataClipProps = {
   subtitles: [],
 };
 
+const gameDefaults: GameClipProps = {
+  durationInFrames: 300, brand: 'NIMIT · AI', name: 'demo', board: {w: 5, h: 5, blocked: []}, shape: [], goal: 'line', k: 3,
+  replay: {moves: [{cell: [0, 0], side: 0, flipped: [], board: [[0, 0, 0]]}], winner: 0, line: []},
+  beats: [{start: 0, duration: 300, scene: 'hook', heading: 'demo'}], subtitles: [],
+};
+
 export const RemotionRoot: React.FC = () => (
   <>
   <Composition
@@ -35,6 +42,16 @@ export const RemotionRoot: React.FC = () => (
     fps={FPS}
     durationInFrames={defaultProps.durationInFrames}
     defaultProps={defaultProps}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(30, Math.round(props.durationInFrames))})}
+  />
+  <Composition
+    id="GameClip"
+    component={GameClip}
+    width={W}
+    height={H}
+    fps={FPS}
+    durationInFrames={gameDefaults.durationInFrames}
+    defaultProps={gameDefaults}
     calculateMetadata={({props}) => ({durationInFrames: Math.max(30, Math.round(props.durationInFrames))})}
   />
   <Composition

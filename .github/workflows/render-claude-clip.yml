@@ -57,7 +57,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python tools/render_pending_brief.py
+          # Owner, 2027-01-02: the ink-wash clips made no sense. The daily clip is now a game invented in Nimit's world, played out
+          # on screen (words from the rules, pictures from the board). tools/render_pending_brief.py (ink) is no longer run.
+          python tools/render_game_clip.py --queue
           # once a week: a data clip (a chart that draws itself; numbers and narration come from code, brain/data_clip.py)
           python tools/render_data_clip.py --queue
 
